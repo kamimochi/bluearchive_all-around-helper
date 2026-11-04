@@ -1,0 +1,671 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  MomoTalkBlock,
+  MomoTalkStudentMessage,
+  MomoTalkSenseiReply,
+  CharacterPreset,
+  StoryEpisode,
+} from "@/types/story";
+import { Search, ArrowUpDown, MessageSquare, User, Heart, X } from "lucide-react";
+
+/** 桃アイコンSVG（MomoTalkロゴ横） */
+function PeachLogoIcon({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 3.5c-2.8-1.5-6.5-.5-7.8 2.7-1.4 3.4.3 7.8 4.2 10.7 1.4 1 2.7 1.8 3.6 2.3.9-.5 2.2-1.3 3.6-2.3 3.9-2.9 5.6-7.3 4.2-10.7-1.3-3.2-5-4.2-7.8-2.7z" />
+      <path
+        d="M12 21c-1.5 0-2.8-.8-3.5-2h7c-.7 1.2-2 2-3.5 2z"
+        opacity="0.75"
+      />
+    </svg>
+  );
+}
+
+/** 生徒の丸アイコン（画像未設定時は頭文字の丸アイコン） */
+export function StudentAvatar({
+  name,
+  avatarUrl,
+  size = "md",
+}: {
+  name: string;
+  avatarUrl?: string;
+  size?: "sm" | "md" | "lg";
+}) {
+  const dims =
+    size === "sm"
+      ? "w-9 h-9 text-xs"
+      : size === "lg"
+      ? "w-12 h-12 text-base"
+      : "w-11 h-11 text-sm";
+
+  if (avatarUrl) {
+    return (
+      <div
+        className={`${dims} rounded-full overflow-hidden flex-shrink-0 bg-slate-200 border border-slate-200/80 shadow-2xs`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={avatarUrl} alt={name} className="w-full h-full object-cover" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${dims} rounded-full flex-shrink-0 bg-gradient-to-br from-pink-400 to-rose-500 text-white font-bold flex items-center justify-center shadow-2xs select-none`}
+    >
+      {(name || "?").slice(0, 2)}
+    </div>
+  );
+}
+
+function applySenseiName(text: string, senseiName?: string): string {
+  if (!text) return "";
+  const resolved = (senseiName || "先生").trim() || "先生";
+  return text
+    .replace(/\[USERNAME\]先生/g, resolved === "先生" ? "先生" : `${resolved}先生`)
+    .replace(/\[USERNAME\]/g, resolved);
+}
+
+/** 生徒側の1発言グループ（丸アイコン＋名前＋連続吹き出し） */
+function StudentMessageGroup({
+  msg,
+  fallbackAvatar,
+  searchQuery,
+  senseiName,
+}: {
+  msg: MomoTalkStudentMessage;
+  fallbackAvatar?: string;
+  searchQuery?: string;
+  senseiName?: string;
+}) {
+  const avatar = msg.avatarUrl || fallbackAvatar;
+  const bubbles = msg.bubbles && msg.bubbles.length > 0 ? msg.bubbles : [""];
+
+  const highlight = (rawText: string) => {
+    const text = applySenseiName(rawText, senseiName);
+    if (!searchQuery || !searchQuery.trim()) return text;
+    const escaped = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+    return parts.map((p, i) =>
+      p.toLowerCase() === searchQuery.toLowerCase() ? (
+        <mark key={i} className="bg-yellow-300 text-gray-900 rounded px-0.5">
+          {p}
+        </mark>
+      ) : (
+        p
+      )
+    );
+  };
+
+  return (
+    <div className="flex items-start gap-2.5 my-2.5">
+      {/* 左：丸アイコン */}
+      <StudentAvatar name={msg.speaker} avatarUrl={avatar} size="md" />
+
+      {/* 右：生徒名＋連続吹き出し */}
+      <div className="flex flex-col items-start max-w-[78%]">
+        <span className="text-[13.5px] font-bold text-[#222222] mb-1 leading-none">
+          {highlight(msg.speaker)}
+        </span>
+
+        <div className="flex flex-col items-start gap-1.5">
+          {bubbles.map((text, idx) => (
+            <div key={idx} className="relative inline-block">
+              {/* 1つ目の吹き出しのみ左側に三角形のしっぽを付ける */}
+              {idx === 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[6px] top-[10px] w-0 h-0 border-t-[5px] border-t-transparent border-r-[7px] border-r-[#4c5b6f] border-b-[5px] border-b-transparent"
+                />
+              )}
+              <div className="rounded-[7px] bg-[#4c5b6f] text-white px-3 py-1.5 text-[14.5px] font-medium leading-snug shadow-2xs whitespace-pre-wrap break-words">
+                {highlight(text)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 先生側の返信（選択肢が複数ある場合はクリックで切り替え可能＋直後の生徒の反応も切り替わる） */
+function SenseiReplyGroup({
+  item,
+  studentAvatar,
+  searchQuery,
+  senseiName,
+}: {
+  item: MomoTalkSenseiReply;
+  studentAvatar?: string;
+  searchQuery?: string;
+  senseiName?: string;
+}) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const options = item.options || [];
+  if (options.length === 0) return null;
+
+  const activeOpt = options[selectedIdx] || options[0];
+  const resolvedSenseiLabel = (senseiName || "先生").trim() || "先生";
+
+  return (
+    <div className="my-2.5">
+      {/* 選択肢が2つ以上ある場合：切り替えピルを表示 */}
+      {options.length > 1 && (
+        <div className="flex flex-wrap items-center justify-end gap-1.5 mb-1.5">
+          <span className="text-[11px] text-slate-400 font-medium mr-1">
+            {resolvedSenseiLabel}の返信切替:
+          </span>
+          {options.map((opt, idx) => {
+            const active = idx === selectedIdx;
+            return (
+              <button
+                key={opt.id || idx}
+                type="button"
+                onClick={() => setSelectedIdx(idx)}
+                className={`text-xs px-2.5 py-0.5 rounded-full border transition-all ${
+                  active
+                    ? "bg-[#4a90d9] text-white border-[#3a7ec4] font-bold shadow-2xs"
+                    : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200"
+                }`}
+              >
+                {applySenseiName(opt.text, senseiName)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 右寄せの青い吹き出し（添付画像の先生の吹き出しを完全再現） */}
+      <div className="flex justify-end">
+        <div className="relative inline-block max-w-[75%]">
+          <span
+            aria-hidden="true"
+            className="absolute -right-[6px] top-[10px] w-0 h-0 border-t-[5px] border-t-transparent border-l-[7px] border-l-[#4a90d9] border-b-[5px] border-b-transparent"
+          />
+          <div className="rounded-[7px] bg-[#4a90d9] text-white px-3.5 py-1.5 text-[14.5px] font-medium leading-snug shadow-2xs whitespace-pre-wrap break-words">
+            {applySenseiName(activeOpt.text, senseiName)}
+          </div>
+        </div>
+      </div>
+
+      {/* この選択肢を選んだ直後の生徒の返信があれば続けて表示 */}
+      {activeOpt.replies && activeOpt.replies.length > 0 && (
+        <div className="mt-2">
+          {activeOpt.replies.map((rep) => (
+            <StudentMessageGroup
+              key={rep.id}
+              msg={rep}
+              fallbackAvatar={studentAvatar}
+              searchQuery={searchQuery}
+              senseiName={senseiName}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** ストーリー画面内に埋め込まれる MomoTalk ブロック */
+export function MomoTalkEmbeddedBlock({
+  block,
+  characters,
+  searchQuery,
+  senseiName,
+  onBondButtonClick,
+}: {
+  block: MomoTalkBlock;
+  characters?: CharacterPreset[];
+  searchQuery?: string;
+  senseiName?: string;
+  onBondButtonClick?: () => void;
+}) {
+  const matchedChar = characters?.find(
+    (c) => (block.charId && c.charId === block.charId) || c.speaker === block.studentName
+  );
+  const resolvedAvatar =
+    block.avatarUrl ||
+    matchedChar?.avatarUrl ||
+    (matchedChar?.charId
+      ? `https://schaledb.com/images/student/icon/${matchedChar.charId}.webp`
+      : "") ||
+    "";
+
+  return (
+    <div
+      id={`block-${block.id}`}
+      className="my-5 w-full max-w-[680px] rounded-[10px] overflow-hidden border border-[#f29aa7]/70 bg-white shadow-md"
+    >
+      {/* MomoTalk ピンクヘッダーバー */}
+      <div className="bg-[#f58a9b] text-white px-4 py-2.5 flex items-center justify-between select-none">
+        <div className="flex items-center gap-2">
+          <PeachLogoIcon className="w-5 h-5 text-white" />
+          <span className="font-black text-[18px] tracking-tight leading-none">
+            MomoTalk
+          </span>
+          <span className="w-4 h-4 rounded-[3px] bg-white text-[#f58a9b] text-[11px] font-black flex items-center justify-center">
+            ?
+          </span>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">
+          <span>{block.studentName}</span>
+        </div>
+      </div>
+
+      {/* トークタイムライン本体 */}
+      <div className="px-4 sm:px-6 py-4 bg-white space-y-1">
+        {block.messages.map((item) =>
+          item.role === "student" ? (
+            <StudentMessageGroup
+              key={item.id}
+              msg={item}
+              fallbackAvatar={resolvedAvatar}
+              searchQuery={searchQuery}
+              senseiName={senseiName}
+            />
+          ) : (
+            <SenseiReplyGroup
+              key={item.id}
+              item={item}
+              studentAvatar={resolvedAvatar}
+              searchQuery={searchQuery}
+              senseiName={senseiName}
+            />
+          )
+        )}
+
+        {/* 末尾の「絆ストーリーへ」ピンク枠（本家MomoTalkの絆イベント開始パネルを再現） */}
+        {block.showBondButton !== false && (
+          <div className="pt-3 pb-1">
+            <div className="rounded-[8px] bg-[#fceef1] border border-[#f4b8c3] p-3 shadow-2xs">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#d95b72] mb-2 border-l-2 border-[#e86f88] pl-2">
+                <Heart className="w-3.5 h-3.5 fill-current" />
+                <span>絆イベント</span>
+              </div>
+              <button
+                type="button"
+                onClick={onBondButtonClick}
+                className="w-full py-2 px-4 rounded-[6px] bg-[#f47b90] hover:bg-[#ec687f] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+              >
+                <Heart className="w-4 h-4 fill-current" />
+                <span>
+                  {block.bondButtonLabel || `${block.studentName}の絆ストーリーへ`}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 添付画像そっくりの「MomoTalk専用ウィンドウ画面（左に生徒一覧・右にトーク履歴）」 */
+export function MomoTalkWindowModal({
+  episodes,
+  characters,
+  senseiName,
+  onSelectEpisodeToRead,
+  onClose,
+}: {
+  episodes: StoryEpisode[];
+  characters: CharacterPreset[];
+  senseiName?: string;
+  onSelectEpisodeToRead: (episodeId: string) => void;
+  onClose: () => void;
+}) {
+  const [filterText, setFilterText] = useState("");
+  const [sortAsc, setSortAsc] = useState(true);
+  const [leftTab, setLeftTab] = useState<"chats" | "students">("chats");
+
+  // 全エピソードからMomoTalkブロックを持つ生徒・トークを抽出、またはキャラクタープリセットを一覧化
+  const studentList = React.useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        charId?: number;
+        name: string;
+        displayName: string;
+        affiliation: string;
+        avatarUrl: string;
+        statusMessage: string;
+        momoBlocks: { episode: StoryEpisode; block: MomoTalkBlock }[];
+      }
+    >();
+
+    // 同名生徒（シロコ 10010 vs シロコ 10100 等）の判定用
+    const nameCounts = new Map<string, number>();
+    for (const c of characters) {
+      if (c.charId === 10099) continue; // ホシノ(臨戦)の戦闘用サブID(10099)は10098に統合
+      nameCounts.set(c.speaker, (nameCounts.get(c.speaker) || 0) + 1);
+    }
+
+    // 1. キャラクタープリセットから登録（"???" と "アロナ" 以外）
+    for (const c of characters) {
+      if (c.speaker === "???" || c.speaker === "アロナ") continue;
+      if (c.charId === 10099) continue; // 10098側に絆ストーリーがあるため統合
+      const key = c.charId ? `id-${c.charId}` : `name-${c.speaker}`;
+      const isDuplicateName = (nameCounts.get(c.speaker) || 0) > 1;
+      const displayName =
+        isDuplicateName && c.affiliation
+          ? `${c.speaker}（${c.affiliation}）`
+          : c.speaker;
+
+      map.set(key, {
+        key,
+        charId: c.charId,
+        name: c.speaker,
+        displayName,
+        affiliation: c.affiliation,
+        avatarUrl:
+          c.avatarUrl ||
+          (c.charId ? `https://schaledb.com/images/student/icon/${c.charId}.webp` : ""),
+        statusMessage: c.statusMessage || `${c.affiliation || "シャーレ"}の生徒`,
+        momoBlocks: [],
+      });
+    }
+
+    // 2. エピソード内のMomoTalkブロックを紐付け
+    for (const ep of episodes) {
+      for (const b of ep.blocks) {
+        if (b.type === "momotalk") {
+          const cid = b.charId || ep.charId;
+          const key = cid ? `id-${cid}` : `name-${b.studentName}`;
+          const existing =
+            map.get(key) ||
+            Array.from(map.values()).find((v) => v.name === b.studentName);
+          if (existing) {
+            existing.momoBlocks.push({ episode: ep, block: b });
+            if (b.avatarUrl && !existing.avatarUrl) existing.avatarUrl = b.avatarUrl;
+            if (b.statusMessage) existing.statusMessage = b.statusMessage;
+          } else {
+            map.set(key, {
+              key,
+              charId: cid,
+              name: b.studentName,
+              displayName: b.studentName,
+              affiliation: "",
+              avatarUrl: b.avatarUrl || "",
+              statusMessage: b.statusMessage || "また一緒に行こうね",
+              momoBlocks: [{ episode: ep, block: b }],
+            });
+          }
+        }
+      }
+    }
+
+    let arr = Array.from(map.values());
+    if (filterText.trim()) {
+      const q = filterText.trim().toLowerCase();
+      arr = arr.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.displayName.toLowerCase().includes(q) ||
+          s.statusMessage.toLowerCase().includes(q) ||
+          s.affiliation.toLowerCase().includes(q) ||
+          (s.charId && String(s.charId).includes(q))
+      );
+    }
+    arr.sort((a, b) => {
+      // アイコン画像設定済み ➔ MomoTalkあり ➔ 名前順
+      const aHasAvatar = a.avatarUrl ? 1 : 0;
+      const bHasAvatar = b.avatarUrl ? 1 : 0;
+      if (aHasAvatar !== bHasAvatar) return bHasAvatar - aHasAvatar;
+      if ((a.momoBlocks.length > 0) !== (b.momoBlocks.length > 0)) {
+        return b.momoBlocks.length - a.momoBlocks.length;
+      }
+      return sortAsc
+        ? a.displayName.localeCompare(b.displayName, "ja")
+        : b.displayName.localeCompare(a.displayName, "ja");
+    });
+    return arr;
+  }, [characters, episodes, filterText, sortAsc]);
+
+  const [selectedStudentKey, setSelectedStudentKey] = useState<string>(
+    studentList.find((s) => s.charId === 20058)?.key ||
+      studentList[0]?.key ||
+      "id-20058"
+  );
+
+  const activeStudent =
+    studentList.find((s) => s.key === selectedStudentKey) || studentList[0];
+
+  const totalMomoCount = studentList.reduce((acc, s) => acc + s.momoBlocks.length, 0);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6">
+      {/* 添付画像のMomoTalkウィンドウ全体を再現 */}
+      <div className="w-full max-w-[960px] h-[85vh] max-h-[640px] rounded-[12px] overflow-hidden shadow-2xl border border-[#f58a9b] bg-white flex flex-col">
+        {/* ピンク色のトップタイトルバー */}
+        <div className="bg-[#f58a9b] text-white px-4 py-2.5 flex items-center justify-between flex-shrink-0 select-none">
+          <div className="flex items-center gap-2">
+            <PeachLogoIcon className="w-6 h-6 text-white" />
+            <span className="font-black text-[22px] tracking-tight leading-none">
+              MomoTalk
+            </span>
+            <span className="w-5 h-5 rounded-[4px] bg-white text-[#f58a9b] text-xs font-black flex items-center justify-center shadow-2xs">
+              ?
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-white hover:text-white/80 p-1 transition-transform hover:scale-110"
+            title="閉じる"
+          >
+            <X className="w-7 h-7 stroke-[2.5]" />
+          </button>
+        </div>
+
+        {/* 3ペインボディ（左端：アイコンタブ、中央左：生徒リスト、右：トークルーム） */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* 1. 左端ダークスレート色の縦ナビゲーションバー */}
+          <div className="w-14 sm:w-16 bg-[#4c5b6f] flex flex-col items-center py-3 gap-4 flex-shrink-0 select-none">
+            <button
+              type="button"
+              onClick={() => setLeftTab("students")}
+              className={`w-full py-3 flex items-center justify-center relative transition-colors ${
+                leftTab === "students"
+                  ? "bg-[#65768c] text-white"
+                  : "text-slate-300/70 hover:text-white"
+              }`}
+              title="生徒一覧"
+            >
+              <User className="w-6 h-6" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLeftTab("chats")}
+              className={`w-full py-3 flex items-center justify-center relative transition-colors ${
+                leftTab === "chats"
+                  ? "bg-[#65768c] text-white"
+                  : "text-slate-300/70 hover:text-white"
+              }`}
+              title="メッセージ一覧"
+            >
+              <MessageSquare className="w-6 h-6 fill-current" />
+              {totalMomoCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 bg-[#f0461e] text-white text-[10px] font-black px-1.5 py-0.2 rounded-[4px] shadow">
+                  {totalMomoCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* 2. 中央左：生徒リストペイン */}
+          <div className="w-56 sm:w-80 border-r border-slate-200 bg-[#f6f8fa] flex flex-col flex-shrink-0">
+            {/* 検索・ソートヘッダー */}
+            <div className="p-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-1.5">
+              <span className="text-[12.5px] font-bold text-slate-700 whitespace-nowrap">
+                {leftTab === "chats"
+                  ? `メッセージ (${studentList.length})`
+                  : `生徒一覧 (${studentList.length})`}
+              </span>
+
+              <div className="flex items-center gap-1 flex-1 justify-end">
+                <div className="relative flex-1 max-w-[120px]">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={filterText}
+                    onChange={(e) => setFilterText(e.target.value)}
+                    placeholder="名前"
+                    className="w-full pl-6 pr-2 py-1 text-xs bg-slate-100 border border-slate-200 rounded outline-none focus:border-pink-400"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSortAsc(!sortAsc)}
+                  className="px-2 py-1 border border-slate-200 rounded bg-white hover:bg-slate-50 text-xs font-bold text-slate-600 flex items-center gap-0.5 shadow-2xs"
+                  title="並び替え"
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* 生徒セル一覧 */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-200/80">
+              {studentList.map((st) => {
+                const isSelected = st.key === activeStudent?.key;
+                return (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setSelectedStudentKey(st.key)}
+                    className={`w-full text-left px-3 py-2.5 flex items-center gap-3 transition-colors ${
+                      isSelected
+                        ? "bg-[#dfeaf2]"
+                        : "bg-white/70 hover:bg-slate-100/80"
+                    }`}
+                  >
+                    <StudentAvatar
+                      name={st.name}
+                      avatarUrl={st.avatarUrl}
+                      size="lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[15px] font-bold text-[#1e293b] truncate">
+                          {st.displayName}
+                        </span>
+                        {st.affiliation && (
+                          <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.2 rounded flex-shrink-0">
+                            {st.affiliation}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[12.5px] text-slate-500 truncate mt-0.5">
+                        {st.statusMessage}
+                      </div>
+                    </div>
+                    {st.momoBlocks.length > 0 && (
+                      <span className="bg-[#f0461e] text-white text-xs font-black w-5 h-5 rounded-[4px] flex items-center justify-center flex-shrink-0 shadow-2xs">
+                        {st.momoBlocks.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. 右側：トーク履歴ペイン */}
+          <div className="flex-1 bg-white overflow-y-auto p-4 sm:p-6">
+            {activeStudent ? (
+              activeStudent.momoBlocks.length > 0 ? (
+                <div className="space-y-8">
+                  {activeStudent.momoBlocks.map(({ episode, block }, idx) => (
+                    <div key={block.id || idx} className="space-y-2">
+                      {/* エピソード見出しラベル */}
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-3">
+                        <span className="text-xs font-bold text-slate-400">
+                          {episode.episodeNumber}：{episode.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectEpisodeToRead(episode.id);
+                            onClose();
+                          }}
+                          className="text-xs text-sky-600 hover:text-sky-800 font-bold"
+                        >
+                          ストーリー全文を開く →
+                        </button>
+                      </div>
+
+                      {/* メッセージ一覧 */}
+                      {block.messages.map((item) =>
+                        item.role === "student" ? (
+                          <StudentMessageGroup
+                            key={item.id}
+                            msg={item}
+                            fallbackAvatar={activeStudent.avatarUrl}
+                            senseiName={senseiName}
+                          />
+                        ) : (
+                          <SenseiReplyGroup
+                            key={item.id}
+                            item={item}
+                            studentAvatar={activeStudent.avatarUrl}
+                            senseiName={senseiName}
+                          />
+                        )
+                      )}
+
+                      {/* 絆ストーリーへ進むピンクボックス */}
+                      {block.showBondButton !== false && (
+                        <div className="pt-3">
+                          <div className="rounded-[8px] bg-[#fceef1] border border-[#f4b8c3] p-3.5 shadow-2xs">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#d95b72] mb-2 border-l-2 border-[#e86f88] pl-2">
+                              <Heart className="w-3.5 h-3.5 fill-current" />
+                              <span>絆イベント</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSelectEpisodeToRead(episode.id);
+                                onClose();
+                              }}
+                              className="w-full py-2 px-4 rounded-[6px] bg-[#f47b90] hover:bg-[#ec687f] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+                            >
+                              <Heart className="w-4 h-4 fill-current" />
+                              <span>
+                                {block.bondButtonLabel ||
+                                  `${activeStudent.name}の絆ストーリーへ`}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 space-y-2">
+                  <StudentAvatar
+                    name={activeStudent.name}
+                    avatarUrl={activeStudent.avatarUrl}
+                    size="lg"
+                  />
+                  <div className="font-bold text-slate-600">
+                    {activeStudent.name}
+                  </div>
+                  <p className="text-xs max-w-xs">
+                    まだこの生徒のMomoTalkトーク履歴は登録されていません。<br />
+                    右上の「追加・編集」から「＋ MomoTalk」ブロックを追加できます！
+                  </p>
+                </div>
+              )
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.git
+tools_work
+data/stories.json
+data/*.bak
+*.tsbuildinfo
+.env*.local

@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+tools_work
+data/*.bak
+data/stories.json
+data/stories.json.gz
+.vercel
