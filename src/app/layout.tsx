@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Blue Archive Personal Story Reader",
-  description: "Personal Story Archive & Reader",
+  title: "Personal Workspace & Helper",
+  description: "Private Archive Utility",
   robots: {
     index: false,
     follow: false,

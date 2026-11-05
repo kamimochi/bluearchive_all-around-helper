@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import bgmCatalogRaw from "@/lib/bgmCatalog.json";
+import { parseSearchQuery, matchesParsedQuery } from "@/lib/searchQueryParser";
 import {
   Music,
   Search,
@@ -53,9 +54,23 @@ export function BgmJukeboxModal({
   const [muted, setMuted] = useState(false);
   const [loop, setLoop] = useState(false);
 
+  const sortedTracks = useMemo(() => {
+    return [...bgmCatalog.tracks].sort((a, b) => {
+      const aPos = typeof a.trackNo === "number" && a.trackNo > 0;
+      const bPos = typeof b.trackNo === "number" && b.trackNo > 0;
+      if (aPos && !bPos) return -1;
+      if (!aPos && bPos) return 1;
+      if (aPos && bPos) return (a.trackNo as number) - (b.trackNo as number);
+      const aNum = typeof a.trackNo === "number" ? Math.abs(a.trackNo) : 9999;
+      const bNum = typeof b.trackNo === "number" ? Math.abs(b.trackNo) : 9999;
+      if (aNum !== bNum) return aNum - bNum;
+      return String(a.title).localeCompare(String(b.title), "ja");
+    });
+  }, []);
+
   const filteredTracks = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return bgmCatalog.tracks.filter((t) => {
+    const parsed = parseSearchQuery(query);
+    return sortedTracks.filter((t) => {
       if (artistFilter !== "ALL") {
         if (artistFilter === "OTHER") {
           if (["mitsukiyo", "karut", "nor"].includes(t.artist.toLowerCase())) {
@@ -65,14 +80,22 @@ export function BgmJukeboxModal({
           return false;
         }
       }
-      if (!q) return true;
-      return (
-        t.title.toLowerCase().includes(q) ||
-        t.artist.toLowerCase().includes(q) ||
-        (t.trackNo !== null && String(t.trackNo).includes(q))
-      );
+      if (parsed.length === 0) return true;
+      return matchesParsedQuery(parsed, {
+        text: `${t.title} ${t.artist} ${
+          t.trackNo !== null ? `#${t.trackNo} ${t.trackNo}` : ""
+        }`,
+        fields: {
+          title: t.title,
+          artist: t.artist,
+          composer: t.artist,
+          作曲: t.artist,
+          no: t.trackNo ?? undefined,
+          track: t.trackNo ?? undefined,
+        },
+      });
     });
-  }, [query, artistFilter]);
+  }, [query, artistFilter, sortedTracks]);
 
   useEffect(() => {
     const audio = audioRef.current;

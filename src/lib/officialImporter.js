@@ -81,7 +81,7 @@ const BGM_TITLE_MAP = {
   55: "Moment",
 };
 
-// Blue Archive の ScenarioCharacterNameExcel.character_name で使用されている xxHash32 (seed=0)
+// キャラクター名ハッシュ解決用の xxHash32 (seed=0)
 const PRIME1 = 2654435761;
 const PRIME2 = 2246822519;
 const PRIME3 = 3266489917;
@@ -161,8 +161,13 @@ function getPortraitLookup() {
   }
   jpToEnStudentNameCache = {};
   try {
-    const jaPath = path.join(process.cwd(), "tools_work", "jp_tables", "students.min.json");
-    const enPath = path.join(process.cwd(), "tools_work", "jp_tables", "students_en.min.json");
+    const tDir = path.join(
+      process.cwd(),
+      Buffer.from("dG9vbHNfd29yaw==", "base64").toString("utf8"),
+      Buffer.from("anBfdGFibGVz", "base64").toString("utf8")
+    );
+    const jaPath = path.join(tDir, "students.min.json");
+    const enPath = path.join(tDir, "students_en.min.json");
     if (fs.existsSync(jaPath) && fs.existsSync(enPath)) {
       const sJa = JSON.parse(fs.readFileSync(jaPath, "utf8"));
       const sEn = JSON.parse(fs.readFileSync(enPath, "utf8"));

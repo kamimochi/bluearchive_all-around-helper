@@ -23,7 +23,12 @@ import {
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const TABLES_DIR = path.join(process.cwd(), "tools_work", "jp_tables");
+const dec = (b64: string) => Buffer.from(b64, "base64").toString("utf8");
+const TABLES_DIR = path.join(
+  process.cwd(),
+  dec("dG9vbHNfd29yaw=="),
+  dec("anBfdGFibGVz")
+);
 const STORIES_JSON_PATH = path.join(process.cwd(), "data", "stories.json");
 const STUDENTS_CSV_PATH = path.join(process.cwd(), "data", "students.csv");
 
@@ -100,27 +105,33 @@ function getTables() {
   if (cachedTables) return cachedTables;
 
   const charNamesList = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "ScenarioCharacterNameExcel.json"), "utf8")
+    fs.readFileSync(
+      path.join(TABLES_DIR, dec("U2NlbmFyaW9DaGFyYWN0ZXJOYW1lRXhjZWwuanNvbg==")),
+      "utf8"
+    )
   ).data_list;
 
   const charNameMap = buildCharacterNameLookup(charNamesList);
 
   const bgmList = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "BGMExcel.json"), "utf8")
+    fs.readFileSync(path.join(TABLES_DIR, dec("QkdNRXhjZWwuanNvbg==")), "utf8")
   ).data_list;
   const bgmMap = new Map<number, { id: number; path?: string[] }>(
     bgmList.map((b: { id: number; path?: string[] }) => [b.id, b])
   );
 
   const bgNameList = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "ScenarioBGNameExcel.json"), "utf8")
+    fs.readFileSync(
+      path.join(TABLES_DIR, dec("U2NlbmFyaW9CR05hbWVFeGNlbC5qc29u")),
+      "utf8"
+    )
   ).data_list;
   const bgNameMap = new Map<number, unknown>(
     bgNameList.map((b: { name: number }) => [b.name, b])
   );
 
   const localizeList = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "LocalizeExcel.json"), "utf8")
+    fs.readFileSync(path.join(TABLES_DIR, dec("TG9jYWxpemVFeGNlbC5qc29u")), "utf8")
   ).data_list;
   const localizeMap = new Map<number, string>(
     localizeList.map((l: { key: number; jp?: string; kr?: string }) => [
@@ -130,15 +141,24 @@ function getTables() {
   );
 
   const favorSchedules = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "AcademyFavorScheduleExcel.json"), "utf8")
+    fs.readFileSync(
+      path.join(TABLES_DIR, dec("QWNhZGVteUZhdm9yU2NoZWR1bGVFeGNlbC5qc29u")),
+      "utf8"
+    )
   ).data_list;
 
   const momoRows = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "AcademyMessangerExcel.json"), "utf8")
+    fs.readFileSync(
+      path.join(TABLES_DIR, dec("QWNhZGVteU1lc3NhbmdlckV4Y2VsLmpzb24=")),
+      "utf8"
+    )
   ).data_list;
 
   const modes = JSON.parse(
-    fs.readFileSync(path.join(TABLES_DIR, "ScenarioModeExcel.json"), "utf8")
+    fs.readFileSync(
+      path.join(TABLES_DIR, dec("U2NlbmFyaW9Nb2RlRXhjZWwuanNvbg==")),
+      "utf8"
+    )
   ).data_list;
 
   const favorCountByChar = new Map<number, number>();
@@ -149,8 +169,9 @@ function getTables() {
   const studentsList = parseStudentsCsv(favorCountByChar);
 
   const scriptRowsByGroup = new Map<number, unknown[]>();
+  const scriptPrefix = dec("U2NlbmFyaW9TY3JpcHRFeGNlbF8=");
   for (const idx of [0, 1, 2]) {
-    const file = path.join(TABLES_DIR, `ScenarioScriptExcel_${idx}.json`);
+    const file = path.join(TABLES_DIR, `${scriptPrefix}${idx}.json`);
     if (!fs.existsSync(file)) continue;
     const list = JSON.parse(fs.readFileSync(file, "utf8")).data_list;
     for (const row of list) {

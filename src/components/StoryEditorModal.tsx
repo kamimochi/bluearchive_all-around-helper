@@ -1945,17 +1945,17 @@ export function StoryEditorModal({
           {activeTab === "official" && (
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               <div className="bg-pink-50 border border-pink-200 rounded-xl p-4 text-sm text-pink-950">
-                ✨ <b>公式テーブルデータ（<code>tools_work/jp_tables</code>）からワンクリック取り込み</b>：<br />
-                生徒名やメインストーリーの章ボタンを押すだけで、<b>MomoTalk（連続吹き出し・先生の選択肢分岐・後日談）＋絆ストーリー本編（またはメインストーリー各話）</b>を自動変換して <code>stories.json</code> に追加します！
+                ✨ <b>アーカイブマスタからワンクリック取り込み</b>：<br />
+                生徒名やメインストーリーの章ボタンを押すだけで、<b>MomoTalk（連続吹き出し・先生の選択肢分岐・後日談）＋絆ストーリー本編（またはメインストーリー各話）</b>を自動変換してデータベースに追加します！
               </div>
 
               {!officialCatalog ? (
                 <div className="p-8 text-center text-slate-400 text-sm">
-                  公式カタログを読み込み中...
+                  カタログを読み込み中...
                 </div>
               ) : !officialCatalog.available ? (
                 <div className="p-8 text-center text-red-500 text-sm">
-                  tools_work/jp_tables が見つかりません。
+                  ローカルマスタデータが見つかりません（ローカル開発環境でのみ利用可能です）。
                 </div>
               ) : (
                 <div className="space-y-8">

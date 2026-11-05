@@ -3,7 +3,7 @@
     "schaleId": 701,
     "orderIndex": 0,
     "name": "特殊作戦・デカグラマトン編",
-    "fullTitle": "?????????????",
+    "fullTitle": "特殊作戦・デカグラマトン編",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m5-s2-v1-",
@@ -13,7 +13,15 @@
     "closeJp": 1703037600,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": 1706061600
+    "permanentOpenJp": 1706061600,
+    "mechanics": [],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 801,
@@ -29,7 +37,19 @@
     "closeJp": 1615431601,
     "rerunOpenJp": 1644377400,
     "rerunCloseJp": 1644980401,
-    "permanentOpenJp": 1680660000
+    "permanentOpenJp": 1680660000,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "百鬼夜行"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 802,
@@ -45,7 +65,22 @@
     "closeJp": 1620874801,
     "rerunOpenJp": 1646793000,
     "rerunCloseJp": 1647396000,
-    "permanentOpenJp": 1681869600
+    "permanentOpenJp": 1681869600,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 26006,
+      "name": "ノドカ"
+    },
+    "schools": [
+      "レッドウィンター"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 803,
@@ -61,7 +96,24 @@
     "closeJp": 1626318001,
     "rerunOpenJp": 1650421800,
     "rerunCloseJp": 1651024800,
-    "permanentOpenJp": 1684288800
+    "permanentOpenJp": 1684288800,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16005,
+      "name": "ツルギ（水着）"
+    },
+    "schools": [
+      "トリニティ",
+      "ゲヘナ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 804,
@@ -77,7 +129,22 @@
     "closeJp": 1628737201,
     "rerunOpenJp": 1662516000,
     "rerunCloseJp": 1663120800,
-    "permanentOpenJp": 1688522400
+    "permanentOpenJp": 1688522400,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 16006,
+      "name": "イズミ（水着）"
+    },
+    "schools": [
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": true,
+    "releaseYear": 2021
   },
   {
     "schaleId": 805,
@@ -93,7 +160,19 @@
     "closeJp": 1631156401,
     "rerunOpenJp": 1663725600,
     "rerunCloseJp": 1664330400,
-    "permanentOpenJp": 1691546400
+    "permanentOpenJp": 1691546400,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "山海経",
+      "ヴァルキューレ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 806,
@@ -109,7 +188,20 @@
     "closeJp": 1634007601,
     "rerunOpenJp": 1665540000,
     "rerunCloseJp": 1666144800,
-    "permanentOpenJp": 1703037600
+    "permanentOpenJp": 1703037600,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり",
+      "サイコロラン",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 807,
@@ -125,7 +217,16 @@
     "closeJp": 1637118001,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ミニゲーム"
+    ],
+    "welfareStudent": null,
+    "schools": [],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 808,
@@ -141,7 +242,24 @@
     "closeJp": 1639537201,
     "rerunOpenJp": 1669773600,
     "rerunCloseJp": 1670378400,
-    "permanentOpenJp": 1696989600
+    "permanentOpenJp": 1696989600,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ボックスガチャ",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16007,
+      "name": "トモエ"
+    },
+    "schools": [
+      "レッドウィンター",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 809,
@@ -157,7 +275,20 @@
     "closeJp": 1641956401,
     "rerunOpenJp": 1679450400,
     "rerunCloseJp": 1680660000,
-    "permanentOpenJp": 1704852000
+    "permanentOpenJp": 1704852000,
+    "mechanics": [
+      "ショップ交換",
+      "おみくじ",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ゲヘナ",
+      "アビドス"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2021
   },
   {
     "schaleId": 810,
@@ -173,7 +304,24 @@
     "closeJp": 1644375601,
     "rerunOpenJp": 1673402400,
     "rerunCloseJp": 1674525600,
-    "permanentOpenJp": 1707876000
+    "permanentOpenJp": 1707876000,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16008,
+      "name": "フブキ"
+    },
+    "schools": [
+      "トリニティ",
+      "百鬼夜行",
+      "ヴァルキューレ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 811,
@@ -189,7 +337,24 @@
     "closeJp": 1644375601,
     "rerunOpenJp": 1673402400,
     "rerunCloseJp": 1674525600,
-    "permanentOpenJp": 1707876000
+    "permanentOpenJp": 1707876000,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "連合作戦・レイド"
+    ],
+    "welfareStudent": {
+      "id": 16008,
+      "name": "フブキ"
+    },
+    "schools": [
+      "ヴァルキューレ",
+      "ゲヘナ",
+      "百鬼夜行"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 812,
@@ -205,7 +370,20 @@
     "closeJp": 1646791200,
     "rerunOpenJp": 1675994400,
     "rerunCloseJp": 1677031200,
-    "permanentOpenJp": 1710900000
+    "permanentOpenJp": 1710900000,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "カードめくり",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 813,
@@ -221,7 +399,23 @@
     "closeJp": 1652234400,
     "rerunOpenJp": 1681264800,
     "rerunCloseJp": 1681869600,
-    "permanentOpenJp": 1715133600
+    "permanentOpenJp": 1715133600,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16009,
+      "name": "ミチル"
+    },
+    "schools": [
+      "百鬼夜行",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 814,
@@ -237,7 +431,25 @@
     "closeJp": 1657072800,
     "rerunOpenJp": 1689559200,
     "rerunCloseJp": 1690164000,
-    "permanentOpenJp": 1717552800
+    "permanentOpenJp": 1717552800,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "連合作戦・レイド",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 26007,
+      "name": "アヤネ（水着）"
+    },
+    "schools": [
+      "アビドス",
+      "トリニティ",
+      "百鬼夜行"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 815,
@@ -253,7 +465,23 @@
     "closeJp": 1659492000,
     "rerunOpenJp": 1692151200,
     "rerunCloseJp": 1692756000,
-    "permanentOpenJp": 1718503200
+    "permanentOpenJp": 1718503200,
+    "mechanics": [
+      "ショップ交換",
+      "占領戦"
+    ],
+    "welfareStudent": {
+      "id": 26008,
+      "name": "シズコ（水着）"
+    },
+    "schools": [
+      "百鬼夜行",
+      "アビドス",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 816,
@@ -269,7 +497,18 @@
     "closeJp": 1662516000,
     "rerunOpenJp": 1683684000,
     "rerunCloseJp": 1684288800,
-    "permanentOpenJp": 1712800800
+    "permanentOpenJp": 1712800800,
+    "mechanics": [
+      "ショップ交換",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 817,
@@ -285,7 +524,22 @@
     "closeJp": 1665540000,
     "rerunOpenJp": 1693965600,
     "rerunCloseJp": 1694743200,
-    "permanentOpenJp": 1733882400
+    "permanentOpenJp": 1733882400,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16010,
+      "name": "ヒビキ（応援団）"
+    },
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 818,
@@ -301,7 +555,25 @@
     "closeJp": 1667959200,
     "rerunOpenJp": 1694743200,
     "rerunCloseJp": 1695780000,
-    "permanentOpenJp": 1734487200
+    "permanentOpenJp": 1734487200,
+    "mechanics": [
+      "ショップ交換",
+      "サイコロラン",
+      "ミニゲーム",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16011,
+      "name": "ハスミ（体操服）"
+    },
+    "schools": [
+      "トリニティ",
+      "ゲヘナ",
+      "ミレニアム"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 819,
@@ -317,7 +589,19 @@
     "closeJp": 1672192800,
     "rerunOpenJp": 1707271200,
     "rerunCloseJp": 1707876000,
-    "permanentOpenJp": 1741744800
+    "permanentOpenJp": 1741744800,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 820,
@@ -333,13 +617,29 @@
     "closeJp": 1673402400,
     "rerunOpenJp": 1709690400,
     "rerunCloseJp": 1710900000,
-    "permanentOpenJp": 1742349600
+    "permanentOpenJp": 1742349600,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "おみくじ",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 16012,
+      "name": "ジュンコ（正月）"
+    },
+    "schools": [
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2022
   },
   {
     "schaleId": 821,
     "orderIndex": 21,
     "name": "虚妄のサンクトゥム攻略戦",
-    "fullTitle": "??? 2? ????????????",
+    "fullTitle": "最終編 2章 虚妄のサンクトゥム攻略戦",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m1-s2-v100-c2-",
@@ -349,13 +649,25 @@
     "closeJp": 1677031200,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "連合作戦・レイド"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ゲヘナ",
+      "ミレニアム",
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 822,
     "orderIndex": 22,
     "name": "アトラ・ハシースの箱舟占領戦",
-    "fullTitle": "??? 3? ??????????????",
+    "fullTitle": "最終編 3章 アトラ・ハシースの箱舟占領戦",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m1-s2-v100-c3-",
@@ -365,13 +677,25 @@
     "closeJp": 1678240800,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "占領戦"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム",
+      "アビドス",
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 823,
     "orderIndex": 23,
     "name": "プレナパテス決戦",
-    "fullTitle": "??? 4? ????????",
+    "fullTitle": "最終編 4章 プレナパテス決戦",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m1-s2-v100-c4-",
@@ -381,7 +705,19 @@
     "closeJp": 1679450400,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "連合作戦・レイド"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム",
+      "ゲヘナ",
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 824,
@@ -397,7 +733,17 @@
     "closeJp": 1679450400,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 825,
@@ -413,7 +759,23 @@
     "closeJp": 1683684000,
     "rerunOpenJp": 1716343200,
     "rerunCloseJp": 1717552800,
-    "permanentOpenJp": 1736906400
+    "permanentOpenJp": 1736906400,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "ミニゲーム",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 26009,
+      "name": "ユズ（メイド）"
+    },
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 826,
@@ -429,7 +791,19 @@
     "closeJp": 1686103200,
     "rerunOpenJp": 1715738400,
     "rerunCloseJp": 1716343200,
-    "permanentOpenJp": 1744768800
+    "permanentOpenJp": 1744768800,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "山海経"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 827,
@@ -445,7 +819,23 @@
     "closeJp": 1688522400,
     "rerunOpenJp": 1720576800,
     "rerunCloseJp": 1721181600,
-    "permanentOpenJp": 1752026400
+    "permanentOpenJp": 1752026400,
+    "mechanics": [
+      "ショップ交換",
+      "サイコロラン",
+      "ミニゲーム",
+      "集中指揮（パズル）"
+    ],
+    "welfareStudent": {
+      "id": 26010,
+      "name": "ミユ（水着）"
+    },
+    "schools": [
+      "SRT"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 828,
@@ -461,7 +851,23 @@
     "closeJp": 1691546400,
     "rerunOpenJp": 1725415200,
     "rerunCloseJp": 1726624800,
-    "permanentOpenJp": 1762912800
+    "permanentOpenJp": 1762912800,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "トレジャー",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 16013,
+      "name": "コハル（水着）"
+    },
+    "schools": [
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 829,
@@ -477,7 +883,18 @@
     "closeJp": 1693965600,
     "rerunOpenJp": 1722996000,
     "rerunCloseJp": 1723600800,
-    "permanentOpenJp": 1765936800
+    "permanentOpenJp": 1765936800,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "レッドウィンター"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 830,
@@ -493,7 +910,19 @@
     "closeJp": 1696989600,
     "rerunOpenJp": 1733277600,
     "rerunCloseJp": 1733882400,
-    "permanentOpenJp": 1770256800
+    "permanentOpenJp": 1770256800,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "トリニティ",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 831,
@@ -509,7 +938,21 @@
     "closeJp": 1699408800,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ"
+    ],
+    "welfareStudent": {
+      "id": 26011,
+      "name": "佐天涙子"
+    },
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 832,
@@ -525,7 +968,18 @@
     "closeJp": 1704852000,
     "rerunOpenJp": 1739325600,
     "rerunCloseJp": 1740535200,
-    "permanentOpenJp": 1776218400
+    "permanentOpenJp": 1776218400,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2023
   },
   {
     "schaleId": 833,
@@ -541,7 +995,23 @@
     "closeJp": 1707271200,
     "rerunOpenJp": 1732068000,
     "rerunCloseJp": 1733277600,
-    "permanentOpenJp": 1784685600
+    "permanentOpenJp": 1784685600,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム",
+      "フィールド探索"
+    ],
+    "welfareStudent": {
+      "id": 16014,
+      "name": "イブキ"
+    },
+    "schools": [
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 834,
@@ -557,7 +1027,19 @@
     "closeJp": 1709690400,
     "rerunOpenJp": 1744164000,
     "rerunCloseJp": 1744768800,
-    "permanentOpenJp": 1779847200
+    "permanentOpenJp": 1779847200,
+    "mechanics": [
+      "ショップ交換",
+      "トレジャー"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ゲヘナ",
+      "アリウス"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 835,
@@ -573,7 +1055,19 @@
     "closeJp": 1712800800,
     "rerunOpenJp": 1747188000,
     "rerunCloseJp": 1747792800,
-    "permanentOpenJp": 1779242400
+    "permanentOpenJp": 1779242400,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "百鬼夜行",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 836,
@@ -589,7 +1083,23 @@
     "closeJp": 1715133600,
     "rerunOpenJp": 1749002400,
     "rerunCloseJp": 1750212000,
-    "permanentOpenJp": 1781661600
+    "permanentOpenJp": 1781661600,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 16015,
+      "name": "アイリ（バンド）"
+    },
+    "schools": [
+      "トリニティ",
+      "ワイルドハント"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": true,
+    "releaseYear": 2024
   },
   {
     "schaleId": 837,
@@ -605,7 +1115,23 @@
     "closeJp": 1720576800,
     "rerunOpenJp": 1754445600,
     "rerunCloseJp": 1755050400,
-    "permanentOpenJp": 1789524000
+    "permanentOpenJp": 1789524000,
+    "mechanics": [
+      "ショップ交換",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 26012,
+      "name": "キリノ（水着）"
+    },
+    "schools": [
+      "ヴァルキューレ",
+      "ミレニアム",
+      "トリニティ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 838,
@@ -621,7 +1147,22 @@
     "closeJp": 1722996000,
     "rerunOpenJp": 1756864800,
     "rerunCloseJp": 1758074400,
-    "permanentOpenJp": 1783476000
+    "permanentOpenJp": 1783476000,
+    "mechanics": [
+      "ショップ交換",
+      "サイコロラン",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 26013,
+      "name": "アツコ（水着）"
+    },
+    "schools": [
+      "アリウス"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": true,
+    "releaseYear": 2024
   },
   {
     "schaleId": 839,
@@ -637,7 +1178,19 @@
     "closeJp": 1725415200,
     "rerunOpenJp": 1762308000,
     "rerunCloseJp": 1762912800,
-    "permanentOpenJp": 1792548000
+    "permanentOpenJp": 1792548000,
+    "mechanics": [
+      "ショップ交換",
+      "おみくじ"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "レッドウィンター",
+      "山海経"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 840,
@@ -653,7 +1206,19 @@
     "closeJp": 1728525600,
     "rerunOpenJp": 1767751200,
     "rerunCloseJp": 1768874400,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "山海経",
+      "レッドウィンター"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 841,
@@ -669,7 +1234,24 @@
     "closeJp": 1730858400,
     "rerunOpenJp": 1764727200,
     "rerunCloseJp": 1765936800,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 16016,
+      "name": "ミネ（アイドル）"
+    },
+    "schools": [
+      "トリニティ",
+      "アビドス",
+      "ヴァルキューレ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 842,
@@ -685,7 +1267,19 @@
     "closeJp": 1736301600,
     "rerunOpenJp": 1772589600,
     "rerunCloseJp": 1773799200,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり",
+      "ミニゲーム"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2024
   },
   {
     "schaleId": 843,
@@ -701,7 +1295,24 @@
     "closeJp": 1738548000,
     "rerunOpenJp": 1775008800,
     "rerunCloseJp": 1776218400,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム",
+      "フィールド探索"
+    ],
+    "welfareStudent": {
+      "id": 26014,
+      "name": "カリン（制服）"
+    },
+    "schools": [
+      "ミレニアム",
+      "トリニティ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 844,
@@ -717,7 +1328,18 @@
     "closeJp": 1741744800,
     "rerunOpenJp": 1786500000,
     "rerunCloseJp": 1787709600,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 845,
@@ -733,7 +1355,20 @@
     "closeJp": 1744164000,
     "rerunOpenJp": 1778032800,
     "rerunCloseJp": 1779242400,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ミレニアム",
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 846,
@@ -749,7 +1384,22 @@
     "closeJp": 1746583200,
     "rerunOpenJp": 1783476000,
     "rerunCloseJp": 1784685600,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ"
+    ],
+    "welfareStudent": {
+      "id": 16017,
+      "name": "アオバ"
+    },
+    "schools": [
+      "ハイランダー",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 847,
@@ -765,7 +1415,22 @@
     "closeJp": 1752026400,
     "rerunOpenJp": 1781056800,
     "rerunCloseJp": 1782266400,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "サイコロラン",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 26015,
+      "name": "イチカ（水着）"
+    },
+    "schools": [
+      "百鬼夜行"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 848,
@@ -781,7 +1446,23 @@
     "closeJp": 1754445600,
     "rerunOpenJp": 1788919200,
     "rerunCloseJp": 1790128800,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "トレジャー",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 26016,
+      "name": "チアキ（水着）"
+    },
+    "schools": [
+      "トリニティ",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": true,
+    "releaseYear": 2025
   },
   {
     "schaleId": 849,
@@ -797,7 +1478,18 @@
     "closeJp": 1756864800,
     "rerunOpenJp": 1791338400,
     "rerunCloseJp": 1792548000,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ワイルドハント"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 850,
@@ -813,7 +1505,18 @@
     "closeJp": 1760493600,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ワイルドハント"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 851,
@@ -829,7 +1532,22 @@
     "closeJp": 1762308000,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 16018,
+      "name": "ラブ"
+    },
+    "schools": [
+      "トリニティ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 852,
@@ -845,7 +1563,20 @@
     "closeJp": 1764727200,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "レッドウィンター",
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 853,
@@ -861,7 +1592,19 @@
     "closeJp": 1767751200,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "百鬼夜行",
+      "アリウス"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2025
   },
   {
     "schaleId": 854,
@@ -877,13 +1620,27 @@
     "closeJp": 4102412400,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "連合作戦・レイド",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 16019,
+      "name": "トキ（臨戦）"
+    },
+    "schools": [
+      "ミレニアム"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 855,
     "orderIndex": 55,
     "name": "ゲーム開発部のお掃除大作戦！",
-    "fullTitle": "??????????????",
+    "fullTitle": "ゲーム開発部のお掃除大作戦！",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": null,
@@ -893,7 +1650,16 @@
     "closeJp": 1772589600,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ポイント報酬",
+      "ミニゲーム"
+    ],
+    "welfareStudent": null,
+    "schools": [],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 856,
@@ -909,13 +1675,26 @@
     "closeJp": 1775008800,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ヴァルキューレ",
+      "ワイルドハント",
+      "ミレニアム"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 857,
     "orderIndex": 57,
-    "name": "????????????1??",
-    "fullTitle": "?????????? ?1?",
+    "name": "ロア追跡作戦（第1弾）",
+    "fullTitle": "特殊作戦：ロア追跡作戦（第1弾）",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m5-s3-v1-c1-",
@@ -925,13 +1704,27 @@
     "closeJp": 1778032800,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ポイント報酬"
+    ],
+    "welfareStudent": {
+      "id": 16020,
+      "name": "オトギ"
+    },
+    "schools": [
+      "SRT",
+      "ゲヘナ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 858,
     "orderIndex": 58,
-    "name": "????????????2??",
-    "fullTitle": "?????????? ?2?",
+    "name": "ロア追跡作戦（第2弾）",
+    "fullTitle": "特殊作戦：ロア追跡作戦（第2弾）",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m5-s3-v1-c2-",
@@ -941,7 +1734,18 @@
     "closeJp": 1781056800,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ポイント報酬"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "SRT",
+      "トリニティ"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 859,
@@ -957,7 +1761,18 @@
     "closeJp": 1783476000,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "カードめくり"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "山海経"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 860,
@@ -973,7 +1788,21 @@
     "closeJp": 1786500000,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ボックスガチャ",
+      "ミニゲーム"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "ゲヘナ",
+      "アビドス",
+      "百鬼夜行"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": true,
+    "releaseYear": 2026
   },
   {
     "schaleId": 861,
@@ -989,7 +1818,18 @@
     "closeJp": 1788919200,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "サイコロラン"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "オデュッセイア"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 862,
@@ -1005,13 +1845,30 @@
     "closeJp": 1791338400,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "ポイント報酬",
+      "ミニゲーム"
+    ],
+    "welfareStudent": {
+      "id": 26017,
+      "name": "ラナ"
+    },
+    "schools": [
+      "レッドウィンター",
+      "ゲヘナ",
+      "トリニティ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 863,
     "orderIndex": 63,
-    "name": "????????????3??",
-    "fullTitle": "?????????? ?3?",
+    "name": "ロア追跡作戦（第3弾）",
+    "fullTitle": "特殊作戦：ロア追跡作戦（第3弾）",
     "kind": "special",
     "storyEventId": null,
     "mainEpisodePrefix": "main-m5-s3-v1-c3-",
@@ -1021,7 +1878,17 @@
     "closeJp": 1793152800,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ポイント報酬"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "SRT"
+    ],
+    "hasAfterword": false,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   },
   {
     "schaleId": 864,
@@ -1037,6 +1904,19 @@
     "closeJp": 1794362400,
     "rerunOpenJp": null,
     "rerunCloseJp": null,
-    "permanentOpenJp": null
+    "permanentOpenJp": null,
+    "mechanics": [
+      "ショップ交換",
+      "サイコロラン"
+    ],
+    "welfareStudent": null,
+    "schools": [
+      "レッドウィンター",
+      "ゲヘナ",
+      "トリニティ"
+    ],
+    "hasAfterword": true,
+    "hasMinigameStory": false,
+    "releaseYear": 2026
   }
 ]

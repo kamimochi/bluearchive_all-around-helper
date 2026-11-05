@@ -1,27 +1,6 @@
 {
   "tracks": [
     {
-      "trackNo": -3,
-      "title": "Train Showdown",
-      "artist": "KARUT",
-      "file": "Train Showdown.mp3",
-      "src": "https://static.wikitide.net/bluearchivewiki/5/5e/Train_Showdown.mp3"
-    },
-    {
-      "trackNo": -2,
-      "title": "[[Target for Love]]",
-      "artist": "",
-      "file": "Target for Love.ogg",
-      "src": "https://static.wikitide.net/bluearchivewiki/3/3b/Target_for_Love.ogg"
-    },
-    {
-      "trackNo": -1,
-      "title": "[[Clear Morning]]",
-      "artist": "",
-      "file": "Clear Morning.ogg",
-      "src": "https://static.wikitide.net/bluearchivewiki/2/23/Clear_Morning.ogg"
-    },
-    {
       "trackNo": 1,
       "title": "Constant Moderato",
       "artist": "Mitsukiyo",
@@ -2491,6 +2470,27 @@
       "artist": "KARUT",
       "file": "Track_10032_KARUT_Love_Cliché.ogg",
       "src": "https://static.wikitide.net/bluearchivewiki/e/e3/Track_10032_KARUT_Love_Clich%C3%A9.ogg"
+    },
+    {
+      "trackNo": -1,
+      "title": "Clear Morning",
+      "artist": "",
+      "file": "Clear Morning.ogg",
+      "src": "https://static.wikitide.net/bluearchivewiki/2/23/Clear_Morning.ogg"
+    },
+    {
+      "trackNo": -2,
+      "title": "Target for Love",
+      "artist": "",
+      "file": "Target for Love.ogg",
+      "src": "https://static.wikitide.net/bluearchivewiki/3/3b/Target_for_Love.ogg"
+    },
+    {
+      "trackNo": -3,
+      "title": "Train Showdown",
+      "artist": "KARUT",
+      "file": "Train Showdown.mp3",
+      "src": "https://static.wikitide.net/bluearchivewiki/5/5e/Train_Showdown.mp3"
     }
   ],
   "byBgmId": {

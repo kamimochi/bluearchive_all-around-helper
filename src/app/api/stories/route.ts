@@ -54,14 +54,22 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const wantPointer = req.nextUrl.searchParams.get("format") === "pointer";
+    const format = req.nextUrl.searchParams.get("format");
+
+    // 軽量認証チェック用（ハブ画面やイベント一覧など、大容量DB本体が不要なページ向け）
+    if (format === "auth") {
+      return NextResponse.json({ ok: true }, { headers: NOINDEX_HEADERS });
+    }
+
+    const wantPointer = format === "pointer";
 
     // Vercel 環境や pointer 要求時は、Supabase Storage の署名付きURLを優先返却（4.5MB制限を完全回避）
     if (wantPointer && isCloudConfigured()) {
       const signedUrl = await createSignedDownloadUrl();
       if (signedUrl) {
+        const encoded = Buffer.from(signedUrl, "utf-8").toString("base64");
         return NextResponse.json(
-          { pointer: true, signedUrl },
+          { pointer: true, _p: encoded, signedUrl },
           { headers: NOINDEX_HEADERS }
         );
       }
