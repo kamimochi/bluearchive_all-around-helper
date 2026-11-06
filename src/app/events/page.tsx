@@ -61,6 +61,7 @@ interface EventCatalogItem {
   mechanics?: string[];
   welfareStudent?: WelfareStudentInfo | null;
   schools?: string[];
+  searchableSchools?: string[];
   hasAfterword?: boolean;
   hasMinigameStory?: boolean;
   releaseYear?: number;
@@ -81,15 +82,6 @@ const EPISODE_INDEX = eventsEpisodeIndexRaw as unknown as Record<
   string,
   CompactEpisodeMeta[]
 >;
-
-const LOCAL_AVATAR_OVERRIDES: Record<number, string> = {
-  20058: "/assets/avatars/erika.png",
-  10010: "/assets/avatars/shiroko.png",
-  16020: "/assets/avatars/otogi.png",
-  20015: "/assets/avatars/kaede.png",
-  10049: "/assets/avatars/kazusa.png",
-  10091: "/assets/avatars/kazusa_band.png",
-};
 
 const ALL_MECHANICS = [
   "ボックスガチャ",
@@ -123,10 +115,7 @@ const ALL_SCHOOLS = [
 const ALL_YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
 
 function getAvatarUrlByCharId(charId: number): string {
-  return (
-    LOCAL_AVATAR_OVERRIDES[charId] ||
-    `https://schaledb.com/images/student/icon/${charId}.webp`
-  );
+  return `https://schaledb.com/images/student/icon/${charId}.webp`;
 }
 
 function formatUnixDate(ts: number | null | undefined): string {
@@ -320,9 +309,9 @@ export default function EventsPage() {
         }
       }
 
-      // 5. 関連学園
+      // 5. 関連学園（検索対象のメイン学園のみで判定）
       if (selectedSchools.length > 0) {
-        const evSchools = ev.schools || [];
+        const evSchools = ev.searchableSchools ?? ev.schools ?? [];
         if (!selectedSchools.some((s) => evSchools.includes(s))) return false;
       }
 
@@ -349,7 +338,8 @@ export default function EventsPage() {
         const epTitles = eps.map((ep) => ep.t).join(" ");
         const welfareName = ev.welfareStudent?.name || "";
         const mechsStr = (ev.mechanics || []).join(" ");
-        const schoolsStr = (ev.schools || []).join(" ");
+        const searchableSchools = ev.searchableSchools ?? ev.schools ?? [];
+        const schoolsStr = searchableSchools.join(" ");
 
         const searchableText = [
           ev.name,
@@ -372,8 +362,8 @@ export default function EventsPage() {
             eventid: ev.storyEventId ?? ev.schaleId,
             year: ev.releaseYear,
             年: ev.releaseYear,
-            school: ev.schools || [],
-            学園: ev.schools || [],
+            school: searchableSchools,
+            学園: searchableSchools,
             type: ev.mechanics || [],
             format: ev.mechanics || [],
             形式: ev.mechanics || [],
@@ -1201,14 +1191,30 @@ export default function EventsPage() {
                           常設アーカイブ収録
                         </span>
                       )}
-                      {selectedEvent.schools?.map((sch) => (
-                        <span
-                          key={sch}
-                          className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs"
-                        >
-                          {sch}
-                        </span>
-                      ))}
+                      {selectedEvent.schools?.map((sch) => {
+                        const isSearchable = (
+                          selectedEvent.searchableSchools ??
+                          selectedEvent.schools ??
+                          []
+                        ).includes(sch);
+                        return (
+                          <span
+                            key={sch}
+                            title={
+                              isSearchable
+                                ? `メイン関連学園: ${sch}（学園検索・絞り込みの対象）`
+                                : `サブ登場学園: ${sch}（学園検索・絞り込みの対象外）`
+                            }
+                            className={
+                              isSearchable
+                                ? "text-[11.5px] font-black px-2.5 py-0.5 rounded-full bg-white text-sky-900 ring-2 ring-sky-400/90 shadow-xs"
+                                : "text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-white/55 border border-white/15 backdrop-blur-xs"
+                            }
+                          >
+                            {sch}
+                          </span>
+                        );
+                      })}
                       <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/15 text-sky-100 backdrop-blur-xs">
                         全 {selectedEpisodes.length} 話
                       </span>

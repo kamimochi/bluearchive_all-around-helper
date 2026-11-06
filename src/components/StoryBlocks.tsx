@@ -659,6 +659,15 @@ function DialogueBubbleBlock({
   );
 }
 
+const LEGACY_AVATAR_MAP: Record<string, string> = {
+  "/assets/avatars/shiroko.png": "https://schaledb.com/images/student/icon/10010.webp",
+  "/assets/avatars/otogi.png": "https://schaledb.com/images/student/icon/16020.webp",
+  "/assets/avatars/erika.png": "https://schaledb.com/images/student/icon/20058.webp",
+  "/assets/avatars/kaede.png": "https://schaledb.com/images/student/icon/20015.webp",
+  "/assets/avatars/kazusa.png": "https://schaledb.com/images/student/icon/10049.webp",
+  "/assets/avatars/kazusa_band.png": "https://schaledb.com/images/student/icon/10091.webp",
+};
+
 /** セリフの話者アイコン（常に公式の丸アイコンで固定表示） */
 function DialogueAvatar({
   block,
@@ -680,6 +689,9 @@ function DialogueAvatar({
     );
 
   let fallbackAvatarUrl = matchedChar?.avatarUrl || "";
+  if (fallbackAvatarUrl && LEGACY_AVATAR_MAP[fallbackAvatarUrl]) {
+    fallbackAvatarUrl = LEGACY_AVATAR_MAP[fallbackAvatarUrl];
+  }
   if (!fallbackAvatarUrl && matchedChar?.charId) {
     fallbackAvatarUrl = `https://schaledb.com/images/student/icon/${matchedChar.charId}.webp`;
   }

@@ -21,7 +21,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 801,
@@ -49,7 +52,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "百鬼夜行"
+    ]
   },
   {
     "schaleId": 802,
@@ -80,7 +86,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "レッドウィンター"
+    ]
   },
   {
     "schaleId": 803,
@@ -113,7 +122,10 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 804,
@@ -144,7 +156,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": true,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 805,
@@ -172,7 +187,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "山海経"
+    ]
   },
   {
     "schaleId": 806,
@@ -201,7 +219,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 807,
@@ -211,7 +232,7 @@
     "kind": "event",
     "storyEventId": 10006,
     "mainEpisodePrefix": null,
-    "bgImageUrl": "https://schaledb.com/images/stage/event_807.webp",
+    "bgImageUrl": "https://static.wikitide.net/bluearchivewiki/3/3b/BG_Stage.jpg",
     "logoImageUrl": "https://schaledb.com/images/eventlogo/807_Jp.webp",
     "openJp": 1635910200,
     "closeJp": 1637118001,
@@ -226,7 +247,8 @@
     "schools": [],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": []
   },
   {
     "schaleId": 808,
@@ -259,7 +281,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "レッドウィンター"
+    ]
   },
   {
     "schaleId": 809,
@@ -288,7 +313,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2021
+    "releaseYear": 2021,
+    "searchableSchools": [
+      "ゲヘナ",
+      "アビドス"
+    ]
   },
   {
     "schaleId": 810,
@@ -321,7 +350,12 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "トリニティ",
+      "百鬼夜行",
+      "ヴァルキューレ"
+    ]
   },
   {
     "schaleId": 811,
@@ -354,7 +388,12 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "ヴァルキューレ",
+      "ゲヘナ",
+      "百鬼夜行"
+    ]
   },
   {
     "schaleId": 812,
@@ -383,7 +422,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 813,
@@ -415,7 +457,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "百鬼夜行",
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 814,
@@ -449,7 +495,12 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "アビドス",
+      "トリニティ",
+      "百鬼夜行"
+    ]
   },
   {
     "schaleId": 815,
@@ -481,7 +532,12 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "百鬼夜行",
+      "アビドス",
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 816,
@@ -508,7 +564,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 817,
@@ -539,7 +598,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 818,
@@ -573,7 +635,12 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "トリニティ",
+      "ゲヘナ",
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 819,
@@ -601,7 +668,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 820,
@@ -633,7 +703,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2022
+    "releaseYear": 2022,
+    "searchableSchools": [
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 821,
@@ -661,7 +734,8 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": []
   },
   {
     "schaleId": 822,
@@ -689,7 +763,8 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": []
   },
   {
     "schaleId": 823,
@@ -717,7 +792,8 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": []
   },
   {
     "schaleId": 824,
@@ -743,7 +819,8 @@
     "schools": [],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": []
   },
   {
     "schaleId": 825,
@@ -775,7 +852,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 826,
@@ -803,7 +883,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "山海経"
+    ]
   },
   {
     "schaleId": 827,
@@ -835,7 +918,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "SRT"
+    ]
   },
   {
     "schaleId": 828,
@@ -867,7 +953,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 829,
@@ -894,7 +983,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "レッドウィンター"
+    ]
   },
   {
     "schaleId": 830,
@@ -922,7 +1014,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "トリニティ",
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 831,
@@ -952,7 +1048,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 832,
@@ -979,7 +1078,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2023
+    "releaseYear": 2023,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 833,
@@ -1011,7 +1113,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 834,
@@ -1039,7 +1144,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "ゲヘナ",
+      "アリウス"
+    ]
   },
   {
     "schaleId": 835,
@@ -1067,7 +1176,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "百鬼夜行",
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 836,
@@ -1099,7 +1212,11 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": true,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "トリニティ",
+      "ワイルドハント"
+    ]
   },
   {
     "schaleId": 837,
@@ -1131,7 +1248,11 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "ヴァルキューレ",
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 838,
@@ -1162,7 +1283,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": true,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "アリウス"
+    ]
   },
   {
     "schaleId": 839,
@@ -1190,7 +1314,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "レッドウィンター",
+      "山海経"
+    ]
   },
   {
     "schaleId": 840,
@@ -1218,7 +1346,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "山海経",
+      "レッドウィンター"
+    ]
   },
   {
     "schaleId": 841,
@@ -1251,7 +1383,12 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "トリニティ",
+      "アビドス",
+      "ヴァルキューレ"
+    ]
   },
   {
     "schaleId": 842,
@@ -1279,7 +1416,10 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2024
+    "releaseYear": 2024,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 843,
@@ -1312,7 +1452,11 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "ミレニアム",
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 844,
@@ -1339,7 +1483,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 845,
@@ -1368,7 +1515,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 846,
@@ -1399,7 +1549,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "ハイランダー"
+    ]
   },
   {
     "schaleId": 847,
@@ -1421,16 +1574,16 @@
       "サイコロラン",
       "ミニゲーム"
     ],
-    "welfareStudent": {
-      "id": 26015,
-      "name": "イチカ（水着）"
-    },
+    "welfareStudent": null,
     "schools": [
       "百鬼夜行"
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "百鬼夜行"
+    ]
   },
   {
     "schaleId": 848,
@@ -1453,8 +1606,8 @@
       "ミニゲーム"
     ],
     "welfareStudent": {
-      "id": 26016,
-      "name": "チアキ（水着）"
+      "id": 26015,
+      "name": "イチカ（水着）"
     },
     "schools": [
       "トリニティ",
@@ -1462,7 +1615,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": true,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "トリニティ",
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 849,
@@ -1489,7 +1646,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "ワイルドハント"
+    ]
   },
   {
     "schaleId": 850,
@@ -1516,7 +1676,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "ワイルドハント"
+    ]
   },
   {
     "schaleId": 851,
@@ -1547,7 +1710,10 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 852,
@@ -1576,7 +1742,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "レッドウィンター"
+    ]
   },
   {
     "schaleId": 853,
@@ -1604,7 +1773,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2025
+    "releaseYear": 2025,
+    "searchableSchools": [
+      "百鬼夜行"
+    ]
   },
   {
     "schaleId": 854,
@@ -1634,7 +1806,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 855,
@@ -1659,7 +1834,8 @@
     "schools": [],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": []
   },
   {
     "schaleId": 856,
@@ -1688,7 +1864,12 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "ヴァルキューレ",
+      "ワイルドハント",
+      "ミレニアム"
+    ]
   },
   {
     "schaleId": 857,
@@ -1718,7 +1899,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "SRT",
+      "ゲヘナ"
+    ]
   },
   {
     "schaleId": 858,
@@ -1745,7 +1930,11 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "SRT",
+      "トリニティ"
+    ]
   },
   {
     "schaleId": 859,
@@ -1772,13 +1961,16 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "山海経"
+    ]
   },
   {
     "schaleId": 860,
     "orderIndex": 60,
     "name": "出航！万魔船　マコト議長の華麗なる避暑",
-    "fullTitle": "栄光！万魔殿 ～マコト総統の華麗なる日常～",
+    "fullTitle": "出航！万魔殿 ～マコト総統の華麗なる日常～",
     "kind": "event",
     "storyEventId": 10055,
     "mainEpisodePrefix": null,
@@ -1794,7 +1986,10 @@
       "ボックスガチャ",
       "ミニゲーム"
     ],
-    "welfareStudent": null,
+    "welfareStudent": {
+      "id": 26016,
+      "name": "チアキ（水着）"
+    },
     "schools": [
       "ゲヘナ",
       "アビドス",
@@ -1802,7 +1997,12 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": true,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "ゲヘナ",
+      "アビドス",
+      "百鬼夜行"
+    ]
   },
   {
     "schaleId": 861,
@@ -1829,7 +2029,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "オデュッセイア"
+    ]
   },
   {
     "schaleId": 862,
@@ -1851,10 +2054,7 @@
       "ポイント報酬",
       "ミニゲーム"
     ],
-    "welfareStudent": {
-      "id": 26017,
-      "name": "ラナ"
-    },
+    "welfareStudent": null,
     "schools": [
       "レッドウィンター",
       "ゲヘナ",
@@ -1862,7 +2062,10 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "レッドウィンター"
+    ]
   },
   {
     "schaleId": 863,
@@ -1888,7 +2091,10 @@
     ],
     "hasAfterword": false,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "SRT"
+    ]
   },
   {
     "schaleId": 864,
@@ -1909,7 +2115,10 @@
       "ショップ交換",
       "サイコロラン"
     ],
-    "welfareStudent": null,
+    "welfareStudent": {
+      "id": 26017,
+      "name": "ラナ"
+    },
     "schools": [
       "レッドウィンター",
       "ゲヘナ",
@@ -1917,6 +2126,11 @@
     ],
     "hasAfterword": true,
     "hasMinigameStory": false,
-    "releaseYear": 2026
+    "releaseYear": 2026,
+    "searchableSchools": [
+      "レッドウィンター",
+      "ゲヘナ",
+      "トリニティ"
+    ]
   }
 ]

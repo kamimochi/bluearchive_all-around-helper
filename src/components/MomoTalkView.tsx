@@ -23,6 +23,28 @@ function PeachLogoIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
+const LEGACY_AVATAR_MAP: Record<string, string> = {
+  "/assets/avatars/shiroko.png": "https://schaledb.com/images/student/icon/10010.webp",
+  "/assets/avatars/otogi.png": "https://schaledb.com/images/student/icon/16020.webp",
+  "/assets/avatars/erika.png": "https://schaledb.com/images/student/icon/20058.webp",
+  "/assets/avatars/kaede.png": "https://schaledb.com/images/student/icon/20015.webp",
+  "/assets/avatars/kazusa.png": "https://schaledb.com/images/student/icon/10049.webp",
+  "/assets/avatars/kazusa_band.png": "https://schaledb.com/images/student/icon/10091.webp",
+};
+
+function normalizeAvatarUrl(url?: string, charId?: number): string {
+  if (url && LEGACY_AVATAR_MAP[url]) {
+    return LEGACY_AVATAR_MAP[url];
+  }
+  if (url && !url.startsWith("/assets/avatars/")) {
+    return url;
+  }
+  if (charId) {
+    return `https://schaledb.com/images/student/icon/${charId}.webp`;
+  }
+  return url || "";
+}
+
 /** 生徒の丸アイコン（画像未設定時は頭文字の丸アイコン） */
 export function StudentAvatar({
   name,
@@ -33,6 +55,7 @@ export function StudentAvatar({
   avatarUrl?: string;
   size?: "sm" | "md" | "lg";
 }) {
+  const resolvedUrl = normalizeAvatarUrl(avatarUrl);
   const dims =
     size === "sm"
       ? "w-9 h-9 text-xs"
@@ -40,13 +63,18 @@ export function StudentAvatar({
       ? "w-12 h-12 text-base"
       : "w-11 h-11 text-sm";
 
-  if (avatarUrl) {
+  if (resolvedUrl) {
     return (
       <div
         className={`${dims} rounded-full overflow-hidden flex-shrink-0 bg-slate-200 border border-slate-200/80 shadow-2xs`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={avatarUrl} alt={name} className="w-full h-full object-cover" />
+        <img
+          src={resolvedUrl}
+          alt={name}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover"
+        />
       </div>
     );
   }
@@ -80,7 +108,7 @@ function StudentMessageGroup({
   searchQuery?: string;
   senseiName?: string;
 }) {
-  const avatar = msg.avatarUrl || fallbackAvatar;
+  const avatar = normalizeAvatarUrl(msg.avatarUrl || fallbackAvatar);
   const bubbles = msg.bubbles && msg.bubbles.length > 0 ? msg.bubbles : [""];
 
   const highlight = (rawText: string) => {
@@ -226,78 +254,95 @@ export function MomoTalkEmbeddedBlock({
   const matchedChar = characters?.find(
     (c) => (block.charId && c.charId === block.charId) || c.speaker === block.studentName
   );
-  const resolvedAvatar =
-    block.avatarUrl ||
-    matchedChar?.avatarUrl ||
-    (matchedChar?.charId
-      ? `https://schaledb.com/images/student/icon/${matchedChar.charId}.webp`
-      : "") ||
-    "";
+  const resolvedAvatar = normalizeAvatarUrl(
+    block.avatarUrl || matchedChar?.avatarUrl,
+    block.charId || matchedChar?.charId
+  );
+  const isAfterword = block.showBondButton === false;
 
   return (
-    <div
-      id={`block-${block.id}`}
-      className="my-5 w-full max-w-[680px] rounded-[10px] overflow-hidden border border-[#f29aa7]/70 bg-white shadow-md"
-    >
-      {/* MomoTalk ピンクヘッダーバー */}
-      <div className="bg-[#f58a9b] text-white px-4 py-2.5 flex items-center justify-between select-none">
-        <div className="flex items-center gap-2">
-          <PeachLogoIcon className="w-5 h-5 text-white" />
-          <span className="font-black text-[18px] tracking-tight leading-none">
-            MomoTalk
+    <div id={`block-${block.id}`} className="my-5 w-full max-w-[680px]">
+      {isAfterword && (
+        <div className="mt-8 mb-3 flex items-center gap-3 select-none">
+          <div className="h-px flex-1 border-t-2 border-dashed border-pink-300" />
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#fff5f7] border border-[#f4b8c3] text-[#d95b72] text-xs font-extrabold shadow-2xs">
+            <MessageSquare className="w-3.5 h-3.5" />
+            絆ストーリー終了後・後日談 MomoTalk
           </span>
-          <span className="w-4 h-4 rounded-[3px] bg-white text-[#f58a9b] text-[11px] font-black flex items-center justify-center">
-            ?
-          </span>
+          <div className="h-px flex-1 border-t-2 border-dashed border-pink-300" />
         </div>
-        <div className="flex items-center gap-2 text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">
-          <span>{block.studentName}</span>
-        </div>
-      </div>
+      )}
 
-      {/* トークタイムライン本体 */}
-      <div className="px-4 sm:px-6 py-4 bg-white space-y-1">
-        {block.messages.map((item) =>
-          item.role === "student" ? (
-            <StudentMessageGroup
-              key={item.id}
-              msg={item}
-              fallbackAvatar={resolvedAvatar}
-              searchQuery={searchQuery}
-              senseiName={senseiName}
-            />
-          ) : (
-            <SenseiReplyGroup
-              key={item.id}
-              item={item}
-              studentAvatar={resolvedAvatar}
-              searchQuery={searchQuery}
-              senseiName={senseiName}
-            />
-          )
-        )}
-
-        {/* 末尾の「絆ストーリーへ」ピンク枠（本家MomoTalkの絆イベント開始パネルを再現） */}
-        {block.showBondButton !== false && (
-          <div className="pt-3 pb-1">
-            <div className="rounded-[8px] bg-[#fceef1] border border-[#f4b8c3] p-3 shadow-2xs">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#d95b72] mb-2 border-l-2 border-[#e86f88] pl-2">
-                <Heart className="w-3.5 h-3.5 fill-current" />
-                <span>絆イベント</span>
-              </div>
-              <button
-                type="button"
-                onClick={onBondButtonClick}
-                className="w-full py-2 px-4 rounded-[6px] bg-[#f47b90] hover:bg-[#ec687f] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
-              >
-                <Heart className="w-4 h-4 fill-current" />
-                <span>
-                  {block.bondButtonLabel || `${block.studentName}の絆ストーリーへ`}
-                </span>
-              </button>
-            </div>
+      <div className="rounded-[10px] overflow-hidden border border-[#f29aa7]/70 bg-white shadow-md">
+        {/* MomoTalk ピンクヘッダーバー */}
+        <div className="bg-[#f58a9b] text-white px-4 py-2.5 flex items-center justify-between select-none">
+          <div className="flex items-center gap-2">
+            <PeachLogoIcon className="w-5 h-5 text-white" />
+            <span className="font-black text-[18px] tracking-tight leading-none">
+              MomoTalk
+            </span>
+            <span className="w-4 h-4 rounded-[3px] bg-white text-[#f58a9b] text-[11px] font-black flex items-center justify-center">
+              ?
+            </span>
+            <span
+              className={`ml-1 text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${
+                isAfterword
+                  ? "bg-amber-300 text-slate-900 shadow-2xs"
+                  : "bg-white/20 text-white"
+              }`}
+            >
+              {isAfterword ? "後日談トーク" : "導入トーク"}
+            </span>
           </div>
-        )}
+          <div className="flex items-center gap-2 text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">
+            <span>{block.studentName}</span>
+          </div>
+        </div>
+
+        {/* トークタイムライン本体 */}
+        <div className="px-4 sm:px-6 py-4 bg-white space-y-1">
+          {block.messages.map((item) =>
+            item.role === "student" ? (
+              <StudentMessageGroup
+                key={item.id}
+                msg={item}
+                fallbackAvatar={resolvedAvatar}
+                searchQuery={searchQuery}
+                senseiName={senseiName}
+              />
+            ) : (
+              <SenseiReplyGroup
+                key={item.id}
+                item={item}
+                studentAvatar={resolvedAvatar}
+                searchQuery={searchQuery}
+                senseiName={senseiName}
+              />
+            )
+          )}
+
+          {/* 末尾の「絆ストーリーへ」ピンク枠（本家MomoTalkの絆イベント開始パネルを再現） */}
+          {block.showBondButton !== false && (
+            <div className="pt-3 pb-1">
+              <div className="rounded-[8px] bg-[#fceef1] border border-[#f4b8c3] p-3 shadow-2xs">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#d95b72] mb-2 border-l-2 border-[#e86f88] pl-2">
+                  <Heart className="w-3.5 h-3.5 fill-current" />
+                  <span>絆イベント</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onBondButtonClick}
+                  className="w-full py-2 px-4 rounded-[6px] bg-[#f47b90] hover:bg-[#ec687f] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+                >
+                  <Heart className="w-4 h-4 fill-current" />
+                  <span>
+                    {block.bondButtonLabel || `${block.studentName}の絆ストーリーへ`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -361,9 +406,7 @@ export function MomoTalkWindowModal({
         name: c.speaker,
         displayName,
         affiliation: c.affiliation,
-        avatarUrl:
-          c.avatarUrl ||
-          (c.charId ? `https://schaledb.com/images/student/icon/${c.charId}.webp` : ""),
+        avatarUrl: normalizeAvatarUrl(c.avatarUrl, c.charId),
         statusMessage: c.statusMessage || `${c.affiliation || "シャーレ"}の生徒`,
         momoBlocks: [],
       });
@@ -380,7 +423,9 @@ export function MomoTalkWindowModal({
             Array.from(map.values()).find((v) => v.name === b.studentName);
           if (existing) {
             existing.momoBlocks.push({ episode: ep, block: b });
-            if (b.avatarUrl && !existing.avatarUrl) existing.avatarUrl = b.avatarUrl;
+            if (b.avatarUrl && !existing.avatarUrl) {
+              existing.avatarUrl = normalizeAvatarUrl(b.avatarUrl, cid);
+            }
             if (b.statusMessage) existing.statusMessage = b.statusMessage;
           } else {
             map.set(key, {
@@ -389,7 +434,7 @@ export function MomoTalkWindowModal({
               name: b.studentName,
               displayName: b.studentName,
               affiliation: "",
-              avatarUrl: b.avatarUrl || "",
+              avatarUrl: normalizeAvatarUrl(b.avatarUrl, cid),
               statusMessage: b.statusMessage || "また一緒に行こうね",
               momoBlocks: [{ episode: ep, block: b }],
             });
@@ -579,52 +624,36 @@ export function MomoTalkWindowModal({
           <div className="flex-1 bg-white overflow-y-auto p-4 sm:p-6">
             {activeStudent ? (
               activeStudent.momoBlocks.length > 0 ? (
-                <div className="space-y-8">
-                  {activeStudent.momoBlocks.map(({ episode, block }, idx) => (
-                    <div key={block.id || idx} className="space-y-2">
-                      {/* エピソード見出しラベル */}
-                      <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-3">
-                        <span className="text-xs font-bold text-slate-400">
-                          {episode.episodeNumber}：{episode.title}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectEpisodeToRead(episode.id);
-                            onClose();
-                          }}
-                          className="text-xs text-sky-600 hover:text-sky-800 font-bold"
-                        >
-                          ストーリー全文を開く →
-                        </button>
-                      </div>
+                <div className="space-y-4">
+                  {activeStudent.momoBlocks.map(({ episode, block }, idx) => {
+                    const isNewEpisode =
+                      idx === 0 ||
+                      activeStudent.momoBlocks[idx - 1].episode.id !== episode.id;
+                    const isAfterwordBlock = block.showBondButton === false;
 
-                      {/* メッセージ一覧 */}
-                      {block.messages.map((item) =>
-                        item.role === "student" ? (
-                          <StudentMessageGroup
-                            key={item.id}
-                            msg={item}
-                            fallbackAvatar={activeStudent.avatarUrl}
-                            senseiName={senseiName}
-                          />
-                        ) : (
-                          <SenseiReplyGroup
-                            key={item.id}
-                            item={item}
-                            studentAvatar={activeStudent.avatarUrl}
-                            senseiName={senseiName}
-                          />
-                        )
-                      )}
+                    return (
+                      <div key={block.id || idx} className="space-y-2">
+                        {/* 話（エピソード）が変わるタイミングの明確な区切りバー */}
+                        {isNewEpisode && idx > 0 && (
+                          <div className="pt-6 pb-3 flex items-center gap-3 select-none">
+                            <div className="h-[2px] flex-1 bg-gradient-to-r from-transparent via-sky-300 to-sky-400" />
+                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-black shadow-2xs">
+                              次のエピソード：{episode.episodeNumber}
+                            </span>
+                            <div className="h-[2px] flex-1 bg-gradient-to-l from-transparent via-sky-300 to-sky-400" />
+                          </div>
+                        )}
 
-                      {/* 絆ストーリーへ進むピンクボックス */}
-                      {block.showBondButton !== false && (
-                        <div className="pt-3">
-                          <div className="rounded-[8px] bg-[#fceef1] border border-[#f4b8c3] p-3.5 shadow-2xs">
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#d95b72] mb-2 border-l-2 border-[#e86f88] pl-2">
-                              <Heart className="w-3.5 h-3.5 fill-current" />
-                              <span>絆イベント</span>
+                        {/* エピソード開始ヘッダー または 絆ストーリー終了後の後日談区切り */}
+                        {isNewEpisode ? (
+                          <div className="flex items-center justify-between bg-slate-100/90 border border-slate-200/90 rounded-lg px-3.5 py-2 mb-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-[11px] font-black px-2 py-0.5 rounded bg-[#428bca] text-white flex-shrink-0">
+                                {episode.episodeNumber}
+                              </span>
+                              <span className="text-xs sm:text-sm font-extrabold text-slate-800 truncate">
+                                {episode.title}
+                              </span>
                             </div>
                             <button
                               type="button"
@@ -632,19 +661,71 @@ export function MomoTalkWindowModal({
                                 onSelectEpisodeToRead(episode.id);
                                 onClose();
                               }}
-                              className="w-full py-2 px-4 rounded-[6px] bg-[#f47b90] hover:bg-[#ec687f] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+                              className="text-xs text-sky-600 hover:text-sky-800 font-bold flex-shrink-0 ml-2"
                             >
-                              <Heart className="w-4 h-4 fill-current" />
-                              <span>
-                                {block.bondButtonLabel ||
-                                  `${activeStudent.name}の絆ストーリーへ`}
-                              </span>
+                              ストーリー全文を開く →
                             </button>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        ) : null}
+
+                        {isAfterwordBlock && (
+                          <div className="my-4 flex items-center gap-2.5 select-none">
+                            <div className="h-px flex-1 border-t-2 border-dashed border-pink-300" />
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff5f7] border border-[#f4b8c3] text-[#d95b72] text-[11.5px] font-extrabold shadow-2xs">
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              絆ストーリー「{episode.title}」終了後の後日談トーク
+                            </span>
+                            <div className="h-px flex-1 border-t-2 border-dashed border-pink-300" />
+                          </div>
+                        )}
+
+                        {/* メッセージ一覧 */}
+                        {block.messages.map((item) =>
+                          item.role === "student" ? (
+                            <StudentMessageGroup
+                              key={item.id}
+                              msg={item}
+                              fallbackAvatar={activeStudent.avatarUrl}
+                              senseiName={senseiName}
+                            />
+                          ) : (
+                            <SenseiReplyGroup
+                              key={item.id}
+                              item={item}
+                              studentAvatar={activeStudent.avatarUrl}
+                              senseiName={senseiName}
+                            />
+                          )
+                        )}
+
+                        {/* 絆ストーリーへ進むピンクボックス */}
+                        {block.showBondButton !== false && (
+                          <div className="pt-3">
+                            <div className="rounded-[8px] bg-[#fceef1] border border-[#f4b8c3] p-3.5 shadow-2xs">
+                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#d95b72] mb-2 border-l-2 border-[#e86f88] pl-2">
+                                <Heart className="w-3.5 h-3.5 fill-current" />
+                                <span>絆イベント</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onSelectEpisodeToRead(episode.id);
+                                  onClose();
+                                }}
+                                className="w-full py-2 px-4 rounded-[6px] bg-[#f47b90] hover:bg-[#ec687f] text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+                              >
+                                <Heart className="w-4 h-4 fill-current" />
+                                <span>
+                                  {block.bondButtonLabel ||
+                                    `${activeStudent.name}の絆ストーリーへ`}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 space-y-2">

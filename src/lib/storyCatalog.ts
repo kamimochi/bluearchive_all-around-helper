@@ -550,7 +550,7 @@ export const EVENT_STORY_CATALOG: EventStoryDef[] = [
   { eventId: 10052, title: "鋼鉄大陸攻略戦", prefixes: [10052] },
   { eventId: 10053, title: "キヴォトス・未解決ミステリー ～春を待つツチノコ大調査～", prefixes: [10053] },
   { eventId: 10054, title: "嵐過天晴", prefixes: [10054] },
-  { eventId: 10055, title: "栄光！万魔殿 ～マコト総統の華麗なる日常～", prefixes: [10055], minigameMinGroupId: 10055140 },
+  { eventId: 10055, title: "出航！万魔殿 ～マコト総統の華麗なる日常～", prefixes: [10055], minigameMinGroupId: 10055140 },
   { eventId: 10056, title: "DIVE into OCEAN！", prefixes: [10056] },
   { eventId: 10057, title: "It's our Engine! ～183号を脱出せよ！～", prefixes: [10057] },
   { eventId: 10058, title: "Start Your Engines! ～183号よ永遠に！～", prefixes: [10058] },

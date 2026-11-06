@@ -211,10 +211,30 @@ const TITLE_OVERRIDES = {
     name: "ロア追跡作戦（第2弾）",
     fullTitle: "特殊作戦：ロア追跡作戦（第2弾）",
   },
+  860: {
+    name: "出航！万魔船　マコト議長の華麗なる避暑",
+    fullTitle: "出航！万魔殿 ～マコト総統の華麗なる日常～",
+  },
   863: {
     name: "ロア追跡作戦（第3弾）",
     fullTitle: "特殊作戦：ロア追跡作戦（第3弾）",
   },
+};
+
+const SCHOOL_EXCLUSIONS = {
+  803: ["ゲヘナ"],
+  805: ["ヴァルキューレ"],
+  808: ["ゲヘナ"],
+  821: ["*"],
+  822: ["*"],
+  823: ["*"],
+  824: ["*"],
+  837: ["トリニティ"],
+  845: ["トリニティ"],
+  846: ["ゲヘナ"],
+  852: ["トリニティ"],
+  853: ["アリウス"],
+  862: ["ゲヘナ", "トリニティ"],
 };
 
 for (const ev of eventsCatalog) {
@@ -294,8 +314,29 @@ for (const ev of eventsCatalog) {
       : 2026;
 
   ev.mechanics = [...mechanics];
-  ev.welfareStudent = f?.welfare || null;
+  if (sid === 807) {
+    ev.bgImageUrl = "https://static.wikitide.net/bluearchivewiki/3/3b/BG_Stage.jpg";
+  }
+  if (sid === 847 || sid === 862) {
+    ev.welfareStudent = null;
+  } else if (sid === 848) {
+    ev.welfareStudent = { id: 26015, name: "イチカ（水着）" };
+  } else if (sid === 860) {
+    ev.welfareStudent = { id: 26016, name: "チアキ（水着）" };
+  } else if (sid === 864) {
+    ev.welfareStudent = { id: 26017, name: "ラナ" };
+  } else {
+    ev.welfareStudent = f?.welfare || null;
+  }
   ev.schools = schools;
+  const excl = SCHOOL_EXCLUSIONS[sid];
+  if (!excl) {
+    ev.searchableSchools = [...schools];
+  } else if (excl.includes("*")) {
+    ev.searchableSchools = [];
+  } else {
+    ev.searchableSchools = schools.filter((s) => !excl.includes(s));
+  }
   ev.hasAfterword = hasAfterword;
   ev.hasMinigameStory = hasMinigameStory;
   ev.releaseYear = openYear;

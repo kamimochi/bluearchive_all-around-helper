@@ -63,8 +63,9 @@ export async function GET(req: NextRequest) {
 
     const wantPointer = format === "pointer";
 
-    // Vercel 環境や pointer 要求時は、Supabase Storage の署名付きURLを優先返却（4.5MB制限を完全回避）
-    if (wantPointer && isCloudConfigured()) {
+    // Vercel 本番環境での pointer 要求時は、Supabase Storage の署名付きURLを優先返却（4.5MB制限を完全回避）
+    // ※ローカル環境では常にローカルの最新 data/stories.json を優先して返す
+    if (wantPointer && Boolean(process.env.VERCEL) && isCloudConfigured()) {
       const signedUrl = await createSignedDownloadUrl();
       if (signedUrl) {
         const encoded = Buffer.from(signedUrl, "utf-8").toString("base64");

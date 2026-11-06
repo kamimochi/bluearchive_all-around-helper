@@ -6,7 +6,7 @@ let cachedPasscode: string = "";
 
 const IDB_NAME = "pw_local_cache_v2";
 const IDB_STORE = "datasets";
-const IDB_KEY = "core_pack_v2568";
+const IDB_KEY = "core_pack_v2571";
 
 function openIdb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || !("indexedDB" in window)) {

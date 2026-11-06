@@ -68,15 +68,8 @@ for (const idx of [0, 1, 2]) {
 }
 console.log(`Indexed ${scriptRowsByGroup.size} scenario groups.`);
 
-// 既存のアバターアイコンマップ（ID単位）
-const AVATAR_BY_CHAR_ID = {
-  20058: "/assets/avatars/erika.png",
-  10010: "/assets/avatars/shiroko.png",
-  16020: "/assets/avatars/otogi.png",
-  20015: "/assets/avatars/kaede.png",
-  10049: "/assets/avatars/kazusa.png",
-  10091: "/assets/avatars/kazusa_band.png",
-};
+// 公式丸アイコン（SchaleDB）を使用
+const AVATAR_BY_CHAR_ID = {};
 
 // CSV（名前,ID,部活名）をパース
 const csvRaw = fs.readFileSync(STUDENTS_CSV_PATH, "utf8");
