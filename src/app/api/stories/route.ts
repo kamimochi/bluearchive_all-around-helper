@@ -76,6 +76,22 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // ローカル開発環境では 54MB の JSON.parse + gzip level 9 再圧縮をスキップし、ファイルを直接高速返却
+    if (!process.env.VERCEL) {
+      try {
+        const rawBuf = await fs.readFile(DATA_FILE_PATH);
+        return new NextResponse(new Uint8Array(rawBuf), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            ...NOINDEX_HEADERS,
+          },
+        });
+      } catch {
+        // fallback to readDatabase()
+      }
+    }
+
     const db = await readDatabase();
     return gzipJsonResponse(db);
   } catch (error) {

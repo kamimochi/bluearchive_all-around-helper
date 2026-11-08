@@ -36,6 +36,7 @@ import {
   HelpCircle,
   RotateCcw,
   Gift,
+  Users,
 } from "lucide-react";
 
 interface WelfareStudentInfo {
@@ -528,8 +529,13 @@ export default function EventsPage() {
           {/* 左：ロゴ ＆ ページ切替ナビゲーション */}
           <div className="flex items-center gap-2 sm:gap-4">
             <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-lg bg-[#428bca] text-white flex items-center justify-center font-black text-sm shadow-xs group-hover:bg-[#357ebd] transition-colors">
-                BA
+              <div className="w-8 h-8 rounded-lg overflow-hidden shadow-xs border border-slate-200/70 flex-shrink-0 group-hover:ring-2 group-hover:ring-sky-300 transition-all">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/app-icon.png"
+                  alt="BA"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="hidden sm:block">
                 <div className="font-bold text-slate-800 text-sm leading-tight">
@@ -562,6 +568,13 @@ export default function EventsPage() {
               >
                 <Calendar className="w-4 h-4 text-[#428bca]" />
                 <span>イベント</span>
+              </Link>
+              <Link
+                href="/students"
+                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:bg-white/70 transition-colors flex items-center gap-1.5"
+              >
+                <Users className="w-4 h-4 text-slate-600" />
+                <span>生徒一覧</span>
               </Link>
             </nav>
           </div>

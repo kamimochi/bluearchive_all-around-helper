@@ -351,16 +351,20 @@ export function MomoTalkEmbeddedBlock({
 /** 添付画像そっくりの「MomoTalk専用ウィンドウ画面（左に生徒一覧・右にトーク履歴）」 */
 export function MomoTalkWindowModal({
   episodes,
-  characters,
+  characters = [],
   senseiName,
   onSelectEpisodeToRead,
   onClose,
+  initialCharId,
+  initialStudentName,
 }: {
   episodes: StoryEpisode[];
-  characters: CharacterPreset[];
+  characters?: CharacterPreset[];
   senseiName?: string;
   onSelectEpisodeToRead: (episodeId: string) => void;
   onClose: () => void;
+  initialCharId?: number;
+  initialStudentName?: string;
 }) {
   const [filterText, setFilterText] = useState("");
   const [sortAsc, setSortAsc] = useState(true);
@@ -470,11 +474,23 @@ export function MomoTalkWindowModal({
     return arr;
   }, [characters, episodes, filterText, sortAsc]);
 
-  const [selectedStudentKey, setSelectedStudentKey] = useState<string>(
-    studentList.find((s) => s.charId === 20058)?.key ||
+  const [selectedStudentKey, setSelectedStudentKey] = useState<string>(() => {
+    if (initialCharId) {
+      const byId = studentList.find((s) => s.charId === initialCharId);
+      if (byId) return byId.key;
+    }
+    if (initialStudentName) {
+      const byName = studentList.find(
+        (s) => s.name === initialStudentName || s.displayName === initialStudentName
+      );
+      if (byName) return byName.key;
+    }
+    return (
+      studentList.find((s) => s.charId === 20058)?.key ||
       studentList[0]?.key ||
       "id-20058"
-  );
+    );
+  });
 
   const activeStudent =
     studentList.find((s) => s.key === selectedStudentKey) || studentList[0];

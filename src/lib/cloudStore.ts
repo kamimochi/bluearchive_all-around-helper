@@ -104,15 +104,45 @@ export async function writeCloudMeta(meta: {
   }
 }
 
+let cachedExpectedPasscode: { value: string; expiresAt: number } | null = null;
+
 /** 現在の有効なパスコードを高速に取得する（54MB全体を読まずに検証可能にする） */
 export async function resolveExpectedPasscode(): Promise<string> {
-  // 1. クラウドの meta.json から確認（Vercel環境・UIからの変更反映で最優先）
-  if (isCloudConfigured()) {
-    const meta = await readCloudMeta();
-    if (meta?.passcode) return meta.passcode;
+  if (cachedExpectedPasscode && Date.now() < cachedExpectedPasscode.expiresAt) {
+    return cachedExpectedPasscode.value;
   }
 
-  // 2. ローカルファイルの先頭2KBから "passcode":"..." を正規表現で高速抽出
+  // 1. ローカル環境ではまずローカルファイルの先頭2KBから "passcode":"..." を高速抽出（0.5ms未満）
+  if (!process.env.VERCEL) {
+    try {
+      const fh = await fs.open(DATA_FILE_PATH, "r");
+      try {
+        const buf = Buffer.alloc(2048);
+        const { bytesRead } = await fh.read(buf, 0, 2048, 0);
+        const head = buf.subarray(0, bytesRead).toString("utf-8");
+        const m = head.match(/"passcode"\s*:\s*"([^"]*)"/);
+        if (m && m[1]) {
+          cachedExpectedPasscode = { value: m[1], expiresAt: Date.now() + 60_000 };
+          return m[1];
+        }
+      } finally {
+        await fh.close();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // 2. クラウドの meta.json から確認（Vercel環境・UIからの変更反映）
+  if (isCloudConfigured()) {
+    const meta = await readCloudMeta();
+    if (meta?.passcode) {
+      cachedExpectedPasscode = { value: meta.passcode, expiresAt: Date.now() + 60_000 };
+      return meta.passcode;
+    }
+  }
+
+  // 3. ローカルファイルの先頭2KBから抽出（Vercel環境でのフォールバック）
   try {
     const fh = await fs.open(DATA_FILE_PATH, "r");
     try {
@@ -120,7 +150,10 @@ export async function resolveExpectedPasscode(): Promise<string> {
       const { bytesRead } = await fh.read(buf, 0, 2048, 0);
       const head = buf.subarray(0, bytesRead).toString("utf-8");
       const m = head.match(/"passcode"\s*:\s*"([^"]*)"/);
-      if (m && m[1]) return m[1];
+      if (m && m[1]) {
+        cachedExpectedPasscode = { value: m[1], expiresAt: Date.now() + 60_000 };
+        return m[1];
+      }
     } finally {
       await fh.close();
     }
@@ -128,7 +161,7 @@ export async function resolveExpectedPasscode(): Promise<string> {
     // ignore
   }
 
-  // 3. 環境変数フォールバック
+  // 4. 環境変数フォールバック
   if (process.env.BA_PASSCODE) return process.env.BA_PASSCODE;
 
   return "";

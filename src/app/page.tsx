@@ -244,8 +244,13 @@ export default function HubPage() {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3 sm:gap-5">
             <Link href="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#428bca] text-white flex items-center justify-center font-black text-sm shadow-xs">
-                BA
+              <div className="w-8 h-8 rounded-lg overflow-hidden shadow-xs border border-slate-200/70 flex-shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/app-icon.png"
+                  alt="BA"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <div className="font-bold text-slate-800 text-sm sm:text-base leading-tight">
@@ -278,6 +283,13 @@ export default function HubPage() {
               >
                 <Calendar className="w-4 h-4 text-slate-500" />
                 <span>イベント</span>
+              </Link>
+              <Link
+                href="/students"
+                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1.5"
+              >
+                <Users className="w-4 h-4 text-slate-500" />
+                <span>生徒一覧</span>
               </Link>
             </nav>
           </div>
@@ -395,7 +407,7 @@ export default function HubPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {/* 1. ストーリーリーダー */}
             <Link
               href="/story"
@@ -425,7 +437,36 @@ export default function HubPage() {
               </div>
             </Link>
 
-            {/* 2. イベント一覧 */}
+            {/* 2. 生徒データベース */}
+            <Link
+              href="/students"
+              className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md hover:border-emerald-500 transition-all flex flex-col justify-between"
+            >
+              <div className="space-y-3">
+                <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-black text-slate-800 text-base">
+                      生徒データベース
+                    </h3>
+                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                      全281名
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    衣装違い数・属性・身長・絵師・声優等の超詳細検索と、性能・固有武器・ボイス・表情差分・動くメモロビ。
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600">
+                <span>生徒一覧を見る</span>
+                <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </Link>
+
+            {/* 3. イベント一覧 */}
             <Link
               href="/events"
               className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md hover:border-[#428bca] transition-all flex flex-col justify-between"
@@ -577,26 +618,7 @@ export default function HubPage() {
             拡張予定モジュール（順次追加枠）
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white/75 rounded-2xl border border-dashed border-slate-300 p-4 flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-slate-200/80 text-slate-600 flex items-center justify-center flex-shrink-0">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-800">
-                    生徒データベース（超詳細絞り込み）
-                  </h3>
-                  <span className="text-[10px] font-bold bg-slate-200 text-slate-700 px-2 py-0.2 rounded">
-                    計画中
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  衣装違いの数（0着〜3着以上）、学園・部活、攻撃/防御属性、身長、誕生日、絵師・声優などあらゆる条件での検索に対応予定。
-                </p>
-              </div>
-            </div>
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white/75 rounded-2xl border border-dashed border-slate-300 p-4 flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-slate-200/80 text-slate-600 flex items-center justify-center flex-shrink-0">
                 <Clock className="w-5 h-5" />
