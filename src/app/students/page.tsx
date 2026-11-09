@@ -27,7 +27,6 @@ import {
   X,
   HelpCircle,
   Lock,
-  Sparkles,
   Volume2,
   Play,
   Square,
@@ -37,7 +36,6 @@ import {
   Crosshair,
   Heart,
   Zap,
-  Award,
   User,
   Music,
   ExternalLink,
@@ -45,8 +43,12 @@ import {
   Image as ImageIcon,
   Film,
   Smile,
-  Check,
   RotateCcw,
+  ZoomIn,
+  ZoomOut,
+  Eye,
+  EyeOff,
+  ArrowLeft,
 } from "lucide-react";
 
 interface SkillInfo {
@@ -231,30 +233,97 @@ function fetchVoicesCatalog(): Promise<StudentVoicesMap> {
   return cachedVoicesPromise;
 }
 
-const BULLET_COLORS: Record<string, string> = {
-  爆発: "bg-[#b91c1c] text-white",
-  貫通: "bg-[#d97706] text-white",
-  神秘: "bg-[#1d4ed8] text-white",
-  振動: "bg-[#7e22ce] text-white",
-  分解: "bg-[#0f766e] text-white",
+// Official In-Game Colors & Icon Mappings
+const BULLET_BG_HEX: Record<string, string> = {
+  爆発: "bg-[#b91c1c]",
+  貫通: "bg-[#c27803]",
+  神秘: "bg-[#1e5e94]",
+  振動: "bg-[#8638a8]",
+  分解: "bg-[#0f766e]",
 };
 
-const ARMOR_COLORS: Record<string, string> = {
-  軽装備: "bg-[#991b1b] text-red-50",
-  重装甲: "bg-[#b45309] text-amber-50",
-  特殊装甲: "bg-[#1e40af] text-blue-50",
-  弾力装甲: "bg-[#6b21a8] text-purple-50",
-  複合装甲: "bg-[#115e59] text-teal-50",
+const ARMOR_BG_HEX: Record<string, string> = {
+  軽装備: "bg-[#b91c1c]",
+  重装甲: "bg-[#c27803]",
+  特殊装甲: "bg-[#1e5e94]",
+  弾力装甲: "bg-[#8638a8]",
+  複合装甲: "bg-[#0f766e]",
 };
 
-const ADAPTATION_BADGE: Record<number, { grade: string; color: string }> = {
-  0: { grade: "D", color: "bg-rose-600 text-white" },
-  1: { grade: "C", color: "bg-orange-500 text-white" },
-  2: { grade: "B", color: "bg-amber-400 text-slate-900" },
-  3: { grade: "A", color: "bg-lime-500 text-white" },
-  4: { grade: "S", color: "bg-emerald-500 text-white" },
-  5: { grade: "SS", color: "bg-sky-500 text-white ring-2 ring-sky-200" },
+const ROLE_ICON_CODE: Record<string, string> = {
+  タンク: "Tanker",
+  アタッカー: "DamageDealer",
+  ヒーラー: "Healer",
+  サポーター: "Supporter",
+  "T.S": "Vehicle",
 };
+
+const EQUIP_ICON_CODE: Record<string, string> = {
+  帽子: "Hat",
+  グローブ: "Gloves",
+  シューズ: "Shoes",
+  バッグ: "Bag",
+  バッジ: "Badge",
+  ヘアピン: "Hairpin",
+  お守り: "Charm",
+  腕時計: "Watch",
+  ネックレス: "Necklace",
+};
+
+const GRADE_TO_INDEX: Record<string, number> = {
+  D: 0,
+  C: 1,
+  B: 2,
+  A: 3,
+  S: 4,
+  SS: 5,
+};
+
+const INDEX_TO_GRADE: Record<number, string> = {
+  0: "D",
+  1: "C",
+  2: "B",
+  3: "A",
+  4: "S",
+  5: "SS",
+};
+
+const AVAILABILITY_FILTER_LABELS: { value: string; label: string }[] = [
+  { value: "恒常", label: "通常募集" },
+  { value: "限定", label: "限定募集" },
+  { value: "イベント配布", label: "イベント報酬" },
+  { value: "フェス限定", label: "周年記念募集" },
+  { value: "アーカイブ募集", label: "アーカイブ募集" },
+];
+
+function getSchoolIconUrl(schoolCode: string): string {
+  const normalized = ["Sakugawa", "Other", ""].includes(schoolCode) ? "ETC" : schoolCode;
+  return `https://schaledb.com/images/schoolicon/${normalized}.png`;
+}
+
+function getRoleIconUrl(roleLabelOrCode: string): string {
+  const code = ROLE_ICON_CODE[roleLabelOrCode] || roleLabelOrCode || "DamageDealer";
+  return `https://schaledb.com/images/ui/Role_${code}.png`;
+}
+
+function getEquipmentInvenIconUrl(eqNameOrCode: string): string {
+  const code = EQUIP_ICON_CODE[eqNameOrCode] || eqNameOrCode || "Hat";
+  return `https://schaledb.com/images/ui/Icon_Inven_${code}.png`;
+}
+
+function getEquipmentTierIconUrl(eqNameOrCode: string, tier = 9): string {
+  const code = (EQUIP_ICON_CODE[eqNameOrCode] || eqNameOrCode || "hat").toLowerCase();
+  return `https://schaledb.com/images/equipment/icon/equipment_icon_${code}_tier${tier}.webp`;
+}
+
+function getAdaptResultIconUrl(gradeOrVal: string | number): string {
+  const idx = typeof gradeOrVal === "number" ? Math.min(Math.max(gradeOrVal, 0), 5) : GRADE_TO_INDEX[gradeOrVal] ?? 0;
+  return `https://schaledb.com/images/ui/Adaptresult${idx}.png`;
+}
+
+function getStatIconUrl(statCode: string): string {
+  return `https://raw.githubusercontent.com/lonqie/SchaleDB/main/images/staticon/Stat_${statCode}.png`;
+}
 
 function renderSkillDesc(skill: SkillInfo, level: number): string {
   const maxLv = skill.parameters?.[0]?.length || 1;
@@ -316,7 +385,7 @@ export default function StudentsPage() {
   const [loadingMomoTalk, setLoadingMomoTalk] = useState<boolean>(false);
   const [momoModalStudent, setMomoModalStudent] = useState<string | null>(null);
 
-  // Catalog state (loaded dynamically from /data/studentsCatalog.json to keep bundle ultra-fast)
+  // Catalog state
   const [STUDENTS_CATALOG, setStudentsCatalog] = useState<StudentCatalogItem[]>(
     () => cachedCatalogData || []
   );
@@ -373,6 +442,42 @@ export default function StudentsPage() {
   const [showSpriteBg, setShowSpriteBg] = useState<boolean>(true);
   const [showTheaterModal, setShowTheaterModal] = useState<boolean>(false);
 
+  // Standing Sprite & Static Memorial Lobby Pan/Zoom State (Mobile Pinch & PC Wheel/Drag)
+  const [viewerScale, setViewerScale] = useState<number>(1.0);
+  const [viewerOffset, setViewerOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const viewerScaleRef = useRef<number>(1.0);
+  const viewerOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  useEffect(() => {
+    viewerScaleRef.current = viewerScale;
+  }, [viewerScale]);
+  useEffect(() => {
+    viewerOffsetRef.current = viewerOffset;
+  }, [viewerOffset]);
+
+  const viewerGestureRef = useRef<{
+    mode: "none" | "pan" | "pinch";
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    initialPinchDist: number;
+    initialPinchScale: number;
+    initialPinchMidX: number;
+    initialPinchMidY: number;
+  }>({
+    mode: "none",
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    origX: 0,
+    origY: 0,
+    initialPinchDist: 0,
+    initialPinchScale: 1,
+    initialPinchMidX: 0,
+    initialPinchMidY: 0,
+  });
+
   // Right Pane Detail Tabs
   const [activeTab, setActiveTab] = useState<"stats" | "skills" | "profile" | "voice">("stats");
 
@@ -397,6 +502,12 @@ export default function StudentsPage() {
   const [playingBgm, setPlayingBgm] = useState<boolean>(false);
   const bgmAudioRef = useRef<HTMLAudioElement | null>(null);
 
+  // Student Card Simple Mode (hide dense overlay icons on student cards)
+  const [simpleCardMode, setSimpleCardMode] = useState<boolean>(false);
+
+  // Mobile (< lg) view switcher: "list" vs "detail"
+  const [mobileView, setMobileView] = useState<"list" | "detail">("list");
+
   // Initialize Auth & URL params & Catalog
   useEffect(() => {
     fetchStudentsCatalog().then((data) => {
@@ -405,6 +516,7 @@ export default function StudentsPage() {
         const idParam = Number(new URLSearchParams(window.location.search).get("id"));
         if (idParam && data.some((s) => s.id === idParam)) {
           setSelectedStudentId(idParam);
+          setMobileView("detail");
           return;
         }
       }
@@ -465,7 +577,12 @@ export default function StudentsPage() {
     return STUDENT_BY_ID.get(selectedStudentId) || STUDENTS_CATALOG[0];
   }, [STUDENT_BY_ID, STUDENTS_CATALOG, selectedStudentId]);
 
-  // Reset expression & stop audio when switching student
+  // Reset expression, zoom & stop audio when switching student or visualMode
+  useEffect(() => {
+    setViewerScale(visualMode === "staticLobby" ? 0.5 : 1.0);
+    setViewerOffset({ x: 0, y: 0 });
+  }, [selectedStudentId, visualMode]);
+
   useEffect(() => {
     if (!selectedStudent) return;
     const defaultExpr = selectedStudent.expressions.includes("00")
@@ -566,11 +683,15 @@ export default function StudentsPage() {
     }
   };
 
-  // Distinct filter options
-  const allSchools = useMemo(() => {
-    const s = new Set<string>();
-    STUDENTS_CATALOG.forEach((st) => s.add(st.school));
-    return Array.from(s);
+  // Distinct filter options with schoolCode mapping
+  const allSchoolEntries = useMemo(() => {
+    const map = new Map<string, string>();
+    STUDENTS_CATALOG.forEach((st) => {
+      if (!map.has(st.school)) {
+        map.set(st.school, st.schoolCode);
+      }
+    });
+    return Array.from(map.entries()).map(([school, schoolCode]) => ({ school, schoolCode }));
   }, [STUDENTS_CATALOG]);
 
   const allClubs = useMemo(() => {
@@ -637,7 +758,6 @@ export default function StudentsPage() {
     setter((prev) => (prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]));
   }
 
-  /** 青字の検索トークン（絵師・CV等）を追加／解除する。同じトークンを再クリックすると解除。 */
   function toggleFilterToken(token: string) {
     setSearchQuery((prev) => {
       const parts = prev.trim().split(/\s+/).filter(Boolean);
@@ -733,6 +853,8 @@ export default function StudentsPage() {
             身長: st.heightCm ?? 0,
             age: st.ageNum ?? 0,
             年齢: st.ageNum ?? 0,
+            grade: st.schoolYear,
+            学年: st.schoolYear,
             alt: st.altCount,
             衣装: st.altCount,
             衣装数: st.altCount,
@@ -772,7 +894,6 @@ export default function StudentsPage() {
       return true;
     });
 
-    // Optional unobtrusive grouping by base student
     let finalList = list;
     if (groupByBaseStudent) {
       const seenBase = new Set<string>();
@@ -867,6 +988,152 @@ export default function StudentsPage() {
     return { hp, atk, def, heal };
   }, [selectedStudent, calcLevel, includeWeaponStats]);
 
+  // Standing Sprite & Static Memorial Lobby Pan/Zoom Handlers (Mobile Pinch + 1-finger Drag + PC Wheel)
+  // Callback ref that attaches non-passive wheel & touchmove listeners so zooming the image never scrolls/zooms the page
+  const boundViewerNodesRef = useRef<WeakSet<HTMLElement>>(new WeakSet());
+  const bindViewerPreventPageZoom = React.useCallback((el: HTMLDivElement | null) => {
+    if (!el || boundViewerNodesRef.current.has(el)) return;
+    boundViewerNodesRef.current.add(el);
+    const onWheelNative = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      setViewerScale((prev) => Math.min(Math.max(Number((prev + delta).toFixed(2)), 0.25), 4.0));
+    };
+    const onTouchMoveNative = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest("[data-allow-scroll='true']") && e.touches.length === 1) {
+        return;
+      }
+      if (e.touches.length >= 1) {
+        e.preventDefault();
+      }
+    };
+    el.addEventListener("wheel", onWheelNative, { passive: false });
+    el.addEventListener("touchmove", onTouchMoveNative, { passive: false });
+  }, []);
+
+  // Mouse-only pointer handlers (Touch is handled purely via TouchEvents below to avoid setPointerCapture vs Pinch conflicts)
+  const handleViewerPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    viewerGestureRef.current = {
+      ...viewerGestureRef.current,
+      mode: "pan",
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: viewerOffsetRef.current.x,
+      origY: viewerOffsetRef.current.y,
+    };
+  };
+
+  const handleViewerPointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    const g = viewerGestureRef.current;
+    if (g.mode !== "pan" || g.pointerId !== e.pointerId) return;
+    setViewerOffset({
+      x: g.origX + (e.clientX - g.startX),
+      y: g.origY + (e.clientY - g.startY),
+    });
+  };
+
+  const handleViewerPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    if (viewerGestureRef.current.pointerId === e.pointerId) {
+      viewerGestureRef.current.mode = "none";
+      viewerGestureRef.current.pointerId = null;
+    }
+  };
+
+  // Mobile Touch Handlers (1-finger Pan + 2-finger Pinch-Zoom & 2-finger Pan with seamless 2->1 finger transition)
+  const handleViewerTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length >= 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+      viewerGestureRef.current = {
+        ...viewerGestureRef.current,
+        mode: "pinch",
+        pointerId: null,
+        initialPinchDist: Math.max(dist, 10),
+        initialPinchScale: viewerScaleRef.current,
+        initialPinchMidX: midX,
+        initialPinchMidY: midY,
+        origX: viewerOffsetRef.current.x,
+        origY: viewerOffsetRef.current.y,
+      };
+    } else if (e.touches.length === 1) {
+      const t1 = e.touches[0];
+      viewerGestureRef.current = {
+        ...viewerGestureRef.current,
+        mode: "pan",
+        pointerId: null,
+        startX: t1.clientX,
+        startY: t1.clientY,
+        origX: viewerOffsetRef.current.x,
+        origY: viewerOffsetRef.current.y,
+      };
+    }
+  };
+
+  const handleViewerTouchMove = (e: React.TouchEvent) => {
+    const g = viewerGestureRef.current;
+    if (g.mode === "pinch" && e.touches.length >= 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+      const newScale = Math.min(
+        Math.max(Number(((dist / g.initialPinchDist) * g.initialPinchScale).toFixed(2)), 0.25),
+        4.0
+      );
+      setViewerScale(newScale);
+      setViewerOffset({
+        x: g.origX + (midX - g.initialPinchMidX),
+        y: g.origY + (midY - g.initialPinchMidY),
+      });
+    } else if (g.mode === "pan" && e.touches.length === 1) {
+      const t1 = e.touches[0];
+      setViewerOffset({
+        x: g.origX + (t1.clientX - g.startX),
+        y: g.origY + (t1.clientY - g.startY),
+      });
+    }
+  };
+
+  const handleViewerTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      // Smoothly re-anchor 1-finger pan when lifting one finger after a 2-finger pinch
+      const t1 = e.touches[0];
+      viewerGestureRef.current = {
+        ...viewerGestureRef.current,
+        mode: "pan",
+        pointerId: null,
+        startX: t1.clientX,
+        startY: t1.clientY,
+        origX: viewerOffsetRef.current.x,
+        origY: viewerOffsetRef.current.y,
+      };
+    } else if (e.touches.length === 0) {
+      viewerGestureRef.current.mode = "none";
+      viewerGestureRef.current.pointerId = null;
+    }
+  };
+
+  const handleViewerZoomStep = (delta: number) => {
+    setViewerScale((prev) => Math.min(Math.max(Number((prev + delta).toFixed(2)), 0.25), 4.0));
+  };
+
+  const handleViewerReset = () => {
+    setViewerScale(visualMode === "staticLobby" ? 0.5 : 1.0);
+    setViewerOffset({ x: 0, y: 0 });
+  };
+
   if (loadingAuth || (isUnlocked && !selectedStudent)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#f3f7fa] text-slate-600">
@@ -940,39 +1207,63 @@ export default function StudentsPage() {
         isTheater ? "h-full rounded-2xl" : "h-[360px] sm:h-[420px] rounded-2xl border border-slate-200/80 shadow-inner"
       }`}
     >
-      {/* Mode 1: Standing Sprite Expression Viewer */}
+      {/* Mode 1: Standing Sprite Expression Viewer (with Mobile Pinch-Zoom & PC Wheel/Drag) */}
       {visualMode === "sprite" && (
-        <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+        <div
+          ref={bindViewerPreventPageZoom}
+          className="relative w-full h-full flex items-center justify-center overflow-hidden touch-none overscroll-none cursor-grab active:cursor-grabbing"
+          onPointerDown={handleViewerPointerDown}
+          onPointerMove={handleViewerPointerMove}
+          onPointerUp={handleViewerPointerUp}
+          onPointerCancel={handleViewerPointerUp}
+          onTouchStart={handleViewerTouchStart}
+          onTouchMove={handleViewerTouchMove}
+          onTouchEnd={handleViewerTouchEnd}
+        >
           {showSpriteBg ? (
             <img
               src={bgImageUrl}
               alt=""
-              className="absolute inset-0 w-full h-full object-cover opacity-85 transition-opacity duration-300"
+              draggable={false}
+              className="absolute inset-0 w-full h-full object-cover opacity-85 transition-opacity duration-300 pointer-events-none"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src =
                   "https://schaledb.com/images/background/BG_CraftChamber_Night.jpg";
               }}
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950" />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 pointer-events-none" />
           )}
 
-          {/* Full-body Standing Sprite with expression */}
-          <img
-            key={`${selectedStudent.id}-${selectedExpr}`}
-            src={spriteImageUrl}
-            alt={`${selectedStudent.name} (${selectedExpr})`}
-            className="relative z-10 h-[94%] w-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)] transition-transform duration-200"
-            onError={(e) => {
-              const img = e.currentTarget as HTMLImageElement;
-              if (img.src !== spriteFallbackUrl) {
-                img.src = spriteFallbackUrl;
-              }
+          {/* Zoomable & Pannable Full-body Standing Sprite */}
+          <div
+            className="relative z-10 w-full h-full flex items-center justify-center pointer-events-none"
+            style={{
+              transform: `translate(${viewerOffset.x}px, ${viewerOffset.y}px) scale(${viewerScale})`,
+              transformOrigin: "center center",
             }}
-          />
+          >
+            <img
+              key={`${selectedStudent.id}-${selectedExpr}`}
+              src={spriteImageUrl}
+              alt={`${selectedStudent.name} (${selectedExpr})`}
+              draggable={false}
+              className="h-[94%] w-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
+              onError={(e) => {
+                const img = e.currentTarget as HTMLImageElement;
+                if (img.src !== spriteFallbackUrl) {
+                  img.src = spriteFallbackUrl;
+                }
+              }}
+            />
+          </div>
 
-          {/* Top-left Background Toggle */}
-          <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
+          {/* Top-left Background Toggle + Zoom Controls */}
+          <div
+            className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5"
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setShowSpriteBg((v) => !v)}
@@ -985,10 +1276,42 @@ export default function StudentsPage() {
               <ImageIcon className="w-3 h-3" />
               背景 {showSpriteBg ? "ON" : "OFF"}
             </button>
+
+            <div className="inline-flex items-center bg-slate-950/80 backdrop-blur-md rounded-full border border-white/15 shadow-md overflow-hidden">
+              <button
+                type="button"
+                onClick={() => handleViewerZoomStep(-0.2)}
+                className="px-2 py-1 text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                title="縮小"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleViewerReset}
+                className="px-2 py-1 text-[10px] font-bold text-sky-300 hover:text-white transition cursor-pointer"
+                title="位置・ズームをリセット"
+              >
+                {Math.round(viewerScale * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewerZoomStep(0.2)}
+                className="px-2 py-1 text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                title="拡大"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Bottom Expression Differential Selector Bar */}
-          <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center gap-1.5 overflow-x-auto py-1.5 px-2.5 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/15 scrollbar-thin">
+          <div
+            data-allow-scroll="true"
+            className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center gap-1.5 overflow-x-auto py-1.5 px-2.5 rounded-xl bg-slate-950/70 backdrop-blur-md border border-white/15 scrollbar-thin"
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
             <span className="text-[10px] font-bold text-amber-300 shrink-0 flex items-center gap-1 pr-1.5 border-r border-white/15">
               <Smile className="w-3.5 h-3.5" />
               表情差分 ({selectedStudent.expressions.length})
@@ -1015,7 +1338,7 @@ export default function StudentsPage() {
         </div>
       )}
 
-      {/* Mode 2: Animated Memorial Lobby (Spine WebGL) */}
+      {/* Mode 2: Animated Interactive Memorial Lobby (Spine WebGL with Head-Patting, Gaze Tracking & Tap Talk) */}
       {visualMode === "spine" && (
         <div className="w-full h-full">
           {selectedStudent.spineHomeId ? (
@@ -1025,33 +1348,99 @@ export default function StudentsPage() {
               fallbackLobbyImageUrl={lobbyImageUrl}
             />
           ) : (
-            <div className="relative w-full h-full flex items-center justify-center">
+            <div
+              ref={bindViewerPreventPageZoom}
+              className="relative w-full h-full flex items-center justify-center touch-none overscroll-none cursor-grab active:cursor-grabbing"
+              onPointerDown={handleViewerPointerDown}
+              onPointerMove={handleViewerPointerMove}
+              onPointerUp={handleViewerPointerUp}
+              onPointerCancel={handleViewerPointerUp}
+              onTouchStart={handleViewerTouchStart}
+              onTouchMove={handleViewerTouchMove}
+              onTouchEnd={handleViewerTouchEnd}
+            >
               <img
                 src={lobbyImageUrl}
                 alt={`${selectedStudent.name} メモロビ`}
-                className="w-full h-full object-cover"
+                draggable={false}
+                className="w-full h-full object-cover pointer-events-none"
+                style={{
+                  transform: `translate(${viewerOffset.x}px, ${viewerOffset.y}px) scale(${viewerScale})`,
+                  transformOrigin: "center center",
+                }}
               />
             </div>
           )}
         </div>
       )}
 
-      {/* Mode 3: Static High-Res Memorial Lobby CG */}
+      {/* Mode 3: Static High-Res Memorial Lobby CG (with Mobile Pinch-Zoom & PC Wheel/Drag) */}
       {visualMode === "staticLobby" && (
-        <div className="relative w-full h-full flex items-center justify-center bg-slate-950">
+        <div
+          ref={bindViewerPreventPageZoom}
+          className="relative w-full h-full flex items-center justify-center bg-slate-950 overflow-hidden touch-none overscroll-none cursor-grab active:cursor-grabbing"
+          onPointerDown={handleViewerPointerDown}
+          onPointerMove={handleViewerPointerMove}
+          onPointerUp={handleViewerPointerUp}
+          onPointerCancel={handleViewerPointerUp}
+          onTouchStart={handleViewerTouchStart}
+          onTouchMove={handleViewerTouchMove}
+          onTouchEnd={handleViewerTouchEnd}
+        >
           <img
             src={lobbyImageUrl}
             alt={`${selectedStudent.name} メモリアルロビー`}
-            className="w-full h-full object-contain"
+            draggable={false}
+            className="w-full h-full object-contain pointer-events-none"
+            style={{
+              transform: `translate(${viewerOffset.x}px, ${viewerOffset.y}px) scale(${viewerScale})`,
+              transformOrigin: "center center",
+            }}
           />
-          <div className="absolute top-3 left-3 bg-slate-900/75 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/15">
-            静止画メモリアルロビー
+          <div
+            className="absolute top-3 left-3 z-20 flex items-center gap-1.5"
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
+            <span className="bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/15">
+              静止画メモリアルロビー
+            </span>
+            <div className="inline-flex items-center bg-slate-950/80 backdrop-blur-md rounded-full border border-white/15 shadow-md overflow-hidden">
+              <button
+                type="button"
+                onClick={() => handleViewerZoomStep(-0.2)}
+                className="px-2 py-1 text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                title="縮小"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleViewerReset}
+                className="px-2 py-1 text-[10px] font-bold text-sky-300 hover:text-white transition cursor-pointer"
+                title="位置・ズームをリセット"
+              >
+                {Math.round(viewerScale * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewerZoomStep(0.2)}
+                className="px-2 py-1 text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                title="拡大"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Top-right Mode Switcher + BGM Button + Theater Expand Button */}
-      <div className="absolute top-3 right-3 z-30 flex flex-wrap items-center justify-end gap-1.5">
+      <div
+        className="absolute top-3 right-3 z-30 flex flex-wrap items-center justify-end gap-1.5"
+        onPointerDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+      >
         <div className="inline-flex items-center bg-slate-950/75 backdrop-blur-md p-0.5 rounded-xl border border-white/15 shadow-lg">
           <button
             type="button"
@@ -1188,11 +1577,15 @@ export default function StudentsPage() {
       </header>
 
       {/* Main 2-Pane Container */}
-      <main className="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <main className="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-5 pb-20 lg:pb-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT PANE: Student Search, Filter, Sort & Grid (5 cols on lg) */}
-        <section className="lg:col-span-5 xl:col-span-5 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 flex flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] overflow-hidden">
+        <section
+          className={`lg:col-span-5 xl:col-span-5 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] overflow-hidden ${
+            mobileView === "list" ? "flex" : "hidden lg:flex"
+          }`}
+        >
           {/* Search & Controls Header */}
-          <div className="p-3.5 border-b border-slate-200/80 space-y-2.5 bg-slate-50/70">
+          <div className="p-3.5 border-b border-slate-200/80 space-y-2.5 bg-[#dce5ec]/70">
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1232,16 +1625,16 @@ export default function StudentsPage() {
               <button
                 type="button"
                 onClick={() => setShowFilterDrawer((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold border transition cursor-pointer shrink-0 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer shrink-0 ${
                   showFilterDrawer || activeFilterCount > 0
-                    ? "bg-sky-600 text-white border-sky-600 shadow-sm"
+                    ? "bg-[#2b6cb0] text-white border-[#2b6cb0] shadow-sm"
                     : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>絞り込み</span>
                 {activeFilterCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-white text-sky-700 rounded-full text-[10px] font-black">
+                  <span className="px-1.5 py-0.2 bg-white text-[#2b6cb0] rounded-full text-[10px] font-black">
                     {activeFilterCount}
                   </span>
                 )}
@@ -1277,8 +1670,8 @@ export default function StudentsPage() {
             {/* Sort & Count Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-600">
-                  該当: <span className="text-sky-600 font-black">{filteredStudents.length}</span> /{" "}
+                <span className="font-bold text-slate-700">
+                  該当: <span className="text-sky-700 font-black">{filteredStudents.length}</span> /{" "}
                   {STUDENTS_CATALOG.length} 人
                 </span>
                 {activeFilterCount > 0 && (
@@ -1293,7 +1686,22 @@ export default function StudentsPage() {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Toggle Button to Reduce / Hide Dense Card Info */}
+                <button
+                  type="button"
+                  onClick={() => setSimpleCardMode((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer ${
+                    simpleCardMode
+                      ? "bg-sky-600 text-white border-sky-600 shadow-2xs"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                  }`}
+                  title="カード上のアイコン・詳細情報を非表示にしてイラストと名前だけのシンプル表示に切り替えます"
+                >
+                  {simpleCardMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5 text-sky-600" />}
+                  <span>{simpleCardMode ? "シンプル表示中" : "情報減らす"}</span>
+                </button>
+
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
@@ -1323,14 +1731,378 @@ export default function StudentsPage() {
               </div>
             </div>
 
-            {/* Expandable Comprehensive Filter Drawer */}
+            {/* Redesigned Official In-Game Icon Filter Panel (Matching Reference Image) */}
             {showFilterDrawer && (
-              <div className="pt-2.5 mt-2 border-t border-slate-200/90 max-h-[52vh] overflow-y-auto pr-1 space-y-3 text-xs scrollbar-thin">
-                {/* 1. Number of Alt Costumes (衣装違いの数) */}
-                <div className="space-y-1">
+              <div className="pt-3 mt-2 border-t border-slate-300/80 max-h-[58vh] overflow-y-auto pr-1 space-y-3.5 text-xs scrollbar-thin">
+                {/* 役割 (STRIKER / SPECIAL) */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">役割</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["STRIKER", "SPECIAL"] as const).map((sq) => {
+                      const active = selectedSquadTypes.includes(sq);
+                      return (
+                        <button
+                          key={sq}
+                          type="button"
+                          onClick={() => toggleItem(selectedSquadTypes, sq, setSelectedSquadTypes)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-black italic tracking-wider transition cursor-pointer shadow-2xs ${
+                            active
+                              ? sq === "STRIKER"
+                                ? "bg-[#d92626] text-white ring-2 ring-rose-300"
+                                : "bg-[#0073e6] text-white ring-2 ring-sky-300"
+                              : sq === "STRIKER"
+                              ? "bg-[#eef2f6] hover:bg-white text-[#d92626]"
+                              : "bg-[#eef2f6] hover:bg-white text-[#0073e6]"
+                          }`}
+                        >
+                          {sq}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* クラス (タンク / アタッカー / ヒーラー / サポーター / T.S) */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">クラス</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["タンク", "アタッカー", "ヒーラー", "サポーター", "T.S"] as const).map((role) => {
+                      const active = selectedRoles.includes(role);
+                      return (
+                        <button
+                          key={role}
+                          type="button"
+                          onClick={() => toggleItem(selectedRoles, role, setSelectedRoles)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          <img
+                            src={getRoleIconUrl(role)}
+                            alt=""
+                            className={`w-4 h-4 object-contain ${active ? "" : "brightness-0"}`}
+                          />
+                          <span>{role}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* レア度 / 入手方法 */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">レア度 / 入手方法</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[1, 2, 3].map((star) => {
+                      const active = selectedStars.includes(star);
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => toggleItem(selectedStars, star, setSelectedStars)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-black tracking-tight transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-amber-300 ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          {"★".repeat(star)}
+                        </button>
+                      );
+                    })}
+                    {AVAILABILITY_FILTER_LABELS.map((av) => {
+                      const active = selectedAvailabilities.includes(av.value);
+                      return (
+                        <button
+                          key={av.value}
+                          type="button"
+                          onClick={() => toggleItem(selectedAvailabilities, av.value, setSelectedAvailabilities)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          {av.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 攻撃タイプ */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">攻撃タイプ</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["爆発", "貫通", "神秘", "振動"] as const).map((b) => {
+                      const active = selectedBulletTypes.includes(b);
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => toggleItem(selectedBulletTypes, b, setSelectedBulletTypes)}
+                          className={`inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                              BULLET_BG_HEX[b] || "bg-slate-700"
+                            }`}
+                          >
+                            <img
+                              src="https://schaledb.com/images/ui/Type_Attack.png"
+                              alt=""
+                              className="w-3.5 h-3.5 object-contain"
+                            />
+                          </span>
+                          <span>{b}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 防御タイプ */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">防御タイプ</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["軽装備", "重装甲", "複合装甲", "特殊装甲", "弾力装甲"] as const).map((ar) => {
+                      const active = selectedArmorTypes.includes(ar);
+                      return (
+                        <button
+                          key={ar}
+                          type="button"
+                          onClick={() => toggleItem(selectedArmorTypes, ar, setSelectedArmorTypes)}
+                          className={`inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                              ARMOR_BG_HEX[ar] || "bg-slate-700"
+                            }`}
+                          >
+                            <img
+                              src="https://schaledb.com/images/ui/Type_Defense.png"
+                              alt=""
+                              className="w-3.5 h-3.5 object-contain"
+                            />
+                          </span>
+                          <span>{ar}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* ポジション & 武器種 */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <div className="text-[13px] font-bold text-slate-900">ポジション</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(["FRONT", "MIDDLE", "BACK"] as const).map((pos) => {
+                        const active = selectedPositions.includes(pos);
+                        return (
+                          <button
+                            key={pos}
+                            type="button"
+                            onClick={() => toggleItem(selectedPositions, pos, setSelectedPositions)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-black tracking-wide transition cursor-pointer shadow-2xs ${
+                              active
+                                ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                                : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                            }`}
+                          >
+                            {pos}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[13px] font-bold text-slate-900">銃器 (武器種)</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {allWeaponTypes.map((wt) => {
+                        const active = selectedWeaponTypes.includes(wt);
+                        return (
+                          <button
+                            key={wt}
+                            type="button"
+                            onClick={() => toggleItem(selectedWeaponTypes, wt, setSelectedWeaponTypes)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-black italic transition cursor-pointer shadow-2xs ${
+                              active
+                                ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                                : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                            }`}
+                          >
+                            {wt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 学園 (School Emblem Icons) */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">学園</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allSchoolEntries.map(({ school, schoolCode }) => {
+                      const active = selectedSchools.includes(school);
+                      return (
+                        <button
+                          key={school}
+                          type="button"
+                          onClick={() => toggleItem(selectedSchools, school, setSelectedSchools)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          <img
+                            src={getSchoolIconUrl(schoolCode)}
+                            alt=""
+                            className={`w-4 h-4 object-contain ${active ? "" : "brightness-0 opacity-85"}`}
+                          />
+                          <span>{school}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 装備・愛用品・遮蔽物 */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">装備 / 愛用品 / 遮蔽物</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allEquipmentTypes.map((eq) => {
+                      const active = selectedEquipments.includes(eq);
+                      return (
+                        <button
+                          key={eq}
+                          type="button"
+                          onClick={() => toggleItem(selectedEquipments, eq, setSelectedEquipments)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                            active
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                          }`}
+                        >
+                          <img
+                            src={getEquipmentInvenIconUrl(eq)}
+                            alt=""
+                            className={`w-4 h-4 object-contain ${active ? "" : "brightness-0 opacity-85"}`}
+                          />
+                          <span>{eq}</span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setFilterGear((v) => (v === "yes" ? "all" : "yes"))}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                        filterGear === "yes"
+                          ? "bg-pink-600 text-white ring-2 ring-pink-300"
+                          : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                      }`}
+                    >
+                      <span>愛用品あり</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterCover((v) => (v === "yes" ? "all" : "yes"))}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                        filterCover === "yes"
+                          ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                          : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                      }`}
+                    >
+                      <img
+                        src="https://schaledb.com/images/ui/Combat_Icon_Cover_Ally.png"
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                      />
+                      <span>遮蔽物を使用</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 戦地適性 (Terrain Icons + Official Adaptresult Face Icons) */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">戦地適性</div>
+                  <div className="space-y-1.5">
+                    {[
+                      {
+                        key: "Street",
+                        label: "市街地",
+                        icon: "https://schaledb.com/images/ui/Terrain_Street.png",
+                        state: selectedStreetGrades,
+                        setter: setSelectedStreetGrades,
+                      },
+                      {
+                        key: "Outdoor",
+                        label: "屋外",
+                        icon: "https://schaledb.com/images/ui/Terrain_Outdoor.png",
+                        state: selectedOutdoorGrades,
+                        setter: setSelectedOutdoorGrades,
+                      },
+                      {
+                        key: "Indoor",
+                        label: "屋内",
+                        icon: "https://schaledb.com/images/ui/Terrain_Indoor.png",
+                        state: selectedIndoorGrades,
+                        setter: setSelectedIndoorGrades,
+                      },
+                    ].map((ter) => (
+                      <div key={ter.key} className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="inline-flex items-center gap-1 w-20 shrink-0 text-xs font-bold text-slate-800"
+                          title={ter.label}
+                        >
+                          <img src={ter.icon} alt="" className="w-5 h-5 object-contain brightness-0 opacity-85" />
+                          <span>{ter.label}</span>
+                        </span>
+                        {(["D", "C", "B", "A", "S"] as const).map((g) => {
+                          const active = ter.state.includes(g);
+                          return (
+                            <button
+                              key={g}
+                              type="button"
+                              onClick={() => toggleItem(ter.state, g, ter.setter)}
+                              className={`inline-flex items-center gap-1 pl-1.5 pr-2.5 py-1 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
+                                active
+                                  ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                                  : "bg-[#eef2f6] hover:bg-white text-slate-900"
+                              }`}
+                            >
+                              <img
+                                src={getAdaptResultIconUrl(g)}
+                                alt={g}
+                                className="w-4 h-4 object-contain"
+                              />
+                              <span>{g}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 衣装違いの数（別衣装の数） */}
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-700">衣装違いの数（別衣装の数）</span>
-                    <label className="inline-flex items-center gap-1 text-[11px] text-slate-500 cursor-pointer hover:text-slate-700">
+                    <span className="text-[13px] font-bold text-slate-900">衣装違いの数</span>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer hover:text-slate-900">
                       <input
                         type="checkbox"
                         checked={groupByBaseStudent}
@@ -1343,8 +2115,8 @@ export default function StudentsPage() {
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       { key: "0", label: "衣装違いなし (0着)" },
-                      { key: "1", label: "衣装違い1着 (計2着)" },
-                      { key: "2", label: "衣装違い2着 (計3着)" },
+                      { key: "1", label: "衣装違い1着" },
+                      { key: "2", label: "衣装違い2着" },
                       { key: "3+", label: "衣装違い3着以上" },
                     ].map((item) => {
                       const active = selectedAltCounts.includes(item.key);
@@ -1353,10 +2125,10 @@ export default function StudentsPage() {
                           key={item.key}
                           type="button"
                           onClick={() => toggleItem(selectedAltCounts, item.key, setSelectedAltCounts)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer shadow-2xs ${
                             active
-                              ? "bg-sky-600 text-white border-sky-600"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
+                              : "bg-[#eef2f6] hover:bg-white text-slate-900"
                           }`}
                         >
                           {item.label}
@@ -1366,296 +2138,27 @@ export default function StudentsPage() {
                   </div>
                 </div>
 
-                {/* 2. Squad Type & Tactic Role & Position */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-700">部隊タイプ / ポジション</span>
-                    <div className="flex flex-wrap gap-1">
-                      {["STRIKER", "SPECIAL"].map((sq) => (
+                {/* 部活 */}
+                <div className="space-y-1.5">
+                  <div className="text-[13px] font-bold text-slate-900">部活</div>
+                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 bg-white/70 rounded-xl border border-slate-200/80">
+                    {allClubs.map((cl) => {
+                      const active = selectedClubs.includes(cl);
+                      return (
                         <button
-                          key={sq}
+                          key={cl}
                           type="button"
-                          onClick={() => toggleItem(selectedSquadTypes, sq, setSelectedSquadTypes)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedSquadTypes.includes(sq)
-                              ? sq === "STRIKER"
-                                ? "bg-rose-600 text-white border-rose-600"
-                                : "bg-sky-600 text-white border-sky-600"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                          onClick={() => toggleItem(selectedClubs, cl, setSelectedClubs)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                            active
+                              ? "bg-[#2b6cb0] text-white"
+                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-800"
                           }`}
                         >
-                          {sq}
+                          {cl}
                         </button>
-                      ))}
-                      {["FRONT", "MIDDLE", "BACK"].map((pos) => (
-                        <button
-                          key={pos}
-                          type="button"
-                          onClick={() => toggleItem(selectedPositions, pos, setSelectedPositions)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedPositions.includes(pos)
-                              ? "bg-slate-800 text-white border-slate-800"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {pos}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-700">役割（クラス）</span>
-                    <div className="flex flex-wrap gap-1">
-                      {["タンク", "アタッカー", "ヒーラー", "サポーター", "T.S"].map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => toggleItem(selectedRoles, r, setSelectedRoles)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedRoles.includes(r)
-                              ? "bg-indigo-600 text-white border-indigo-600"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Attack & Defense Types */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-700">攻撃属性</span>
-                    <div className="flex flex-wrap gap-1">
-                      {["爆発", "貫通", "神秘", "振動"].map((b) => (
-                        <button
-                          key={b}
-                          type="button"
-                          onClick={() => toggleItem(selectedBulletTypes, b, setSelectedBulletTypes)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedBulletTypes.includes(b)
-                              ? `${BULLET_COLORS[b]} border-transparent shadow-sm`
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {b}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-700">防御属性</span>
-                    <div className="flex flex-wrap gap-1">
-                      {["軽装備", "重装甲", "特殊装甲", "弾力装甲"].map((ar) => (
-                        <button
-                          key={ar}
-                          type="button"
-                          onClick={() => toggleItem(selectedArmorTypes, ar, setSelectedArmorTypes)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedArmorTypes.includes(ar)
-                              ? `${ARMOR_COLORS[ar]} border-transparent shadow-sm`
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {ar}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4. Initial Star & Availability */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-700">初期レア度</span>
-                    <div className="flex flex-wrap gap-1">
-                      {[3, 2, 1].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => toggleItem(selectedStars, star, setSelectedStars)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedStars.includes(star)
-                              ? "bg-amber-500 text-white border-amber-500"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {"★".repeat(star)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <span className="font-bold text-slate-700">募集区分（入手方法）</span>
-                    <div className="flex flex-wrap gap-1">
-                      {["恒常", "アーカイブ募集", "限定", "フェス限定", "イベント配布"].map((av) => (
-                        <button
-                          key={av}
-                          type="button"
-                          onClick={() => toggleItem(selectedAvailabilities, av, setSelectedAvailabilities)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                            selectedAvailabilities.includes(av)
-                              ? "bg-sky-600 text-white border-sky-600"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {av}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. School & Club */}
-                <div className="space-y-1">
-                  <span className="font-bold text-slate-700">学園</span>
-                  <div className="flex flex-wrap gap-1">
-                    {allSchools.map((sch) => (
-                      <button
-                        key={sch}
-                        type="button"
-                        onClick={() => toggleItem(selectedSchools, sch, setSelectedSchools)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                          selectedSchools.includes(sch)
-                            ? "bg-sky-600 text-white border-sky-600"
-                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        {sch}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="font-bold text-slate-700">部活</span>
-                  <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1 bg-white rounded-xl border border-slate-200/70">
-                    {allClubs.map((cl) => (
-                      <button
-                        key={cl}
-                        type="button"
-                        onClick={() => toggleItem(selectedClubs, cl, setSelectedClubs)}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
-                          selectedClubs.includes(cl)
-                            ? "bg-indigo-600 text-white border-indigo-600"
-                            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        {cl}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 6. Weapon Type & Equipment & Beloved Gear & Cover */}
-                <div className="space-y-1">
-                  <span className="font-bold text-slate-700">武器種</span>
-                  <div className="flex flex-wrap gap-1">
-                    {allWeaponTypes.map((wt) => (
-                      <button
-                        key={wt}
-                        type="button"
-                        onClick={() => toggleItem(selectedWeaponTypes, wt, setSelectedWeaponTypes)}
-                        className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                          selectedWeaponTypes.includes(wt)
-                            ? "bg-slate-800 text-white border-slate-800"
-                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        {wt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <span className="font-bold text-slate-700">装備スロット（複数選択でAND絞り込み）</span>
-                  <div className="flex flex-wrap gap-1">
-                    {allEquipmentTypes.map((eq) => (
-                      <button
-                        key={eq}
-                        type="button"
-                        onClick={() => toggleItem(selectedEquipments, eq, setSelectedEquipments)}
-                        className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                          selectedEquipments.includes(eq)
-                            ? "bg-emerald-600 text-white border-emerald-600"
-                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        {eq}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 7. Terrain Adaptation & Beloved Item & Cover */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {[
-                    { label: "市街地適性", state: selectedStreetGrades, setter: setSelectedStreetGrades },
-                    { label: "屋外適性", state: selectedOutdoorGrades, setter: setSelectedOutdoorGrades },
-                    { label: "屋内適性", state: selectedIndoorGrades, setter: setSelectedIndoorGrades },
-                  ].map((ter) => (
-                    <div key={ter.label} className="space-y-1">
-                      <span className="font-bold text-slate-700 text-[11px]">{ter.label}</span>
-                      <div className="flex gap-1">
-                        {["S", "A", "B", "C", "D"].map((g) => (
-                          <button
-                            key={g}
-                            type="button"
-                            onClick={() => toggleItem(ter.state, g, ter.setter)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer ${
-                              ter.state.includes(g)
-                                ? "bg-sky-600 text-white border-sky-600"
-                                : "bg-white text-slate-600 border-slate-200"
-                            }`}
-                          >
-                            {g}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-slate-700">愛用品:</span>
-                    {(["all", "yes", "no"] as const).map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => setFilterGear(v)}
-                        className={`px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ${
-                          filterGear === v
-                            ? "bg-pink-600 text-white border-pink-600"
-                            : "bg-white text-slate-600 border-slate-200"
-                        }`}
-                      >
-                        {v === "all" ? "すべて" : v === "yes" ? "あり" : "なし"}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-slate-700">遮蔽物:</span>
-                    {(["all", "yes", "no"] as const).map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => setFilterCover(v)}
-                        className={`px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ${
-                          filterCover === v
-                            ? "bg-slate-800 text-white border-slate-800"
-                            : "bg-white text-slate-600 border-slate-200"
-                        }`}
-                      >
-                        {v === "all" ? "すべて" : v === "yes" ? "使用" : "不使用"}
-                      </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1667,7 +2170,6 @@ export default function StudentsPage() {
             <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
               {filteredStudents.map((st) => {
                 const isSelected = st.id === selectedStudent.id;
-                // Optional sort metric badge
                 let metricBadge: string | null = null;
                 if (sortBy === "height") metricBadge = st.heightMetric;
                 else if (sortBy === "birthday") metricBadge = st.birthday;
@@ -1686,7 +2188,13 @@ export default function StudentsPage() {
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => setSelectedStudentId(st.id)}
+                    onClick={() => {
+                      setSelectedStudentId(st.id);
+                      setMobileView("detail");
+                      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }
+                    }}
                     className={`group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
                       isSelected
                         ? "border-sky-500 ring-2 ring-sky-400/60 bg-sky-50/70 shadow-md -translate-y-0.5"
@@ -1702,44 +2210,74 @@ export default function StudentsPage() {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
 
-                      {/* Top-left Bullet & Armor Color Pills */}
-                      <div className="absolute top-1 left-1 flex flex-col gap-0.5">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-black leading-none shadow ${
-                            BULLET_COLORS[st.bulletType] || "bg-slate-700 text-white"
-                          }`}
-                        >
-                          {st.bulletType}
-                        </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold leading-none shadow ${
-                            ARMOR_COLORS[st.armorType] || "bg-slate-600 text-white"
-                          }`}
-                        >
-                          {st.armorType.replace("装甲", "").replace("装備", "")}
-                        </span>
-                      </div>
+                      {!simpleCardMode && (
+                        <>
+                          {/* Top-left Official Role / Attack / Defense Icon Badges */}
+                          <div className="absolute top-1 left-1 flex items-center gap-0.5">
+                            {/* Role Icon inside Squad-colored or Dark badge */}
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center shadow ${
+                                st.squadType === "STRIKER" ? "bg-[#d92626]" : "bg-[#0073e6]"
+                              }`}
+                              title={`${st.squadType} / ${st.tacticRole}`}
+                            >
+                              <img
+                                src={getRoleIconUrl(st.tacticRoleCode)}
+                                alt={st.tacticRole}
+                                className="w-3.5 h-3.5 object-contain"
+                              />
+                            </span>
+                            {/* Attack Type Icon */}
+                            <span
+                              className={`w-4 h-4 rounded-full flex items-center justify-center shadow ${
+                                BULLET_BG_HEX[st.bulletType] || "bg-slate-700"
+                              }`}
+                              title={`攻撃: ${st.bulletType}`}
+                            >
+                              <img
+                                src="https://schaledb.com/images/ui/Type_Attack.png"
+                                alt={st.bulletType}
+                                className="w-3 h-3 object-contain"
+                              />
+                            </span>
+                            {/* Defense Type Icon */}
+                            <span
+                              className={`w-4 h-4 rounded-full flex items-center justify-center shadow ${
+                                ARMOR_BG_HEX[st.armorType] || "bg-slate-600"
+                              }`}
+                              title={`防御: ${st.armorType}`}
+                            >
+                              <img
+                                src="https://schaledb.com/images/ui/Type_Defense.png"
+                                alt={st.armorType}
+                                className="w-3 h-3 object-contain"
+                              />
+                            </span>
+                          </div>
 
-                      {/* Top-right Squad Badge */}
-                      <span
-                        className={`absolute top-1 right-1 px-1.5 py-0.5 rounded text-[8px] font-black tracking-tighter leading-none shadow ${
-                          st.squadType === "STRIKER"
-                            ? "bg-rose-600/90 text-white"
-                            : "bg-sky-600/90 text-white"
-                        }`}
-                      >
-                        {st.squadType === "STRIKER" ? "ST" : "SP"}
-                      </span>
+                          {/* Top-right Official School Emblem Badge */}
+                          <span
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/65 backdrop-blur-xs flex items-center justify-center shadow"
+                            title={st.schoolLong}
+                          >
+                            <img
+                              src={getSchoolIconUrl(st.schoolCode)}
+                              alt={st.school}
+                              className="w-3.5 h-3.5 object-contain"
+                            />
+                          </span>
 
-                      {/* Bottom Star & Weapon Bar */}
-                      <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent px-1.5 pt-3 pb-1 flex items-center justify-between text-[10px]">
-                        <span className="text-amber-300 font-black tracking-tighter drop-shadow">
-                          {"★".repeat(st.starGrade)}
-                        </span>
-                        <span className="text-white font-bold bg-black/45 px-1 rounded text-[9px]">
-                          {st.weaponType}
-                        </span>
-                      </div>
+                          {/* Bottom Star & Weapon Bar */}
+                          <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent px-1.5 pt-3 pb-1 flex items-center justify-between text-[10px]">
+                            <span className="text-amber-300 font-black tracking-tighter drop-shadow">
+                              {"★".repeat(st.starGrade)}
+                            </span>
+                            <span className="text-white font-black italic bg-black/50 px-1 rounded text-[9px]">
+                              {st.weaponType}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     {/* Student Name & Meta */}
@@ -1747,14 +2285,16 @@ export default function StudentsPage() {
                       <div className="text-[11px] font-bold text-slate-800 truncate leading-snug">
                         {st.name}
                       </div>
-                      <div className="flex items-center justify-between gap-1 text-[9px] text-slate-500 truncate">
-                        <span className="truncate">{st.school}</span>
-                        {st.availability !== "恒常" && st.availability !== "アーカイブ募集" && (
-                          <span className="px-1 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
-                            {st.availability.replace("イベント", "").replace("限定", "") || "限定"}
-                          </span>
-                        )}
-                      </div>
+                      {!simpleCardMode && (
+                        <div className="flex items-center justify-between gap-1 text-[9px] text-slate-500 truncate">
+                          <span className="truncate">{st.school}</span>
+                          {st.availability !== "恒常" && st.availability !== "アーカイブ募集" && (
+                            <span className="px-1 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
+                              {st.availability.replace("イベント", "").replace("限定", "") || "限定"}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {metricBadge && (
                         <div className="mt-0.5 px-1.5 py-0.5 rounded bg-sky-100/80 text-sky-800 text-[9px] font-bold text-center truncate">
                           {metricBadge}
@@ -1783,10 +2323,31 @@ export default function StudentsPage() {
         </section>
 
         {/* RIGHT PANE: Selected Student Showcase & Comprehensive Details (7 cols on lg) */}
-        <section className="lg:col-span-7 xl:col-span-7 space-y-4">
+        <section
+          className={`lg:col-span-7 xl:col-span-7 space-y-4 ${
+            mobileView === "detail" ? "block" : "hidden lg:block"
+          }`}
+        >
           {/* Student Header Card + Visual Showcase */}
           <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 p-4 sm:p-5 space-y-4">
-            {/* Student Title & Quick Badges */}
+            {/* Mobile quick back-to-list bar */}
+            <div className="flex lg:hidden items-center justify-between pb-2 border-b border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileView("list");
+                  if (typeof window !== "undefined") {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs font-bold transition cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>生徒一覧に戻る ({filteredStudents.length}人)</span>
+              </button>
+            </div>
+
+            {/* Student Title & Official In-Game Combat Pills */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
               <div className="flex items-center gap-3.5">
                 <img
@@ -1795,14 +2356,18 @@ export default function StudentsPage() {
                   className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-sky-200 shadow-sm shrink-0"
                 />
                 <div>
-                  <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">
-                      {selectedStudent.schoolLong}
+                  <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eef2f6] text-slate-800 text-[11px] font-bold">
+                      <img
+                        src={getSchoolIconUrl(selectedStudent.schoolCode)}
+                        alt=""
+                        className="w-4 h-4 object-contain brightness-0 opacity-80"
+                      />
+                      <span>
+                        {selectedStudent.school} / {selectedStudent.club}
+                      </span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
-                      {selectedStudent.club}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">
                       {"★".repeat(selectedStudent.starGrade)} ({selectedStudent.availability})
                     </span>
                   </div>
@@ -1816,36 +2381,72 @@ export default function StudentsPage() {
                 </div>
               </div>
 
-              {/* Combat Role Summary Pills */}
+              {/* Official In-Game Combat Role & Attribute Pills */}
               <div className="flex flex-wrap items-center gap-1.5">
+                {/* STRIKER / SPECIAL */}
                 <span
-                  className={`px-2.5 py-1 rounded-lg text-xs font-black ${
-                    selectedStudent.squadType === "STRIKER"
-                      ? "bg-rose-600 text-white"
-                      : "bg-sky-600 text-white"
+                  className={`px-3 py-1 rounded-full text-xs font-black italic tracking-wider bg-[#eef2f6] ${
+                    selectedStudent.squadType === "STRIKER" ? "text-[#d92626]" : "text-[#0073e6]"
                   }`}
                 >
                   {selectedStudent.squadType}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold">
-                  {selectedStudent.tacticRole} / {selectedStudent.position}
+
+                {/* Class / Role with Official Icon */}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#eef2f6] text-slate-900 text-xs font-bold">
+                  <img
+                    src={getRoleIconUrl(selectedStudent.tacticRoleCode)}
+                    alt=""
+                    className="w-4 h-4 object-contain brightness-0"
+                  />
+                  <span>{selectedStudent.tacticRole}</span>
                 </span>
-                <span
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                    BULLET_COLORS[selectedStudent.bulletType] || "bg-slate-700 text-white"
-                  }`}
-                >
-                  {selectedStudent.bulletType}
+
+                {/* Attack Type with Official Sword Icon */}
+                <span className="inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full bg-[#eef2f6] text-slate-900 text-xs font-bold">
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                      BULLET_BG_HEX[selectedStudent.bulletType] || "bg-slate-700"
+                    }`}
+                  >
+                    <img
+                      src="https://schaledb.com/images/ui/Type_Attack.png"
+                      alt=""
+                      className="w-3.5 h-3.5 object-contain"
+                    />
+                  </span>
+                  <span>{selectedStudent.bulletType}</span>
                 </span>
-                <span
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                    ARMOR_COLORS[selectedStudent.armorType] || "bg-slate-700 text-white"
-                  }`}
-                >
-                  {selectedStudent.armorType}
+
+                {/* Defense Type with Official Shield Icon */}
+                <span className="inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full bg-[#eef2f6] text-slate-900 text-xs font-bold">
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                      ARMOR_BG_HEX[selectedStudent.armorType] || "bg-slate-700"
+                    }`}
+                  >
+                    <img
+                      src="https://schaledb.com/images/ui/Type_Defense.png"
+                      alt=""
+                      className="w-3.5 h-3.5 object-contain"
+                    />
+                  </span>
+                  <span>{selectedStudent.armorType}</span>
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-xs font-black">
-                  {selectedStudent.weaponType} {selectedStudent.cover ? "（遮蔽）" : ""}
+
+                {/* Weapon Type / Position / Cover Icon */}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#eef2f6] text-slate-900 text-xs font-black">
+                  <span className="italic">{selectedStudent.weaponType}</span>
+                  <span className="text-slate-400">/</span>
+                  <span>{selectedStudent.position}</span>
+                  {selectedStudent.cover && (
+                    <img
+                      src="https://schaledb.com/images/ui/Combat_Icon_Cover_Ally.png"
+                      alt="遮蔽物使用"
+                      title="遮蔽物を使用"
+                      className="w-4 h-4 object-contain ml-0.5"
+                    />
+                  )}
                 </span>
               </div>
             </div>
@@ -1868,29 +2469,29 @@ export default function StudentsPage() {
                       (STUDENT_BY_ID.get(b)?.defaultOrder ?? Number.MAX_SAFE_INTEGER)
                   )
                   .map((cid) => {
-                  const st = STUDENT_BY_ID.get(cid);
-                  if (!st) return null;
-                  const active = cid === selectedStudent.id;
-                  return (
-                    <button
-                      key={cid}
-                      type="button"
-                      onClick={() => setSelectedStudentId(cid)}
-                      className={`inline-flex items-center gap-1.5 pr-2.5 pl-1 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
-                        active
-                          ? "bg-sky-600 text-white border-sky-600 shadow-sm"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300"
-                      }`}
-                    >
-                      <img
-                        src={`https://schaledb.com/images/student/icon/${st.id}.webp`}
-                        alt={st.name}
-                        className="w-5 h-5 rounded-full object-cover"
-                      />
-                      <span>{st.name}</span>
-                    </button>
-                  );
-                })}
+                    const st = STUDENT_BY_ID.get(cid);
+                    if (!st) return null;
+                    const active = cid === selectedStudent.id;
+                    return (
+                      <button
+                        key={cid}
+                        type="button"
+                        onClick={() => setSelectedStudentId(cid)}
+                        className={`inline-flex items-center gap-1.5 pr-2.5 pl-1 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                          active
+                            ? "bg-sky-600 text-white border-sky-600 shadow-sm"
+                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300"
+                        }`}
+                      >
+                        <img
+                          src={`https://schaledb.com/images/student/icon/${st.id}.webp`}
+                          alt={st.name}
+                          className="w-5 h-5 rounded-full object-cover"
+                        />
+                        <span>{st.name}</span>
+                      </button>
+                    );
+                  })}
               </div>
 
               {/* Story & MomoTalk Quick Action Buttons */}
@@ -1949,9 +2550,9 @@ export default function StudentsPage() {
             {/* TAB 1: Stats, Terrain, Equipment, Unique Weapon & Beloved Gear */}
             {activeTab === "stats" && calculatedStats && (
               <div className="p-4 sm:p-6 space-y-6">
-                {/* Terrain Affinity Row */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                {/* Terrain Affinity Row with Official Terrain & Adaptresult Face Icons */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
                       <Crosshair className="w-4 h-4 text-sky-500" />
                       戦地適性（市街地 / 屋外 / 屋内）
@@ -1974,16 +2575,19 @@ export default function StudentsPage() {
                       {
                         key: "Street",
                         label: "市街地",
+                        terrainIcon: "https://schaledb.com/images/ui/Terrain_Street.png",
                         baseVal: selectedStudent.streetAdaptation,
                       },
                       {
                         key: "Outdoor",
                         label: "屋外",
+                        terrainIcon: "https://schaledb.com/images/ui/Terrain_Outdoor.png",
                         baseVal: selectedStudent.outdoorAdaptation,
                       },
                       {
                         key: "Indoor",
                         label: "屋内",
+                        terrainIcon: "https://schaledb.com/images/ui/Terrain_Indoor.png",
                         baseVal: selectedStudent.indoorAdaptation,
                       },
                     ].map((t) => {
@@ -1994,25 +2598,33 @@ export default function StudentsPage() {
                           ? selectedStudent.weapon.adaptationValue
                           : 0;
                       const finalVal = Math.min(5, t.baseVal + bonus);
-                      const badge = ADAPTATION_BADGE[finalVal] || ADAPTATION_BADGE[0];
+                      const gradeStr = INDEX_TO_GRADE[finalVal] || "D";
                       return (
                         <div
                           key={t.key}
-                          className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80"
+                          className="flex items-center justify-between p-3 rounded-xl bg-[#eef2f6] border border-slate-200/80"
                         >
-                          <span className="text-xs sm:text-sm font-bold text-slate-700">{t.label}</span>
-                          <span
-                            className={`px-3 py-1 rounded-lg text-xs sm:text-sm font-black shadow-xs ${badge.color}`}
-                          >
-                            {badge.grade}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center shrink-0">
+                              <img src={t.terrainIcon} alt={t.label} className="w-5 h-5 object-contain" />
+                            </span>
+                            <span className="text-xs sm:text-sm font-bold text-slate-800">{t.label}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-full border border-slate-200/80 shadow-2xs">
+                            <img
+                              src={getAdaptResultIconUrl(finalVal)}
+                              alt={gradeStr}
+                              className="w-5 h-5 object-contain"
+                            />
+                            <span className="text-xs sm:text-sm font-black text-slate-900">{gradeStr}</span>
+                          </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Level Slider & Main Stats Table */}
+                {/* Level Slider & Main Stats Table with Official Stat Icons */}
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
@@ -2047,71 +2659,112 @@ export default function StudentsPage() {
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <div className="text-[11px] text-slate-500 font-bold">最大HP</div>
-                      <div className="text-base sm:text-lg font-black text-slate-900">
-                        {calculatedStats.hp.toLocaleString()}
+                    {[
+                      { label: "最大HP", val: calculatedStats.hp.toLocaleString(), statIcon: "MaxHP" },
+                      { label: "攻撃力", val: calculatedStats.atk.toLocaleString(), statIcon: "AttackPower" },
+                      { label: "防御力", val: calculatedStats.def.toLocaleString(), statIcon: "DefensePower" },
+                      { label: "治癒力", val: calculatedStats.heal.toLocaleString(), statIcon: "HealPower" },
+                    ].map((sCard) => (
+                      <div
+                        key={sCard.label}
+                        className="p-3 rounded-xl bg-[#eef2f6] border border-slate-200/80 flex items-center gap-2.5"
+                      >
+                        <img
+                          src={getStatIconUrl(sCard.statIcon)}
+                          alt=""
+                          className="w-7 h-7 object-contain brightness-0 opacity-75 shrink-0"
+                        />
+                        <div>
+                          <div className="text-[11px] text-slate-500 font-bold">{sCard.label}</div>
+                          <div className="text-base sm:text-lg font-black text-slate-900">{sCard.val}</div>
+                        </div>
                       </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <div className="text-[11px] text-slate-500 font-bold">攻撃力</div>
-                      <div className="text-base sm:text-lg font-black text-slate-900">
-                        {calculatedStats.atk.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <div className="text-[11px] text-slate-500 font-bold">防御力</div>
-                      <div className="text-base sm:text-lg font-black text-slate-900">
-                        {calculatedStats.def.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <div className="text-[11px] text-slate-500 font-bold">治癒力</div>
-                      <div className="text-base sm:text-lg font-black text-slate-900">
-                        {calculatedStats.heal.toLocaleString()}
-                      </div>
-                    </div>
+                    ))}
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-xs">
                     {[
-                      { label: "命中値", val: selectedStudent.stats.accuracy },
-                      { label: "回避値", val: selectedStudent.stats.dodge },
-                      { label: "会心値", val: selectedStudent.stats.critical },
-                      { label: "会心ダメージ", val: `${selectedStudent.stats.criticalDamage}%` },
-                      { label: "安定値", val: selectedStudent.stats.stability },
-                      { label: "通常射程", val: selectedStudent.stats.range },
-                      { label: "装弾数", val: `${selectedStudent.stats.ammoCount} (${selectedStudent.stats.ammoCost})` },
-                      { label: "コスト回復力", val: selectedStudent.stats.regenCost },
-                      { label: "遮蔽物", val: selectedStudent.cover ? "使用する" : "不使用" },
+                      { label: "命中値", val: selectedStudent.stats.accuracy, icon: getStatIconUrl("AccuracyPoint") },
+                      { label: "回避値", val: selectedStudent.stats.dodge, icon: getStatIconUrl("DodgePoint") },
+                      { label: "会心値", val: selectedStudent.stats.critical, icon: getStatIconUrl("CriticalPoint") },
+                      {
+                        label: "会心ダメージ",
+                        val: `${selectedStudent.stats.criticalDamage}%`,
+                        icon: getStatIconUrl("CriticalDamageRate"),
+                      },
+                      { label: "安定値", val: selectedStudent.stats.stability, icon: getStatIconUrl("StabilityPoint") },
+                      { label: "通常射程", val: selectedStudent.stats.range, icon: getStatIconUrl("Range") },
+                      {
+                        label: "装弾数",
+                        val: `${selectedStudent.stats.ammoCount} (${selectedStudent.stats.ammoCost})`,
+                        icon: getStatIconUrl("AmmoCount"),
+                      },
+                      {
+                        label: "コスト回復力",
+                        val: selectedStudent.stats.regenCost,
+                        icon: getStatIconUrl("RegenCost"),
+                      },
+                      {
+                        label: "遮蔽物",
+                        val: selectedStudent.cover ? "使用する" : "不使用",
+                        icon: "https://schaledb.com/images/ui/Combat_Icon_Cover_Ally.png",
+                        noInvert: true,
+                      },
                     ].map((stItem) => (
                       <div
                         key={stItem.label}
-                        className="p-2.5 rounded-xl bg-white border border-slate-200/70 flex flex-col justify-between"
+                        className="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-2"
                       >
-                        <span className="text-[10px] text-slate-400 font-bold">{stItem.label}</span>
-                        <span className="font-bold text-slate-800 mt-0.5">{stItem.val}</span>
+                        <img
+                          src={stItem.icon}
+                          alt=""
+                          className={`w-5 h-5 object-contain shrink-0 ${
+                            stItem.noInvert ? "" : "brightness-0 opacity-70"
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[10px] text-slate-400 font-bold truncate">{stItem.label}</div>
+                          <div className="font-bold text-slate-800">{stItem.val}</div>
+                        </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Equipment Slots & Beloved Item (愛用品) */}
+                {/* Equipment Slots (with Official T9 Equipment Icons) & Beloved Item (愛用品) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                     <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider">
                       通常装備スロット (3枠)
                     </h4>
-                    <div className="flex items-center gap-2">
-                      {selectedStudent.equipment.map((eq, i) => (
-                        <div
-                          key={i}
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-white border border-slate-200 text-center shadow-2xs"
-                        >
-                          <div className="text-[10px] text-slate-400 font-bold">SLOT {i + 1}</div>
-                          <div className="text-xs font-black text-slate-800 mt-0.5">{eq}</div>
-                        </div>
-                      ))}
+                    <div className="grid grid-cols-3 gap-2">
+                      {selectedStudent.equipment.map((eq, i) => {
+                        const eqCode = selectedStudent.equipmentCodes?.[i] || EQUIP_ICON_CODE[eq] || "Hat";
+                        return (
+                          <div
+                            key={i}
+                            className="py-2.5 px-2 rounded-xl bg-white border border-slate-200 flex flex-col items-center text-center shadow-2xs"
+                          >
+                            <div className="text-[10px] text-slate-400 font-bold mb-1">SLOT {i + 1}</div>
+                            <img
+                              src={getEquipmentTierIconUrl(eqCode, 9)}
+                              alt={eq}
+                              className="w-12 h-12 object-contain"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = getEquipmentInvenIconUrl(eqCode);
+                              }}
+                            />
+                            <div className="text-xs font-black text-slate-800 mt-1 flex items-center gap-1">
+                              <img
+                                src={getEquipmentInvenIconUrl(eqCode)}
+                                alt=""
+                                className="w-3.5 h-3.5 object-contain brightness-0 opacity-75"
+                              />
+                              <span>{eq}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -2209,7 +2862,7 @@ export default function StudentsPage() {
               </div>
             )}
 
-            {/* TAB 2: Skills (EX / Normal / Passive / Sub with Level Sliders & Gear/Weapon Toggles) */}
+            {/* TAB 2: Skills (with Official Skill Icons!) */}
             {activeTab === "skills" && (
               <div className="p-4 sm:p-6 space-y-5">
                 {/* Skill Level Controls */}
@@ -2287,7 +2940,7 @@ export default function StudentsPage() {
                   </div>
                 </div>
 
-                {/* Skill Cards List */}
+                {/* Skill Cards List with Official Skill Icons */}
                 <div className="space-y-3.5">
                   {[
                     {
@@ -2344,29 +2997,46 @@ export default function StudentsPage() {
                     return (
                       <div
                         key={idx}
-                        className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs space-y-2"
+                        className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex items-start gap-3.5"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-black ${item.badgeColor}`}>
-                              {item.typeLabel}
-                            </span>
-                            <h4 className="text-sm sm:text-base font-black text-slate-900">
-                              {item.skill.name}
-                            </h4>
+                        {/* Official Skill Icon */}
+                        {item.skill.icon && (
+                          <div
+                            className={`w-12 h-12 rounded-xl flex items-center justify-center p-1.5 shrink-0 shadow-sm ${
+                              BULLET_BG_HEX[selectedStudent.bulletType] || "bg-slate-700"
+                            }`}
+                          >
+                            <img
+                              src={`https://schaledb.com/images/skill/${item.skill.icon}.webp`}
+                              alt={item.skill.name}
+                              className="w-full h-full object-contain"
+                            />
                           </div>
-                          <div className="flex items-center gap-2">
-                            {costVal !== null && costVal !== undefined && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">
-                                COST: {costVal}
+                        )}
+
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-black ${item.badgeColor}`}>
+                                {item.typeLabel}
                               </span>
-                            )}
-                            <span className="text-xs font-bold text-slate-400">Lv.{item.lv}</span>
+                              <h4 className="text-sm sm:text-base font-black text-slate-900">
+                                {item.skill.name}
+                              </h4>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {costVal !== null && costVal !== undefined && (
+                                <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">
+                                  COST: {costVal}
+                                </span>
+                              )}
+                              <span className="text-xs font-bold text-slate-400">Lv.{item.lv}</span>
+                            </div>
                           </div>
+                          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                            {renderSkillDesc(item.skill, item.lv)}
+                          </p>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                          {renderSkillDesc(item.skill, item.lv)}
-                        </p>
                       </div>
                     );
                   })}
@@ -2377,43 +3047,187 @@ export default function StudentsPage() {
             {/* TAB 3: Profile, Bio, Alt Costumes & Related Stories/Events */}
             {activeTab === "profile" && (
               <div className="p-4 sm:p-6 space-y-6">
-                {/* Profile Attributes Grid */}
+                {/* Profile Attributes Grid (Clickable Blue Links for School, Club, Year, Age, Birthday, Height, CV, Illustrator) */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { label: "フルネーム", val: `${selectedStudent.fullName} (${selectedStudent.fullRuby || "-"})` },
-                    { label: "学園 / 部活", val: `${selectedStudent.school} / ${selectedStudent.club}` },
-                    { label: "学年 / 年齢", val: `${selectedStudent.schoolYear} / ${selectedStudent.characterAge}` },
-                    { label: "誕生日", val: selectedStudent.birthday },
-                    { label: "身長", val: selectedStudent.heightMetric },
-                    { label: "CV (声優)", val: selectedStudent.cv, filterPrefix: "cv:" },
-                    { label: "イラストレーター", val: selectedStudent.illustrator, filterPrefix: "絵師:" },
-                    { label: "趣味", val: selectedStudent.hobby },
-                  ].map((prof) => (
-                    <div
-                      key={prof.label}
-                      className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between"
-                    >
-                      <span className="text-[11px] font-bold text-slate-400">{prof.label}</span>
-                      {prof.filterPrefix && prof.val !== "不明" ? (
+                  {/* 1. フルネーム */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">フルネーム</span>
+                    <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
+                      {selectedStudent.fullName} ({selectedStudent.fullRuby || "-"})
+                    </span>
+                  </div>
+
+                  {/* 2. 学園 / 部活 (Clickable Blue Links) */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">学園 / 部活</span>
+                    <div className="flex flex-wrap items-center gap-1 text-xs sm:text-sm font-black mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleFilterToken(`学園:${selectedStudent.school}`)}
+                        className={`cursor-pointer hover:underline ${
+                          isFilterTokenActive(`学園:${selectedStudent.school}`)
+                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                            : "text-sky-600"
+                        }`}
+                        title={`クリックで「学園:${selectedStudent.school}」を絞り込み（再クリックで解除）`}
+                      >
+                        {selectedStudent.school}
+                      </button>
+                      <span className="text-slate-400">/</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleFilterToken(`部活:${selectedStudent.club}`)}
+                        className={`cursor-pointer hover:underline ${
+                          isFilterTokenActive(`部活:${selectedStudent.club}`)
+                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                            : "text-sky-600"
+                        }`}
+                        title={`クリックで「部活:${selectedStudent.club}」を絞り込み（再クリックで解除）`}
+                      >
+                        {selectedStudent.club}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3. 学年 / 年齢 (Clickable Blue Links) */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">学年 / 年齢</span>
+                    <div className="flex flex-wrap items-center gap-1 text-xs sm:text-sm font-black mt-0.5">
+                      {selectedStudent.schoolYear && selectedStudent.schoolYear !== "不明" && selectedStudent.schoolYear !== "-" ? (
                         <button
                           type="button"
-                          onClick={() => toggleFilterToken(`${prof.filterPrefix}${prof.val}`)}
-                          className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
-                            isFilterTokenActive(`${prof.filterPrefix}${prof.val}`)
+                          onClick={() => toggleFilterToken(`学年:${selectedStudent.schoolYear}`)}
+                          className={`cursor-pointer hover:underline ${
+                            isFilterTokenActive(`学年:${selectedStudent.schoolYear}`)
                               ? "text-sky-700 underline decoration-2 decoration-sky-400"
                               : "text-sky-600"
                           }`}
-                          title={`クリックで「${prof.filterPrefix}${prof.val}」を絞り込み（再クリックで解除）`}
+                          title={`クリックで「学年:${selectedStudent.schoolYear}」を絞り込み（再クリックで解除）`}
                         >
-                          {prof.val}
+                          {selectedStudent.schoolYear}
                         </button>
                       ) : (
-                        <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                          {prof.val}
-                        </span>
+                        <span className="text-slate-800">{selectedStudent.schoolYear}</span>
+                      )}
+                      <span className="text-slate-400">/</span>
+                      {selectedStudent.ageNum !== null ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleFilterToken(`年齢:${selectedStudent.ageNum}`)}
+                          className={`cursor-pointer hover:underline ${
+                            isFilterTokenActive(`年齢:${selectedStudent.ageNum}`)
+                              ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                              : "text-sky-600"
+                          }`}
+                          title={`クリックで「年齢:${selectedStudent.ageNum}」を絞り込み（再クリックで解除）`}
+                        >
+                          {selectedStudent.characterAge}
+                        </button>
+                      ) : (
+                        <span className="text-slate-800">{selectedStudent.characterAge}</span>
                       )}
                     </div>
-                  ))}
+                  </div>
+
+                  {/* 4. 誕生日 (Clickable Blue Link) */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">誕生日</span>
+                    {selectedStudent.birthday && selectedStudent.birthday !== "不明" && selectedStudent.birthday !== "-" ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleFilterToken(`誕生日:${selectedStudent.birthday}`)}
+                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
+                          isFilterTokenActive(`誕生日:${selectedStudent.birthday}`)
+                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                            : "text-sky-600"
+                        }`}
+                        title={`クリックで「誕生日:${selectedStudent.birthday}」を絞り込み（再クリックで解除）`}
+                      >
+                        {selectedStudent.birthday}
+                      </button>
+                    ) : (
+                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
+                        {selectedStudent.birthday}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 5. 身長 (Clickable Blue Link) */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">身長</span>
+                    {selectedStudent.heightCm !== null ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleFilterToken(`身長:${selectedStudent.heightCm}`)}
+                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
+                          isFilterTokenActive(`身長:${selectedStudent.heightCm}`)
+                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                            : "text-sky-600"
+                        }`}
+                        title={`クリックで「身長:${selectedStudent.heightCm}」を絞り込み（再クリックで解除）`}
+                      >
+                        {selectedStudent.heightMetric}
+                      </button>
+                    ) : (
+                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
+                        {selectedStudent.heightMetric}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 6. CV (声優) (Clickable Blue Link) */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">CV (声優)</span>
+                    {selectedStudent.cv && selectedStudent.cv !== "不明" ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleFilterToken(`cv:${selectedStudent.cv}`)}
+                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
+                          isFilterTokenActive(`cv:${selectedStudent.cv}`)
+                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                            : "text-sky-600"
+                        }`}
+                        title={`クリックで「cv:${selectedStudent.cv}」を絞り込み（再クリックで解除）`}
+                      >
+                        {selectedStudent.cv}
+                      </button>
+                    ) : (
+                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
+                        {selectedStudent.cv}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 7. イラストレーター (Clickable Blue Link) */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">イラストレーター</span>
+                    {selectedStudent.illustrator && selectedStudent.illustrator !== "不明" ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleFilterToken(`絵師:${selectedStudent.illustrator}`)}
+                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
+                          isFilterTokenActive(`絵師:${selectedStudent.illustrator}`)
+                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
+                            : "text-sky-600"
+                        }`}
+                        title={`クリックで「絵師:${selectedStudent.illustrator}」を絞り込み（再クリックで解除）`}
+                      >
+                        {selectedStudent.illustrator}
+                      </button>
+                    ) : (
+                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
+                        {selectedStudent.illustrator}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 8. 趣味 */}
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <span className="text-[11px] font-bold text-slate-400">趣味</span>
+                    <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
+                      {selectedStudent.hobby}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Gacha Quote & Profile Introduction */}
@@ -2587,6 +3401,48 @@ export default function StudentsPage() {
           </div>
         </section>
       </main>
+
+      {/* Mobile Floating Bottom-Left View Switcher Button (< lg) */}
+      <div className="fixed bottom-4 left-4 z-40 lg:hidden">
+        {mobileView === "detail" ? (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileView("list");
+              if (typeof window !== "undefined") {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/92 hover:bg-slate-800 text-white text-xs font-black shadow-xl border border-white/20 backdrop-blur-md active:scale-95 transition cursor-pointer"
+          >
+            <Users className="w-4 h-4 text-sky-400" />
+            <span>生徒一覧</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-sky-500/30 text-sky-200 text-[10px]">
+              {filteredStudents.length}
+            </span>
+          </button>
+        ) : (
+          selectedStudent && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileView("detail");
+                if (typeof window !== "undefined") {
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+              }}
+              className="inline-flex items-center gap-2 pr-3.5 pl-1.5 py-1.5 rounded-full bg-sky-600/95 hover:bg-sky-500 text-white text-xs font-black shadow-xl border border-white/25 backdrop-blur-md active:scale-95 transition cursor-pointer"
+            >
+              <img
+                src={`https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`}
+                alt={selectedStudent.name}
+                className="w-6 h-6 rounded-full object-cover border border-white/50"
+              />
+              <span>{selectedStudent.name} の詳細へ</span>
+            </button>
+          )
+        )}
+      </div>
 
       {/* Grand Fullscreen Theater Modal (大画面シアターモード) */}
       {showTheaterModal && (
