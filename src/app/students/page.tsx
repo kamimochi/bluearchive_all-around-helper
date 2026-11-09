@@ -15,6 +15,7 @@ import {
 import { getWikiFileUrl } from "@/lib/spritePortraits";
 import { SpineMemorialPlayer } from "@/components/SpineMemorialPlayer";
 import { MomoTalkWindowModal } from "@/components/MomoTalkView";
+import { SchaleHeader } from "@/components/SchaleHeader";
 import { StoryDatabase } from "@/types/story";
 import {
   Home,
@@ -49,6 +50,8 @@ import {
   Eye,
   EyeOff,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 interface SkillInfo {
@@ -766,6 +769,10 @@ export default function StudentsPage() {
       }
       return [...parts, token].join(" ");
     });
+    setMobileView("list");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function isFilterTokenActive(token: string) {
@@ -1200,11 +1207,21 @@ export default function StudentsPage() {
   const currentVoices = voicesMap[String(selectedStudent.id)] || {};
   const activeVoiceList: VoiceEntry[] = currentVoices[voiceCategory] || [];
 
-  // Showcase View Component (reused in Right Pane & Fullscreen Theater Modal)
+  const currentFilteredIndex = filteredStudents.findIndex((s) => s.id === selectedStudent.id);
+  const handleStepStudent = (dir: -1 | 1) => {
+    if (filteredStudents.length === 0) return;
+    const baseIdx = currentFilteredIndex >= 0 ? currentFilteredIndex : 0;
+    const nextIdx = (baseIdx + dir + filteredStudents.length) % filteredStudents.length;
+    setSelectedStudentId(filteredStudents[nextIdx].id);
+  };
+
+  // Showcase View Component (reused in Detail Right Column & Fullscreen Theater Modal)
   const renderShowcaseContent = (isTheater: boolean) => (
     <div
       className={`relative w-full overflow-hidden bg-slate-900 select-none ${
-        isTheater ? "h-full rounded-2xl" : "h-[360px] sm:h-[420px] rounded-2xl border border-slate-200/80 shadow-inner"
+        isTheater
+          ? "h-full rounded-2xl"
+          : "h-[360px] sm:h-[460px] lg:h-[520px] rounded-xl border border-slate-200/80 shadow-inner"
       }`}
     >
       {/* Mode 1: Standing Sprite Expression Viewer (with Mobile Pinch-Zoom & PC Wheel/Drag) */}
@@ -1248,7 +1265,7 @@ export default function StudentsPage() {
               src={spriteImageUrl}
               alt={`${selectedStudent.name} (${selectedExpr})`}
               draggable={false}
-              className="h-[94%] w-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
+              className="h-[94%] w-auto object-contain"
               onError={(e) => {
                 const img = e.currentTarget as HTMLImageElement;
                 if (img.src !== spriteFallbackUrl) {
@@ -1517,223 +1534,229 @@ export default function StudentsPage() {
           )}
         </button>
       </div>
+
+      {/* In-Game Style Prev / Next Student Edge Arrows (when in normal Detail Stage) */}
+      {!isTheater && filteredStudents.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => handleStepStudent(-1)}
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-14 rounded-r-xl bg-slate-950/55 hover:bg-[#00aeef]/90 text-white/85 hover:text-white border border-white/15 flex items-center justify-center shadow-lg backdrop-blur-xs transition cursor-pointer"
+            title="前の生徒へ切り替え"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleStepStudent(1)}
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-14 rounded-l-xl bg-slate-950/55 hover:bg-[#00aeef]/90 text-white/85 hover:text-white border border-white/15 flex items-center justify-center shadow-lg backdrop-blur-xs transition cursor-pointer"
+            title="次の生徒へ切り替え"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </>
+      )}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#eef4f9] text-slate-800 flex flex-col">
-      {/* Top Global Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-[#1e293b]/95 backdrop-blur-md text-white border-b border-slate-700/80 shadow-md">
-        <div className="max-w-[1640px] mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 sm:gap-5">
-            <Link
-              href="/"
-              className="flex items-center gap-2 font-black tracking-tight text-base sm:text-lg text-sky-400 hover:text-sky-300 transition"
-            >
-              <span className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 text-xs">
-                BA
-              </span>
-              <span>Schale Hub</span>
-            </Link>
-
-            <nav className="flex items-center gap-1 text-xs sm:text-sm font-bold">
-              <Link
-                href="/"
-                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5"
-              >
-                <Home className="w-4 h-4" />
-                <span className="hidden sm:inline">メインハブ</span>
-              </Link>
-              <Link
-                href="/story"
-                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>ストーリー</span>
-              </Link>
-              <Link
-                href="/events"
-                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5"
-              >
-                <Calendar className="w-4 h-4" />
-                <span>イベント一覧</span>
-              </Link>
-              <Link
-                href="/students"
-                className="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/40 flex items-center gap-1.5 shadow-sm"
-              >
-                <Users className="w-4 h-4" />
-                <span>生徒データベース</span>
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-300">
-            <span className="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 font-semibold">
-              全 {STUDENTS_CATALOG.length} 生徒収録
+    <div className="min-h-screen text-slate-800 dark:text-slate-100 flex flex-col">
+      {/* Top Schale Terminal Navigation Bar (with Dark Mode Toggle) */}
+      <SchaleHeader
+        activePage="students"
+        subTitle="シャーレ生徒名簿・戦術データ端末"
+        extraRight={
+          <div className="hidden sm:flex items-center gap-2 text-xs">
+            <span className="-skew-x-12 px-2.5 py-1 rounded-sm bg-slate-800/90 border border-sky-400/30 font-black text-sky-300">
+              <span className="skew-x-12 block">全 {STUDENTS_CATALOG.length} 生徒収録</span>
             </span>
           </div>
-        </div>
-      </header>
+        }
+      />
 
-      {/* Main 2-Pane Container */}
-      <main className="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-5 pb-20 lg:pb-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT PANE: Student Search, Filter, Sort & Grid (5 cols on lg) */}
+      {/* Main 2-Column Layout: Left = Student Roster (lg:col-span-5), Right = Student Detail (lg:col-span-7) */}
+      <main className="flex-1 max-w-[1680px] w-full mx-auto p-2.5 sm:p-5 pb-20 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* ===================================================================== */}
+        {/* LEFT COLUMN (5 cols): STUDENT ROSTER (PCでは左側に常時表示・スマホは切替) */}
+        {/* ===================================================================== */}
         <section
-          className={`lg:col-span-5 xl:col-span-5 bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] overflow-hidden ${
-            mobileView === "list" ? "flex" : "hidden lg:flex"
-          }`}
+          className={`${
+            mobileView === "detail" ? "hidden lg:flex" : "flex"
+          } lg:col-span-5 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border-t-2 border-t-[#00aeef] border border-slate-200/90 flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] overflow-hidden`}
         >
-          {/* Search & Controls Header */}
-          <div className="p-3.5 border-b border-slate-200/80 space-y-2.5 bg-[#dce5ec]/70">
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="名前・学園・部活・声優・絵師・演算子 (身長>=160 衣装:0 等)..."
-                  className="w-full pl-9 pr-14 py-2 rounded-full bg-white border border-slate-200/90 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400 shadow-inner"
-                />
-                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowSearchHelp((v) => !v)}
-                    className={`p-1 rounded-full transition cursor-pointer ${
-                      showSearchHelp
-                        ? "bg-sky-500 text-white"
-                        : "text-slate-400 hover:text-sky-600 hover:bg-slate-100"
-                    }`}
-                    title="検索演算子の使い方"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Filter Drawer Button */}
-              <button
-                type="button"
-                onClick={() => setShowFilterDrawer((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition cursor-pointer shrink-0 ${
-                  showFilterDrawer || activeFilterCount > 0
-                    ? "bg-[#2b6cb0] text-white border-[#2b6cb0] shadow-sm"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>絞り込み</span>
-                {activeFilterCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-white text-[#2b6cb0] rounded-full text-[10px] font-black">
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Search Operator Help Popover */}
-            {showSearchHelp && (
-              <div className="p-3 rounded-xl bg-slate-800 text-slate-100 text-[11px] space-y-1.5 shadow-lg">
-                <div className="flex items-center justify-between font-bold text-sky-300">
-                  <span>検索演算子ガイド（スペースでAND、`OR`、`-除外`）</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowSearchHelp(false)}
-                    className="text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-300">
-                  <div>・<code className="text-amber-300">school:トリニティ</code> : 学園指定</div>
-                  <div>・<code className="text-amber-300">部活:対策委員会</code> : 部活指定</div>
-                  <div>・<code className="text-amber-300">衣装:0</code> / <code className="text-amber-300">{"衣装>=2"}</code> : 衣装違い数</div>
-                  <div>・<code className="text-amber-300">{"身長>=165"}</code> / <code className="text-amber-300">{"年齢<=15"}</code> : 数値比較</div>
-                  <div>・<code className="text-amber-300">cv:小倉唯</code> / <code className="text-amber-300">絵師:DoReMi</code> : 声優・絵師</div>
-                  <div>・<code className="text-amber-300">攻撃:振動 防御:弾力装甲</code> : 属性指定</div>
-                  <div>・<code className="text-amber-300">武器:SR 愛用品:あり</code> : 武器・愛用品</div>
-                  <div>・<code className="text-amber-300">{"コスト<=3"}</code> / <code className="text-amber-300">-限定</code> : EXコスト・除外</div>
-                </div>
-              </div>
-            )}
-
-            {/* Sort & Count Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          {/* Schale Roster Control Bar */}
+          <div className="p-3 sm:p-3.5 border-b border-slate-200/80 space-y-2.5 bg-[#dce5ec]/75">
+            {/* Top Row: Slanted Roster Title + Count */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-700">
-                  該当: <span className="text-sky-700 font-black">{filteredStudents.length}</span> /{" "}
+                <div className="-skew-x-12 bg-[#162235] px-2.5 py-0.5 rounded-sm border-l-4 border-[#00aeef] shadow-xs">
+                  <span className="skew-x-12 block text-xs font-black tracking-wider text-white">
+                    生徒一覧
+                  </span>
+                </div>
+                <span className="text-xs font-black text-slate-700">
+                  該当 <span className="text-[#0284c7] text-sm">{filteredStudents.length}</span> /{" "}
                   {STUDENTS_CATALOG.length} 人
                 </span>
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 text-[11px] font-black hover:bg-rose-500/25 transition cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     リセット
                   </button>
                 )}
               </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {/* Toggle Button to Reduce / Hide Dense Card Info */}
-                <button
-                  type="button"
-                  onClick={() => setSimpleCardMode((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition cursor-pointer ${
-                    simpleCardMode
-                      ? "bg-sky-600 text-white border-sky-600 shadow-2xs"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                  }`}
-                  title="カード上のアイコン・詳細情報を非表示にしてイラストと名前だけのシンプル表示に切り替えます"
-                >
-                  {simpleCardMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5 text-sky-600" />}
-                  <span>{simpleCardMode ? "シンプル表示中" : "情報減らす"}</span>
-                </button>
-
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer"
-                >
-                  <option value="default">デフォルト（実装・ID順）</option>
-                  <option value="name">五十音順（あいうえお順）</option>
-                  <option value="altCount">衣装違いの数順</option>
-                  <option value="height">身長順</option>
-                  <option value="birthday">誕生日順</option>
-                  <option value="age">年齢順</option>
-                  <option value="attack">攻撃力順 (Lv.100)</option>
-                  <option value="hp">最大HP順 (Lv.100)</option>
-                  <option value="defense">防御力順 (Lv.100)</option>
-                  <option value="heal">治癒力順 (Lv.100)</option>
-                  <option value="cost">EXスキルコスト順</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 transition cursor-pointer"
-                  title="昇順・降順を切り替え"
-                >
-                  <ArrowUpDown className="w-3.5 h-3.5 text-sky-600" />
-                  {sortOrder === "asc" ? "昇順" : "降順"}
-                </button>
-              </div>
             </div>
 
-            {/* Redesigned Official In-Game Icon Filter Panel (Matching Reference Image) */}
-            {showFilterDrawer && (
-              <div className="pt-3 mt-2 border-t border-slate-300/80 max-h-[58vh] overflow-y-auto pr-1 space-y-3.5 text-xs scrollbar-thin">
+              {/* Second Row: Search Input + In-Game Skewed Filter / Simple / Sort Buttons */}
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="名前・学園・部活・声優・絵師・演算子 (身長>=160 衣装:0 等)..."
+                    className="w-full pl-9 pr-16 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00aeef] shadow-inner"
+                  />
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowSearchHelp((v) => !v)}
+                      className={`p-1 rounded-full transition cursor-pointer ${
+                        showSearchHelp
+                          ? "bg-sky-500 text-white"
+                          : "text-slate-400 hover:text-sky-600 hover:bg-slate-100"
+                      }`}
+                      title="検索演算子の使い方"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* In-Game Skewed Control Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {/* Toggle Button to Reduce / Hide Dense Card Info */}
+                  <button
+                    type="button"
+                    onClick={() => setSimpleCardMode((v) => !v)}
+                    className={`-skew-x-12 px-3 py-2 rounded-sm border text-xs font-black transition cursor-pointer ${
+                      simpleCardMode
+                        ? "bg-[#00aeef] text-white border-[#00aeef] shadow-sm"
+                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
+                    }`}
+                    title="カード上のアイコン・詳細情報を非表示にしてイラストと名前だけのシンプル表示に切り替えます"
+                  >
+                    <span className="skew-x-12 inline-flex items-center gap-1.5">
+                      {simpleCardMode ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5 text-[#00aeef]" />
+                      )}
+                      <span>{simpleCardMode ? "シンプル表示中" : "情報減らす"}</span>
+                    </span>
+                  </button>
+
+                  {/* Filter Drawer Button */}
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterDrawer((v) => !v)}
+                    className={`-skew-x-12 px-3.5 py-2 rounded-sm text-xs font-black border transition cursor-pointer shrink-0 ${
+                      showFilterDrawer || activeFilterCount > 0
+                        ? "bg-[#2b6cb0] text-white border-[#2b6cb0] shadow-sm"
+                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span className="skew-x-12 inline-flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>絞り込み</span>
+                      {activeFilterCount > 0 && (
+                        <span className="px-1.5 py-0.2 bg-white text-[#2b6cb0] rounded-full text-[10px] font-black">
+                          {activeFilterCount}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+
+                  {/* Sort Select */}
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as any)}
+                    className="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#00aeef] cursor-pointer"
+                  >
+                    <option value="default">実装・ID順</option>
+                    <option value="name">五十音順</option>
+                    <option value="altCount">衣装違い数順</option>
+                    <option value="height">身長順</option>
+                    <option value="birthday">誕生日順</option>
+                    <option value="age">年齢順</option>
+                    <option value="attack">攻撃力順 (Lv.100)</option>
+                    <option value="hp">最大HP順 (Lv.100)</option>
+                    <option value="defense">防御力順 (Lv.100)</option>
+                    <option value="heal">治癒力順 (Lv.100)</option>
+                    <option value="cost">EXコスト順</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setSortOrder((o) => (o === "asc" ? "desc" : "asc"))}
+                    className="-skew-x-12 px-3 py-2 rounded-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-xs font-black text-slate-700 dark:text-slate-200 transition cursor-pointer"
+                    title="昇順・降順を切り替え"
+                  >
+                    <span className="skew-x-12 inline-flex items-center gap-1">
+                      <ArrowUpDown className="w-3.5 h-3.5 text-[#00aeef]" />
+                      {sortOrder === "asc" ? "昇順" : "降順"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Search Operator Help Popover */}
+              {showSearchHelp && (
+                <div className="p-3 rounded-xl bg-slate-800 text-slate-100 text-[11px] space-y-1.5 shadow-lg">
+                  <div className="flex items-center justify-between font-bold text-sky-300">
+                    <span>検索演算子ガイド（スペースでAND、`OR`、`-除外`）</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSearchHelp(false)}
+                      className="text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1 text-slate-300">
+                    <div>・<code className="text-amber-300">学園:トリニティ</code> : 学園指定</div>
+                    <div>・<code className="text-amber-300">部活:対策委員会</code> : 部活指定</div>
+                    <div>・<code className="text-amber-300">衣装:0</code> / <code className="text-amber-300">{"衣装>=2"}</code> : 衣装違い数</div>
+                    <div>・<code className="text-amber-300">{"身長>=165"}</code> / <code className="text-amber-300">{"年齢<=15"}</code> : 数値比較</div>
+                    <div>・<code className="text-amber-300">cv:小倉唯</code> / <code className="text-amber-300">絵師:DoReMi</code> : 声優・絵師</div>
+                    <div>・<code className="text-amber-300">攻撃:振動 防御:弾力装甲</code> : 属性指定</div>
+                    <div>・<code className="text-amber-300">武器:SR 愛用品:あり</code> : 武器・愛用品</div>
+                    <div>・<code className="text-amber-300">{"コスト<=3"}</code> / <code className="text-amber-300">-限定</code> : EXコスト・除外</div>
+                  </div>
+                </div>
+              )}
+
+              {/* Redesigned Official In-Game Icon Filter Panel */}
+              {showFilterDrawer && (
+                <div className="pt-3 mt-2 border-t border-slate-300/80 dark:border-slate-700 max-h-[62vh] overflow-y-auto pr-1 space-y-3.5 text-xs scrollbar-thin">
                 {/* 役割 (STRIKER / SPECIAL) */}
                 <div className="space-y-1.5">
                   <div className="text-[13px] font-bold text-slate-900">役割</div>
@@ -2165,9 +2188,9 @@ export default function StudentsPage() {
             )}
           </div>
 
-          {/* Student Cards Scrollable Grid */}
-          <div className="flex-1 overflow-y-auto p-3">
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          {/* Student Cards Scrollable Left Roster Grid */}
+          <div className="p-3 overflow-y-auto flex-1 scrollbar-thin">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 gap-2">
               {filteredStudents.map((st) => {
                 const isSelected = st.id === selectedStudent.id;
                 let metricBadge: string | null = null;
@@ -2195,26 +2218,32 @@ export default function StudentsPage() {
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }
                     }}
-                    className={`group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
+                    className={`ba-card-contain group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
                       isSelected
-                        ? "border-sky-500 ring-2 ring-sky-400/60 bg-sky-50/70 shadow-md -translate-y-0.5"
-                        : "border-slate-200/90 bg-white hover:border-sky-300 hover:shadow-md hover:-translate-y-0.5"
+                        ? "border-[#00aeef] ring-2 ring-[#00aeef]/60 bg-sky-50/70 shadow-md -translate-y-0.5"
+                        : "border-slate-200/90 bg-white hover:border-[#00aeef] hover:shadow-md hover:-translate-y-0.5"
                     }`}
                   >
-                    {/* Card Portrait Thumbnail */}
-                    <div className="relative h-24 sm:h-28 w-full bg-gradient-to-br from-slate-100 to-slate-200 overflow-hidden shrink-0">
+                    {/* High-Resolution Collection Portrait Thumbnail (200x226 WebP, no bottom shadow) */}
+                    <div className="relative h-28 sm:h-30 w-full bg-slate-100 overflow-hidden shrink-0">
                       <img
-                        src={`https://schaledb.com/images/student/icon/${st.id}.webp`}
+                        src={`https://schaledb.com/images/student/collection/${st.id}.webp`}
                         alt={st.name}
                         loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        decoding="async"
+                        onError={(e) => {
+                          const img = e.currentTarget as HTMLImageElement;
+                          const fb = `https://schaledb.com/images/student/icon/${st.id}.webp`;
+                          if (img.src !== fb) img.src = fb;
+                        }}
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
                       />
 
                       {!simpleCardMode && (
                         <>
                           {/* Top-left Official Role / Attack / Defense Icon Badges */}
                           <div className="absolute top-1 left-1 flex items-center gap-0.5">
-                            {/* Role Icon inside Squad-colored or Dark badge */}
+                            {/* Role Icon inside Squad-colored badge */}
                             <span
                               className={`w-5 h-5 rounded-full flex items-center justify-center shadow ${
                                 st.squadType === "STRIKER" ? "bg-[#d92626]" : "bg-[#0073e6]"
@@ -2224,6 +2253,8 @@ export default function StudentsPage() {
                               <img
                                 src={getRoleIconUrl(st.tacticRoleCode)}
                                 alt={st.tacticRole}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-3.5 h-3.5 object-contain"
                               />
                             </span>
@@ -2237,6 +2268,8 @@ export default function StudentsPage() {
                               <img
                                 src="https://schaledb.com/images/ui/Type_Attack.png"
                                 alt={st.bulletType}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-3 h-3 object-contain"
                               />
                             </span>
@@ -2250,6 +2283,8 @@ export default function StudentsPage() {
                               <img
                                 src="https://schaledb.com/images/ui/Type_Defense.png"
                                 alt={st.armorType}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-3 h-3 object-contain"
                               />
                             </span>
@@ -2263,16 +2298,18 @@ export default function StudentsPage() {
                             <img
                               src={getSchoolIconUrl(st.schoolCode)}
                               alt={st.school}
+                              loading="lazy"
+                              decoding="async"
                               className="w-3.5 h-3.5 object-contain"
                             />
                           </span>
 
-                          {/* Bottom Star & Weapon Bar */}
-                          <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent px-1.5 pt-3 pb-1 flex items-center justify-between text-[10px]">
-                            <span className="text-amber-300 font-black tracking-tighter drop-shadow">
+                          {/* Bottom Star & Weapon Pill (No dark shadow gradient overlay) */}
+                          <div className="absolute bottom-1 inset-x-1.5 flex items-center justify-between text-[10px] pointer-events-none">
+                            <span className="text-amber-300 font-black tracking-tighter drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                               {"★".repeat(st.starGrade)}
                             </span>
-                            <span className="text-white font-black italic bg-black/50 px-1 rounded text-[9px]">
+                            <span className="text-white font-black italic bg-slate-900/75 px-1 rounded text-[9px] shadow-xs">
                               {st.weaponType}
                             </span>
                           </div>
@@ -2281,8 +2318,8 @@ export default function StudentsPage() {
                     </div>
 
                     {/* Student Name & Meta */}
-                    <div className="p-1.5 flex flex-col gap-0.5 bg-white">
-                      <div className="text-[11px] font-bold text-slate-800 truncate leading-snug">
+                    <div className="p-1.5 flex flex-col gap-0.5 bg-white border-t-2 border-t-[#00aeef]/40">
+                      <div className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-snug">
                         {st.name}
                       </div>
                       {!simpleCardMode && (
@@ -2322,38 +2359,47 @@ export default function StudentsPage() {
           </div>
         </section>
 
-        {/* RIGHT PANE: Selected Student Showcase & Comprehensive Details (7 cols on lg) */}
+        {/* ===================================================================== */}
+        {/* RIGHT COLUMN (7 cols): STUDENT DETAIL VIEW (PCでは右側に常時表示)        */}
+        {/* ===================================================================== */}
         <section
-          className={`lg:col-span-7 xl:col-span-7 space-y-4 ${
-            mobileView === "detail" ? "block" : "hidden lg:block"
-          }`}
+          className={`${
+            mobileView === "list" ? "hidden lg:block" : "block"
+          } lg:col-span-7 space-y-4`}
         >
-          {/* Student Header Card + Visual Showcase */}
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 p-4 sm:p-5 space-y-4">
-            {/* Mobile quick back-to-list bar */}
-            <div className="flex lg:hidden items-center justify-between pb-2 border-b border-slate-100">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileView("list");
-                  if (typeof window !== "undefined") {
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs font-bold transition cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>生徒一覧に戻る ({filteredStudents.length}人)</span>
-              </button>
-            </div>
+          {/* Mobile Top Bar: Quick Return to Student List */}
+          <div className="lg:hidden flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-200/90 shadow-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileView("list");
+                if (typeof window !== "undefined") {
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-black text-sky-700 hover:text-sky-900 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>生徒一覧に戻る ({filteredStudents.length}人)</span>
+            </button>
+            <span className="text-[11px] font-bold text-slate-500 truncate">
+              {selectedStudent.name}
+            </span>
+          </div>
 
-            {/* Student Title & Official In-Game Combat Pills */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          {/* Student Nameplate + Visual Showcase + Alt Costumes Card */}
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-md border-t-2 border-t-[#00aeef] border border-slate-200/90 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <img
-                  src={`https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`}
+                  src={`https://schaledb.com/images/student/collection/${selectedStudent.id}.webp`}
                   alt={selectedStudent.name}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-sky-200 shadow-sm shrink-0"
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    const fb = `https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`;
+                    if (img.src !== fb) img.src = fb;
+                  }}
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover object-top border-2 border-[#00aeef] shadow-sm shrink-0"
                 />
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -2383,13 +2429,13 @@ export default function StudentsPage() {
 
               {/* Official In-Game Combat Role & Attribute Pills */}
               <div className="flex flex-wrap items-center gap-1.5">
-                {/* STRIKER / SPECIAL */}
+                {/* STRIKER / SPECIAL Slanted Badge */}
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-black italic tracking-wider bg-[#eef2f6] ${
-                    selectedStudent.squadType === "STRIKER" ? "text-[#d92626]" : "text-[#0073e6]"
+                  className={`-skew-x-12 px-3 py-1 rounded-sm text-xs font-black italic tracking-wider text-white shadow-2xs ${
+                    selectedStudent.squadType === "STRIKER" ? "bg-[#d92626]" : "bg-[#0073e6]"
                   }`}
                 >
-                  {selectedStudent.squadType}
+                  <span className="skew-x-12 block">{selectedStudent.squadType}</span>
                 </span>
 
                 {/* Class / Role with Official Icon */}
@@ -2451,15 +2497,14 @@ export default function StudentsPage() {
               </div>
             </div>
 
-            {/* Interactive Visual Showcase (Standing Sprite Expressions / Animated Spine Memorial Lobby / Static CG) */}
+            {/* Interactive Visual Stage (Standing Sprite / Spine Memorial Lobby / Static CG) */}
             {renderShowcaseContent(false)}
 
-            {/* Quick Deep-Links & Costume Switcher Bar */}
+            {/* Alt Costumes Switcher + Bond Story + MomoTalk Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              {/* Alt Costumes Switcher */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1">
-                  <Layers className="w-3.5 h-3.5 text-sky-500" />
+                  <Layers className="w-3.5 h-3.5 text-[#00aeef]" />
                   衣装一覧 (別衣装 {selectedStudent.altCount}着):
                 </span>
                 {Array.from(new Set([selectedStudent.id, ...selectedStudent.altIds]))
@@ -2477,16 +2522,21 @@ export default function StudentsPage() {
                         key={cid}
                         type="button"
                         onClick={() => setSelectedStudentId(cid)}
-                        className={`inline-flex items-center gap-1.5 pr-2.5 pl-1 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 pr-2.5 pl-1 py-0.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                           active
-                            ? "bg-sky-600 text-white border-sky-600 shadow-sm"
-                            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300"
+                            ? "bg-[#00aeef] text-white border-[#00aeef] shadow-xs"
+                            : "bg-slate-50 text-slate-700 border-slate-200 hover:border-[#00aeef]"
                         }`}
                       >
                         <img
-                          src={`https://schaledb.com/images/student/icon/${st.id}.webp`}
+                          src={`https://schaledb.com/images/student/collection/${st.id}.webp`}
                           alt={st.name}
-                          className="w-5 h-5 rounded-full object-cover"
+                          onError={(e) => {
+                            const img = e.currentTarget as HTMLImageElement;
+                            const fb = `https://schaledb.com/images/student/icon/${st.id}.webp`;
+                            if (img.src !== fb) img.src = fb;
+                          }}
+                          className="w-5 h-5 rounded-full object-cover object-top"
                         />
                         <span>{st.name}</span>
                       </button>
@@ -2494,37 +2544,40 @@ export default function StudentsPage() {
                   })}
               </div>
 
-              {/* Story & MomoTalk Quick Action Buttons */}
               <div className="flex flex-wrap items-center gap-2">
                 {selectedStudent.bondEpisodes.length > 0 && (
                   <Link
                     href={`/story?ep=${encodeURIComponent(selectedStudent.bondEpisodes[0].id)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-bold transition shadow-xs"
+                    className="-skew-x-12 px-3 py-1.5 rounded-sm bg-pink-500/15 hover:bg-pink-500/25 text-pink-700 border border-pink-400/40 text-xs font-black transition shadow-2xs"
                   >
-                    <Heart className="w-3.5 h-3.5 fill-pink-500 text-pink-500" />
-                    絆ストーリーを読む ({selectedStudent.bondEpisodes.length}話)
+                    <span className="skew-x-12 inline-flex items-center gap-1">
+                      <Heart className="w-3.5 h-3.5 fill-pink-500 text-pink-500" />
+                      <span>絆ストーリーを読む ({selectedStudent.bondEpisodes.length}話)</span>
+                    </span>
                   </Link>
                 )}
                 <button
                   type="button"
                   onClick={() => handleOpenMomoTalkForStudent(selectedStudent.rawName)}
                   disabled={loadingMomoTalk}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ff8e9e]/15 hover:bg-[#ff8e9e]/25 text-[#d9536f] border border-[#ff8e9e]/40 text-xs font-bold transition cursor-pointer"
+                  className="-skew-x-12 px-3 py-1.5 rounded-sm bg-[#ff8e9e]/20 hover:bg-[#ff8e9e]/30 text-[#d9536f] border border-[#ff8e9e]/50 text-xs font-black transition cursor-pointer"
                 >
-                  <span>🍑</span>
-                  {loadingMomoTalk ? "読み込み中..." : "MomoTalkを開く"}
+                  <span className="skew-x-12 inline-flex items-center gap-1">
+                    <span>🍑</span>
+                    <span>{loadingMomoTalk ? "読込中..." : "MomoTalkを開く"}</span>
+                  </span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Detail Navigation Tabs */}
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
-            <div className="grid grid-cols-4 border-b border-slate-200 bg-slate-50/80">
+          {/* Blue Archive In-Game Slanted Navigation Tabs + Tab Content Panel */}
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-slate-200/90 overflow-hidden">
+            <div className="grid grid-cols-4 gap-1 p-1.5 border-b border-slate-200 bg-[#dce5ec]/75">
               {[
-                { id: "stats", label: "性能・装備・固有武器", icon: Shield },
+                { id: "stats", label: "性能・装備", icon: Shield },
                 { id: "skills", label: "スキル詳細", icon: Zap },
-                { id: "profile", label: "プロフィール・登場イベ", icon: User },
+                { id: "profile", label: "プロフィール", icon: User },
                 { id: "voice", label: "ボイス一覧", icon: Volume2 },
               ].map((t) => {
                 const Icon = t.icon;
@@ -2534,14 +2587,20 @@ export default function StudentsPage() {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id as any)}
-                    className={`flex items-center justify-center gap-1.5 py-3 px-2 text-xs sm:text-sm font-bold border-b-2 transition cursor-pointer ${
+                    className={`-skew-x-12 py-2.5 px-1.5 rounded-sm text-xs sm:text-sm font-black transition cursor-pointer flex items-center justify-center ${
                       active
-                        ? "border-sky-500 text-sky-600 bg-white"
-                        : "border-transparent text-slate-500 hover:text-slate-800 hover:bg-white/50"
+                        ? "bg-[#162235] text-white border-b-2 border-[#00aeef] shadow-sm"
+                        : "bg-white/70 text-slate-600 hover:bg-white"
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{t.label}</span>
+                    <span className="skew-x-12 flex items-center justify-center gap-1.5 truncate">
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          active ? "text-[#38bdf8]" : "text-slate-400"
+                        }`}
+                      />
+                      <span className="truncate">{t.label}</span>
+                    </span>
                   </button>
                 );
               })}
@@ -3402,8 +3461,8 @@ export default function StudentsPage() {
         </section>
       </main>
 
-      {/* Mobile Floating Bottom-Left View Switcher Button (< lg) */}
-      <div className="fixed bottom-4 left-4 z-40 lg:hidden">
+      {/* Mobile Floating Bottom-Left View Switcher Button */}
+      <div className="lg:hidden fixed bottom-4 left-4 z-40">
         {mobileView === "detail" ? (
           <button
             type="button"
@@ -3413,12 +3472,14 @@ export default function StudentsPage() {
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }
             }}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/92 hover:bg-slate-800 text-white text-xs font-black shadow-xl border border-white/20 backdrop-blur-md active:scale-95 transition cursor-pointer"
+            className="-skew-x-12 px-4 py-2.5 rounded-sm bg-[#162235]/95 hover:bg-[#0284c7] text-white text-xs font-black shadow-xl border-l-4 border-[#00aeef] border border-white/20 backdrop-blur-md active:scale-95 transition cursor-pointer flex items-center"
           >
-            <Users className="w-4 h-4 text-sky-400" />
-            <span>生徒一覧</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-sky-500/30 text-sky-200 text-[10px]">
-              {filteredStudents.length}
+            <span className="skew-x-12 inline-flex items-center gap-2">
+              <Users className="w-4 h-4 text-[#38bdf8]" />
+              <span>生徒一覧へ</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-sky-500/30 text-sky-200 text-[10px]">
+                {filteredStudents.length}
+              </span>
             </span>
           </button>
         ) : (
@@ -3431,14 +3492,21 @@ export default function StudentsPage() {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              className="inline-flex items-center gap-2 pr-3.5 pl-1.5 py-1.5 rounded-full bg-sky-600/95 hover:bg-sky-500 text-white text-xs font-black shadow-xl border border-white/25 backdrop-blur-md active:scale-95 transition cursor-pointer"
+              className="-skew-x-12 pr-4 pl-2 py-1.5 rounded-sm bg-gradient-to-r from-[#0284c7] to-[#00aeef] hover:brightness-110 text-white text-xs font-black shadow-xl border border-white/30 backdrop-blur-md active:scale-95 transition cursor-pointer flex items-center"
             >
-              <img
-                src={`https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`}
-                alt={selectedStudent.name}
-                className="w-6 h-6 rounded-full object-cover border border-white/50"
-              />
-              <span>{selectedStudent.name} の詳細へ</span>
+              <span className="skew-x-12 inline-flex items-center gap-2">
+                <img
+                  src={`https://schaledb.com/images/student/collection/${selectedStudent.id}.webp`}
+                  alt={selectedStudent.name}
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    const fb = `https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`;
+                    if (img.src !== fb) img.src = fb;
+                  }}
+                  className="w-6 h-6 rounded-full object-cover object-top border border-white/60"
+                />
+                <span>{selectedStudent.name} の詳細へ ▶</span>
+              </span>
             </button>
           )
         )}
@@ -3450,9 +3518,14 @@ export default function StudentsPage() {
           <div className="flex items-center justify-between gap-4 pb-3 text-white">
             <div className="flex items-center gap-3">
               <img
-                src={`https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`}
+                src={`https://schaledb.com/images/student/collection/${selectedStudent.id}.webp`}
                 alt={selectedStudent.name}
-                className="w-10 h-10 rounded-xl border border-sky-400/50"
+                onError={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  const fb = `https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`;
+                  if (img.src !== fb) img.src = fb;
+                }}
+                className="w-10 h-10 rounded-xl object-cover object-top border border-sky-400/50"
               />
               <div>
                 <h2 className="text-base sm:text-lg font-black flex items-center gap-2">

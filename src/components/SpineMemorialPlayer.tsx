@@ -468,17 +468,27 @@ export const SpineMemorialPlayer: React.FC<SpineMemorialPlayerProps> = ({
     if (!containerEl) return;
     containerEl.innerHTML = "";
 
-    // Render Spine Player inside a 200% supersampled box scaled down by 0.5 for razor-sharp WebGL texture quality!
+    // Smart WebGL resolution scaling:
+    // On mobile (where devicePixelRatio is already 2x-3x), use 100% container so GPU memory stays lightweight & 60fps.
+    // On desktop (where devicePixelRatio is often 1x), use 150% supersampling for crisp rendering.
+    const isMobileScreen = typeof window !== "undefined" && window.innerWidth < 768;
     const playerDomId = `spine-memorial-${Math.random().toString(36).slice(2, 10)}`;
     const innerDiv = document.createElement("div");
     innerDiv.id = playerDomId;
     innerDiv.style.position = "absolute";
-    innerDiv.style.width = "200%";
-    innerDiv.style.height = "200%";
-    innerDiv.style.left = "-50%";
-    innerDiv.style.top = "-50%";
-    innerDiv.style.transform = "scale(0.5)";
-    innerDiv.style.transformOrigin = "center center";
+    if (isMobileScreen) {
+      innerDiv.style.width = "100%";
+      innerDiv.style.height = "100%";
+      innerDiv.style.left = "0";
+      innerDiv.style.top = "0";
+    } else {
+      innerDiv.style.width = "150%";
+      innerDiv.style.height = "150%";
+      innerDiv.style.left = "-25%";
+      innerDiv.style.top = "-25%";
+      innerDiv.style.transform = "scale(0.666667)";
+      innerDiv.style.transformOrigin = "center center";
+    }
     containerEl.appendChild(innerDiv);
 
     Promise.all([ensureSpineRuntime(), fetchMemorialScripts()])

@@ -15,6 +15,7 @@ import {
 } from "@/lib/clientDbCache";
 import { MomoTalkWindowModal } from "@/components/MomoTalkView";
 import { BgmJukeboxModal } from "@/components/BgmJukeboxModal";
+import { SchaleHeader } from "@/components/SchaleHeader";
 import {
   Home,
   Search,
@@ -522,85 +523,37 @@ export default function EventsPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#cfd9e2]">
-      {/* 上部ナビゲーションバー */}
-      <header className="sticky top-0 z-30 bg-[#e6ecf2]/95 backdrop-blur border-b border-slate-300/90 shadow-2xs">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 min-h-14 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          {/* 左：ロゴ ＆ ページ切替ナビゲーション */}
-          <div className="flex items-center gap-2 sm:gap-4">
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-lg overflow-hidden shadow-xs border border-slate-200/70 flex-shrink-0 group-hover:ring-2 group-hover:ring-sky-300 transition-all">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/icons/app-icon.png"
-                  alt="BA"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="hidden sm:block">
-                <div className="font-bold text-slate-800 text-sm leading-tight">
-                  ブルアカ 総合ヘルパー
-                </div>
-                <div className="text-[10px] text-sky-700 font-semibold tracking-wider uppercase">
-                  SCHALE ALL-AROUND HELPER
-                </div>
-              </div>
-            </Link>
-
-            <nav className="flex items-center gap-1">
-              <Link
-                href="/"
-                className="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:bg-white/70 transition-colors flex items-center gap-1"
-              >
-                <Home className="w-4 h-4 text-slate-600" />
-                <span className="hidden sm:inline">ホーム</span>
-              </Link>
-              <Link
-                href="/story"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:bg-white/70 transition-colors flex items-center gap-1.5"
-              >
-                <BookOpen className="w-4 h-4 text-slate-600" />
-                <span>ストーリー</span>
-              </Link>
-              <Link
-                href="/events"
-                className="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-900 bg-white/85 border-2 border-slate-800 shadow-2xs flex items-center gap-1.5"
-              >
-                <Calendar className="w-4 h-4 text-[#428bca]" />
-                <span>イベント</span>
-              </Link>
-              <Link
-                href="/students"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-700 hover:bg-white/70 transition-colors flex items-center gap-1.5"
-              >
-                <Users className="w-4 h-4 text-slate-600" />
-                <span>生徒一覧</span>
-              </Link>
-            </nav>
-          </div>
-
-          {/* 右：BGMジュークボックス・MomoTalk・ロック */}
-          <div className="flex items-center gap-2">
+    <div className="min-h-screen flex flex-col">
+      {/* 上部シャーレ端末ナビゲーションバー */}
+      <SchaleHeader
+        activePage="events"
+        subTitle="シャーレ イベント記録アーカイブ"
+        extraRight={
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setShowBgmModal(true)}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300/80 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
+              className="-skew-x-12 px-2.5 sm:px-3 py-1.5 rounded-sm bg-slate-800/90 hover:bg-slate-700 text-white border border-sky-400/30 text-xs font-black flex items-center shadow-2xs transition cursor-pointer"
               title="BGMジュークボックスを開く"
             >
-              <Music className="w-3.5 h-3.5 text-[#428bca]" />
-              <span>BGM</span>
+              <span className="skew-x-12 flex items-center gap-1.5">
+                <Music className="w-3.5 h-3.5 text-[#38bdf8]" />
+                <span>BGM</span>
+              </span>
             </button>
 
             <button
               type="button"
               disabled={loadingMomoTalk}
               onClick={handleOpenMomoTalk}
-              className="bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-60"
+              className="-skew-x-12 bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-2.5 sm:px-3 py-1.5 rounded-sm flex items-center shadow-2xs transition cursor-pointer disabled:opacity-60"
               title="MomoTalk一覧ウィンドウを開く"
             >
-              <Heart className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden sm:inline">
-                {loadingMomoTalk ? "読込中..." : "MomoTalk"}
+              <span className="skew-x-12 flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5 fill-current" />
+                <span className="hidden sm:inline">
+                  {loadingMomoTalk ? "読込中..." : "MomoTalk"}
+                </span>
               </span>
             </button>
 
@@ -612,21 +565,21 @@ export default function EventsPage() {
                 setInputPasscode("");
                 setIsUnlocked(false);
               }}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/60"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
               title="画面をロックする"
             >
               <Lock className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       {/* メイン2ペインレイアウト */}
-      <main className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row items-start gap-5 px-3 sm:px-6 py-4">
+      <main className="max-w-[1540px] w-full mx-auto flex-1 flex flex-col lg:flex-row items-start gap-5 px-3 sm:px-6 py-4">
         {/* ============================================================ */}
         {/* 左ペイン：イベント一覧カードパネル（検索演算子＋詳細絞り込み対応） */}
         {/* ============================================================ */}
-        <section className="w-full lg:w-[510px] xl:w-[550px] flex-shrink-0 bg-[#dde5ed]/95 rounded-xl border border-slate-300/90 p-3.5 shadow-xs">
+        <section className="w-full lg:w-[510px] xl:w-[550px] flex-shrink-0 bg-white/95 dark:bg-slate-900/90 rounded-2xl border-t-2 border-t-[#00aeef] border border-slate-300/90 dark:border-slate-700/80 p-3.5 shadow-md">
           {/* 検索バー・詳細フィルター開閉・並び替えボタン */}
           <div className="flex items-center gap-1.5 mb-2">
             <div className="flex-1 flex items-center bg-[#f2f5f8] focus-within:bg-white border border-slate-300/80 rounded-full px-3.5 py-2 shadow-2xs transition-colors">

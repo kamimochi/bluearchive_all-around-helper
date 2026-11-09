@@ -54,8 +54,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ja">
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="ja" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{document.documentElement.classList.remove("dark");localStorage.removeItem("ba_theme")}catch(e){}`,
+          }}
+        />
+      </head>
+      <body className="min-h-screen antialiased transition-colors duration-200">{children}</body>
     </html>
   );
 }

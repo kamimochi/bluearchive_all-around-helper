@@ -13,6 +13,7 @@ import {
 } from "@/lib/clientDbCache";
 import { MomoTalkWindowModal } from "@/components/MomoTalkView";
 import { BgmJukeboxModal } from "@/components/BgmJukeboxModal";
+import { SchaleHeader } from "@/components/SchaleHeader";
 import {
   Home,
   BookOpen,
@@ -238,81 +239,35 @@ export default function HubPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#eef3f8]">
-      {/* 上部ナビゲーションバー */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3 sm:gap-5">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg overflow-hidden shadow-xs border border-slate-200/70 flex-shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/icons/app-icon.png"
-                  alt="BA"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div>
-                <div className="font-bold text-slate-800 text-sm sm:text-base leading-tight">
-                  ブルアカ 総合ヘルパー
-                </div>
-                <div className="text-[10px] text-sky-600 font-semibold tracking-wider uppercase hidden sm:block">
-                  SCHALE ALL-AROUND HELPER
-                </div>
-              </div>
-            </Link>
-
-            <nav className="flex items-center gap-1">
-              <Link
-                href="/"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-900 bg-slate-100 border-2 border-slate-800 shadow-2xs flex items-center gap-1.5"
-              >
-                <Home className="w-4 h-4 text-[#428bca]" />
-                <span>ホーム</span>
-              </Link>
-              <Link
-                href="/story"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1.5"
-              >
-                <BookOpen className="w-4 h-4 text-slate-500" />
-                <span>ストーリー</span>
-              </Link>
-              <Link
-                href="/events"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1.5"
-              >
-                <Calendar className="w-4 h-4 text-slate-500" />
-                <span>イベント</span>
-              </Link>
-              <Link
-                href="/students"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1.5"
-              >
-                <Users className="w-4 h-4 text-slate-500" />
-                <span>生徒一覧</span>
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2">
+    <div className="min-h-screen flex flex-col">
+      {/* 上部シャーレ端末ナビゲーションバー */}
+      <SchaleHeader
+        activePage="hub"
+        subTitle="シャーレ総合ロビー・メイン端末"
+        extraRight={
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setShowBgmModal(true)}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
+              className="-skew-x-12 px-2.5 sm:px-3 py-1.5 rounded-sm bg-slate-800/90 hover:bg-slate-700 text-white border border-sky-400/30 text-xs font-black flex items-center shadow-2xs transition cursor-pointer"
             >
-              <Music className="w-3.5 h-3.5 text-[#428bca]" />
-              <span>BGM</span>
+              <span className="skew-x-12 flex items-center gap-1.5">
+                <Music className="w-3.5 h-3.5 text-[#38bdf8]" />
+                <span>BGM</span>
+              </span>
             </button>
 
             <button
               type="button"
               disabled={loadingMomoTalk}
               onClick={handleOpenMomoTalk}
-              className="bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors disabled:opacity-60"
+              className="-skew-x-12 bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-2.5 sm:px-3 py-1.5 rounded-sm flex items-center shadow-2xs transition cursor-pointer disabled:opacity-60"
             >
-              <Heart className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden sm:inline">
-                {loadingMomoTalk ? "読込中..." : "MomoTalk"}
+              <span className="skew-x-12 flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5 fill-current" />
+                <span className="hidden sm:inline">
+                  {loadingMomoTalk ? "読込中..." : "MomoTalk"}
+                </span>
               </span>
             </button>
 
@@ -324,31 +279,32 @@ export default function HubPage() {
                 setInputPasscode("");
                 setIsUnlocked(false);
               }}
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
               title="画面をロックする"
             >
               <Lock className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       {/* メインコンテンツ */}
       <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 py-6 space-y-7">
         {/* ヒーローバナー ＆ 前回の続きから読む */}
-        <section className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#1b365d] via-[#27528a] to-[#428bca] text-white p-6 sm:p-8 shadow-md">
+        <section className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#112240] via-[#1d3b66] to-[#0284c7] text-white p-6 sm:p-8 shadow-lg border-t-2 border-t-[#00aeef]">
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-sky-100 text-xs font-bold backdrop-blur-xs">
-                <Sparkles className="w-3.5 h-3.5" />
-                SCHALE ALL-AROUND HELPER
+              <div className="-skew-x-12 inline-flex items-center px-3 py-0.5 rounded-sm bg-[#00aeef]/30 border-l-4 border-[#00aeef] text-sky-100 text-xs font-black backdrop-blur-xs">
+                <span className="skew-x-12 inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  SCHALE ARCHIVE TERMINAL // MAIN LOBBY
+                </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight">
                 おかえりなさい、{senseiName || "先生"}！
               </h1>
               <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
-                ストーリーリーダー、イベントアーカイブ、BGMジュークボックス、MomoTalkへ素早くアクセスできます。
-                ストーリーデータはブラウザ内のIndexedDBに自動キャッシュされ、2回目以降は通信量ゼロで高速起動します。
+                ストーリーリーダー、生徒名簿、イベントアーカイブ、BGMジュークボックス、MomoTalkへ素早くアクセスできます。
               </p>
             </div>
 

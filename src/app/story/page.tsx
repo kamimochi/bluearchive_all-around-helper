@@ -18,6 +18,7 @@ import { StoryBlocks } from "@/components/StoryBlocks";
 import { StoryEditorModal } from "@/components/StoryEditorModal";
 import { MomoTalkWindowModal } from "@/components/MomoTalkView";
 import { BgmJukeboxModal } from "@/components/BgmJukeboxModal";
+import { SchaleHeader } from "@/components/SchaleHeader";
 import { parseSearchQuery, matchesParsedQuery } from "@/lib/searchQueryParser";
 import {
   getCachedDb,
@@ -778,82 +779,31 @@ export default function HomePage() {
     .map((b) => b.blockId);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f3f7fa]">
-      {/* 上部ヘッダーバー */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          {/* 左：ロゴ・モバイルメニュー開閉・ページ切替タブ */}
-          <div className="flex items-center gap-2 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-              title="目次を開く"
-            >
-              {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-lg overflow-hidden shadow-xs border border-slate-200/70 flex-shrink-0 group-hover:ring-2 group-hover:ring-sky-300 transition-all">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/icons/app-icon.png"
-                  alt="BA"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="hidden md:block">
-                <div className="font-bold text-slate-800 text-sm sm:text-base leading-tight">
-                  ブルアカ 総合ヘルパー
-                </div>
-                <div className="text-[10px] text-sky-600 font-semibold tracking-wider uppercase">
-                  SCHALE ALL-AROUND HELPER
-                </div>
-              </div>
-            </Link>
-
-            {/* ページ切替タブ（ホーム / ストーリー / イベント） */}
-            <nav className="flex items-center gap-1">
-              <Link
-                href="/"
-                className="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1"
-              >
-                <Home className="w-4 h-4 text-slate-500" />
-                <span className="hidden sm:inline">ホーム</span>
-              </Link>
-              <Link
-                href="/story"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-900 bg-slate-100 border-2 border-slate-800 shadow-2xs flex items-center gap-1.5"
-              >
-                <BookOpen className="w-4 h-4 text-[#428bca]" />
-                <span>ストーリー</span>
-              </Link>
-              <Link
-                href="/events"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1.5"
-              >
-                <Calendar className="w-4 h-4 text-slate-500" />
-                <span>イベント</span>
-              </Link>
-              <Link
-                href="/students"
-                className="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1.5"
-              >
-                <Users className="w-4 h-4 text-slate-500" />
-                <span>生徒一覧</span>
-              </Link>
-            </nav>
-          </div>
-
-          {/* 中央〜右：先生名設定・SE表示切替・BGM・MomoTalkボタン・横断検索・しおり・エディタ起動・ロック */}
-          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
+    <div className="min-h-screen flex flex-col">
+      {/* 上部シャーレ端末ヘッダーバー */}
+      <SchaleHeader
+        activePage="story"
+        subTitle="シャーレストーリー閲覧アーカイブ"
+        leftPrefix={
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            className="lg:hidden p-1.5 rounded-lg text-slate-200 hover:bg-slate-800 cursor-pointer"
+            title="目次を開く"
+          >
+            {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        }
+        extraRight={
+          <div className="flex items-center gap-1.5 sm:gap-2 justify-end text-slate-800">
             {/* BGMジュークボックスを開くボタン */}
             <button
               type="button"
               onClick={() => setShowBgmModal(true)}
-              className="px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 text-xs font-bold"
+              className="px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-slate-800/90 hover:bg-slate-700 text-white flex items-center gap-1.5 text-xs font-bold cursor-pointer"
               title="BGMジュークボックスを開く"
             >
-              <Music className="w-4 h-4 text-[#428bca]" />
+              <Music className="w-4 h-4 text-[#38bdf8]" />
               <span className="hidden xl:inline">BGM</span>
             </button>
             {/* 表示設定ポップオーバー（先生名・SE・背景・アイコン） */}
@@ -861,10 +811,10 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setShowSettingsPopover(!showSettingsPopover)}
-                className="px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-slate-800/90 hover:bg-slate-700 text-white flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                 title="表示設定（先生名・SE・背景・アイコン）"
               >
-                <Settings className="w-4 h-4 text-slate-500" />
+                <Settings className="w-4 h-4 text-sky-300" />
                 <span className="hidden xl:inline">表示設定</span>
               </button>
 
@@ -975,7 +925,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setShowMomoTalkWindow(true)}
-              className="bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-xs transition-colors"
+              className="bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
               title="MomoTalk一覧ウィンドウを開く"
             >
               <Heart className="w-3.5 h-3.5 fill-current" />
@@ -984,8 +934,8 @@ export default function HomePage() {
 
             {/* 横断検索トリガー */}
             <div className="relative">
-              <div className="flex items-center bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-lg px-2.5 py-1.5 flex-1 min-w-0 sm:flex-none sm:w-56 transition-colors">
-                <Search className="w-4 h-4 text-slate-400 mr-1.5 flex-shrink-0" />
+              <div className="flex items-center bg-slate-800/90 hover:bg-slate-800 border border-sky-400/35 rounded-lg px-2.5 py-1.5 flex-1 min-w-0 sm:flex-none sm:w-52 transition-colors">
+                <Search className="w-4 h-4 text-sky-300 mr-1.5 flex-shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -995,7 +945,7 @@ export default function HomePage() {
                     setShowSearchModal(true);
                   }}
                   placeholder="セリフ・生徒・BGM検索..."
-                  className="bg-transparent text-xs sm:text-sm w-full outline-none text-slate-800 placeholder:text-slate-400"
+                  className="bg-transparent text-xs sm:text-sm w-full outline-none text-white placeholder:text-slate-400"
                 />
                 {searchQuery && (
                   <button
@@ -1004,7 +954,7 @@ export default function HomePage() {
                       setSearchQuery("");
                       setHighlightBlockId(null);
                     }}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-slate-400 hover:text-white"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1068,13 +1018,13 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setShowBookmarksPopover(!showBookmarksPopover)}
-                className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1 text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-slate-800/90 hover:bg-slate-700 text-white flex items-center gap-1 text-xs font-bold cursor-pointer"
                 title="しおり・お気に入り一覧"
               >
-                <Bookmark className="w-4 h-4 text-amber-500" />
+                <Bookmark className="w-4 h-4 text-amber-400" />
                 <span className="hidden md:inline">しおり</span>
                 {(favoriteEpIds.length > 0 || lineBookmarks.length > 0) && (
-                  <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.2 rounded-full">
+                  <span className="bg-amber-400 text-slate-900 text-[10px] px-1.5 py-0.2 rounded-full font-black">
                     {favoriteEpIds.length + lineBookmarks.length}
                   </span>
                 )}
@@ -1162,7 +1112,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setShowEditor(true)}
-              className="bg-[#428bca] hover:bg-[#357ebd] text-white text-xs font-bold px-3 py-2 rounded-lg hidden sm:flex items-center gap-1.5 shadow-xs transition-colors"
+              className="bg-[#0284c7] hover:bg-[#00aeef] text-white text-xs font-bold px-3 py-1.5 rounded-lg hidden sm:flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">追加・編集</span>
@@ -1176,14 +1126,14 @@ export default function HomePage() {
                 setInputPasscode("");
                 setIsUnlocked(false);
               }}
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
               title="画面をロックする"
             >
               <Lock className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       {/* メイン2カラムレイアウト */}
       <div className="max-w-7xl w-full mx-auto flex-1 flex items-start gap-6 px-3 sm:px-6 py-5">
