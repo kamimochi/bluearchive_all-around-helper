@@ -1,0 +1,70 @@
+name: Auto Update Schedule Catalog
+
+on:
+  schedule:
+    # 毎日 12:15 JST (03:15 UTC) / 18:15 JST (09:15 UTC) に最新イベント・PU情報を自動取得し、PRを作成
+    - cron: "15 3,9 * * *"
+  workflow_dispatch:
+    inputs:
+      delivery_mode:
+        description: "反映方式（pr = 自動PR作成後に確認してマージ / direct = mainへ直接コミットして即時反映）"
+        required: true
+        default: "pr"
+        type: choice
+        options:
+          - pr
+          - direct
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-schedule:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Phase 1: 公式お知らせ・Wiki・SchaleDB から確定スケジュールを同期
+      # Phase 2 拡張フック: 将来 X(旧Twitter) 予告ウォッチャーを追加する場合は public/data/upcomingTeasers.json へ出力するだけで自動統合
+      - name: Update scheduleCatalog.json & eventsCatalog.json
+        run: npm run update:schedule
+
+      - name: Check for catalog diff
+        id: diff
+        run: |
+          if [ -n "$(git status --porcelain -- public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update Pull Request (Auto-PR mode)
+        if: steps.diff.outputs.changed == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.delivery_mode != 'direct')
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore: auto-update schedule & event catalogs"
+          branch: chore/auto-update-schedule
+          delete-branch: true
+          title: "chore: スケジュール・ピックアップ情報の自動更新"
+          body: |
+            公式お知らせ・Wiki・SchaleDB の更新を自動検知してスケジュール／イベントカタログを更新しました。
+
+            ### 確認手順
+            1. Vercel Preview リンク（または Files changed）で更新内容に問題がないか最終確認してください。
+            2. 問題なければこの PR を **Merge** すると自動的に本番環境へ反映されます。
+
+      - name: Direct commit & push to main (Direct mode)
+        if: steps.diff.outputs.changed == 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.delivery_mode == 'direct'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/scheduleCatalog.json src/lib/eventsCatalog.json
+          git commit -m "chore: auto-update schedule & event catalogs"
+          git push

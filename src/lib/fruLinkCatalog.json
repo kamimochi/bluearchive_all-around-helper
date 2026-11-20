@@ -1,0 +1,3181 @@
+{
+  "title": "フルリンク (FruLink)",
+  "instanceName": "Lore Friendly",
+  "adminHandle": "ORWELL",
+  "info": {
+    "id": 1,
+    "open_scenario_mode_id": 201100,
+    "close_scenario_mode_id": 0,
+    "open_title_localize_key": 3387596279,
+    "close_title_localize_key": 0,
+    "open_desc_localize_key": 3971865200,
+    "close_desc_localize_key": 0
+  },
+  "profiles": {
+    "1": {
+      "id": 1,
+      "name": "ORWELL",
+      "handle": "@admin_orwell",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/9/9b/SNS_Profile_Icon_006.png",
+      "verified": true
+    },
+    "2": {
+      "id": 2,
+      "name": "夜猫",
+      "handle": "@shadow_cat99",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "3": {
+      "id": 3,
+      "name": "今日の日記",
+      "handle": "@curiouslife",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "4": {
+      "id": 4,
+      "name": "Enigma",
+      "handle": "@Enigma_37",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "5": {
+      "id": 5,
+      "name": "ハチとわたし",
+      "handle": "@Hachi139",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "6": {
+      "id": 6,
+      "name": "孤独なドライバー",
+      "handle": "@LonelyBUS",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "7": {
+      "id": 7,
+      "name": "ピザ姫",
+      "handle": "@PizzaHime_0",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "8": {
+      "id": 8,
+      "name": "ペロロ様グッズ交換希望／D.U. 中央区",
+      "handle": "@peropero_pero_1",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "9": {
+      "id": 9,
+      "name": "ナインエコー",
+      "handle": "@echo_99",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "10": {
+      "id": 10,
+      "name": "DU放浪者",
+      "handle": "@DU24Stranger",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "11": {
+      "id": 11,
+      "name": "ACコーギー",
+      "handle": "@AngryCritic_Cogi",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "12": {
+      "id": 12,
+      "name": "Ponzu",
+      "handle": "@Nakayoshi_GH",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "13": {
+      "id": 13,
+      "name": "週刊ワンワン",
+      "handle": "@Weekly_DogSound",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "14": {
+      "id": 14,
+      "name": "もや汁",
+      "handle": "@moyashiStew0930",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "15": {
+      "id": 15,
+      "name": "火力主義",
+      "handle": "@Anti_Infantry",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "16": {
+      "id": 16,
+      "name": "無所有",
+      "handle": "@ASGT_Descartes",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/ea/SNS_Profile_Icon_009.png",
+      "verified": false
+    },
+    "17": {
+      "id": 17,
+      "name": "肉ベスト／シバタウン3階D301",
+      "handle": "@Best2929_Official",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/3/31/SNS_Profile_Icon_008.png",
+      "verified": false
+    },
+    "18": {
+      "id": 18,
+      "name": "名前を入力してください",
+      "handle": "@_HCANC",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "19": {
+      "id": 19,
+      "name": "優しいリス",
+      "handle": "@YasashiChipmunks",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "20": {
+      "id": 20,
+      "name": "PPD",
+      "handle": "@PPD_4",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "21": {
+      "id": 21,
+      "name": "ゲヘナ陸上部＠新規部員募集中！",
+      "handle": "@Gehenna_Athletics",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/b/bd/SNS_Profile_Icon_007.png",
+      "verified": false
+    },
+    "22": {
+      "id": 22,
+      "name": "迷子のタヌキ",
+      "handle": "@Mayoi_Tanuki",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "23": {
+      "id": 23,
+      "name": "ファンタスティック・チキン",
+      "handle": "@DarknChicken",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "24": {
+      "id": 24,
+      "name": "可愛いは正義",
+      "handle": "@Kawai_K",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "25": {
+      "id": 25,
+      "name": "お菓子の妖精",
+      "handle": "@OkashiSukiSuki",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "26": {
+      "id": 26,
+      "name": "脳内消しゴム",
+      "handle": "@memento_amoris",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "27": {
+      "id": 27,
+      "name": "お天気Bot",
+      "handle": "@Today_weather_BOT",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e7/SNS_Profile_Icon_010.png",
+      "verified": false
+    },
+    "28": {
+      "id": 28,
+      "name": "自由な魂",
+      "handle": "@FreeGirls",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "29": {
+      "id": 29,
+      "name": "ナイロンティッシュ",
+      "handle": "@Nylon_Tissue",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "30": {
+      "id": 30,
+      "name": "ミステリー都市探偵",
+      "handle": "@Lady_Detective",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "31": {
+      "id": 31,
+      "name": "ずんずん",
+      "handle": "@XenonsTurtle",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "32": {
+      "id": 32,
+      "name": "コンクリートプリン",
+      "handle": "@concrete_pudding",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "33": {
+      "id": 33,
+      "name": "ゴリラ・ゴリラ・ゴリラ",
+      "handle": "@gorilla_x3",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "34": {
+      "id": 34,
+      "name": "KRAKEN",
+      "handle": "@_di_Polpo",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/9/98/SNS_Profile_Icon_011.png",
+      "verified": false
+    },
+    "35": {
+      "id": 35,
+      "name": "MS.ノワール",
+      "handle": "@IM_Hardboiled",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "36": {
+      "id": 36,
+      "name": "ゆで卵",
+      "handle": "@Life_Egg",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "37": {
+      "id": 37,
+      "name": "スペ体質",
+      "handle": "@Glass_Body",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "38": {
+      "id": 38,
+      "name": "クッキングスレイヤー",
+      "handle": "@Cooking_Slayer",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "39": {
+      "id": 39,
+      "name": "ロマン漁師",
+      "handle": "@Romantic_Seaman",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "40": {
+      "id": 40,
+      "name": "正直バイト",
+      "handle": "@Honest_arbeit",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "41": {
+      "id": 41,
+      "name": "思い出コレクター",
+      "handle": "@Nostalgic_9",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/f0/SNS_Profile_Icon_012.png",
+      "verified": false
+    },
+    "42": {
+      "id": 42,
+      "name": "灯台守",
+      "handle": "@todaimono",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "43": {
+      "id": 43,
+      "name": "仁者樂山",
+      "handle": "@I_Love_Mountain",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "44": {
+      "id": 44,
+      "name": "釣果ゼロちゃん",
+      "handle": "@DefeatedAngler",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "45": {
+      "id": 45,
+      "name": "魚屋の猫",
+      "handle": "@DontTrustMe_3",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "46": {
+      "id": 46,
+      "name": "おにぎり原理主義",
+      "handle": "@no_Arancini",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "47": {
+      "id": 47,
+      "name": "鐘崎港湾管理事務所",
+      "handle": "@KNSK_Official",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "48": {
+      "id": 48,
+      "name": "おしゃれ保安官",
+      "handle": "@KuroStone_EX",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "49": {
+      "id": 49,
+      "name": "迷宮の主",
+      "handle": "@_di_Manzo",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/9/98/SNS_Profile_Icon_011.png",
+      "verified": false
+    },
+    "50": {
+      "id": 50,
+      "name": "働く山田",
+      "handle": "@Yamada_10",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "51": {
+      "id": 51,
+      "name": "コックパッド",
+      "handle": "@3000recipe",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/ec/SNS_Profile_Icon_013.png",
+      "verified": false
+    },
+    "52": {
+      "id": 52,
+      "name": "ミラクル@読書勢",
+      "handle": "@Reading_WK",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "53": {
+      "id": 53,
+      "name": "タコタコ",
+      "handle": "@Octopus_Taco",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "54": {
+      "id": 54,
+      "name": "主婦七段",
+      "handle": "@Pro_homemaker",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "55": {
+      "id": 55,
+      "name": "真実を映す鏡@FACTチャンネル登録よろしく",
+      "handle": "@Real_Fact_Machine",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "56": {
+      "id": 56,
+      "name": "孤独な偏食家",
+      "handle": "@Lonely_PickyEater",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "57": {
+      "id": 57,
+      "name": "Agreed",
+      "handle": "@You_also",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "58": {
+      "id": 58,
+      "name": "レイルロード",
+      "handle": "@Tetsudo_99",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "59": {
+      "id": 59,
+      "name": "投資の神",
+      "handle": "@Red_balloon",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "60": {
+      "id": 60,
+      "name": "イシミツ投資チャンネル",
+      "handle": "@Golden_Investments",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "61": {
+      "id": 61,
+      "name": "部費0円",
+      "handle": "@baddie666",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "62": {
+      "id": 62,
+      "name": "オタクタイム",
+      "handle": "@athhw_l8r",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "63": {
+      "id": 63,
+      "name": "みかんを食べる悪魔",
+      "handle": "@xX_gehenna_look_Xx",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "64": {
+      "id": 64,
+      "name": "合宿嫌いな栄ドリちゃん:p",
+      "handle": "@fuki_de:p",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "65": {
+      "id": 65,
+      "name": "25",
+      "handle": "@prefect_in_pain",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "66": {
+      "id": 66,
+      "name": "ほどほどに生きよう",
+      "handle": "@just_vibing_kvt",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "67": {
+      "id": 67,
+      "name": "部長こわい（；_；）",
+      "handle": "@conbini.gremlin08",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "68": {
+      "id": 68,
+      "name": "廊下脱走仲間募集中",
+      "handle": "@anti_trinity9",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "69": {
+      "id": 69,
+      "name": "テスト爆死した……",
+      "handle": "@cursed_horoscope",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "70": {
+      "id": 70,
+      "name": "ごめんなさい……うう……",
+      "handle": "@locked.acc.0704",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "71": {
+      "id": 71,
+      "name": "頭悪いなら帽子かぶせようか？",
+      "handle": "@stonehead334",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "72": {
+      "id": 72,
+      "name": "金脈",
+      "handle": "@Golden_Tide",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "73": {
+      "id": 73,
+      "name": "[漂流中]",
+      "handle": "@Comber_K",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "74": {
+      "id": 74,
+      "name": "生乾き臭中毒者",
+      "handle": "@SaltyLungs",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "75": {
+      "id": 75,
+      "name": "甘じょっぱ党",
+      "handle": "@Salt_and_Sugar",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "76": {
+      "id": 76,
+      "name": "深海から届いた手紙",
+      "handle": "@Abyssal_Post",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "77": {
+      "id": 77,
+      "name": "甲板当番＠3日目",
+      "handle": "@Deckhand_Diary",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "78": {
+      "id": 78,
+      "name": "虚無主義者",
+      "handle": "@Whatever_What",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "79": {
+      "id": 79,
+      "name": "カレー至上主義",
+      "handle": "@Masala_K",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "80": {
+      "id": 80,
+      "name": "■■■■",
+      "handle": "@■■■_■",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "81": {
+      "id": 81,
+      "name": "我が青春はフライドチキン",
+      "handle": "@TideChicken",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "82": {
+      "id": 82,
+      "name": "ツナマヨ",
+      "handle": "@TunaMayo_X2",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "83": {
+      "id": 83,
+      "name": "エンジンルーム地縛霊",
+      "handle": "@ER_Ghost",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "84": {
+      "id": 84,
+      "name": "深海から届いた手紙",
+      "handle": "@Abyssal_Post",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "85": {
+      "id": 85,
+      "name": "軽乗りドライバー",
+      "handle": "@Kcar_Driver",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "86": {
+      "id": 86,
+      "name": "本日のオデュッセイア",
+      "handle": "@Odyssey_Daily",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "87": {
+      "id": 87,
+      "name": "渡り鳥@引っ越し中",
+      "handle": "@passing_migrant",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "88": {
+      "id": 88,
+      "name": "ハイランダー運行案内【公式】",
+      "handle": "@Highlander_Info",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/9/90/SNS_Profile_Icon_014.png",
+      "verified": true
+    },
+    "89": {
+      "id": 89,
+      "name": "終電ライフ",
+      "handle": "@Fullshift_Life",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "90": {
+      "id": 90,
+      "name": "今日も出勤",
+      "handle": "@never_stop9",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "91": {
+      "id": 91,
+      "name": "チェリーコーク・ブルース",
+      "handle": "@cherrycoke_blues",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "92": {
+      "id": 92,
+      "name": "Manifest",
+      "handle": "@freight_car_duty",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "93": {
+      "id": 93,
+      "name": "好奇心旺盛な羊",
+      "handle": "@curious_little_lamb",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "94": {
+      "id": 94,
+      "name": "ご近所ぶらり",
+      "handle": "@round_the_block",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    },
+    "95": {
+      "id": 95,
+      "name": "養蜂業3代目＠子ウサギ養蜂",
+      "handle": "@beekeeper_3rd",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "96": {
+      "id": 96,
+      "name": "公立地元民",
+      "handle": "@public_Schoolkid",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "97": {
+      "id": 97,
+      "name": "お菓子ガチ勢",
+      "handle": "@only_the_snacks",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "98": {
+      "id": 98,
+      "name": "レッドウィンター労働組合@D.U.支部",
+      "handle": "@RedLabor_DU",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/7/7b/SNS_Profile_Icon_015.png",
+      "verified": false
+    },
+    "99": {
+      "id": 99,
+      "name": "ハイラン■運行■■【公？式】",
+      "handle": "@Highlan■■_In■■",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/9/90/SNS_Profile_Icon_014.png",
+      "verified": true
+    },
+    "100": {
+      "id": 100,
+      "name": "嫉妬する風",
+      "handle": "@greeneyed_wind",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/f/ff/SNS_Profile_Icon_004.png",
+      "verified": false
+    },
+    "101": {
+      "id": 101,
+      "name": "今日の花言葉",
+      "handle": "@floriography_BOT",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/e/e2/SNS_Profile_Icon_005.png",
+      "verified": false
+    },
+    "102": {
+      "id": 102,
+      "name": "廃墟探検家",
+      "handle": "@urbex_wanderer",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/6/65/SNS_Profile_Icon_003.png",
+      "verified": false
+    },
+    "103": {
+      "id": 103,
+      "name": "遊園地オタク＠10年目",
+      "handle": "@coaster_collector",
+      "avatarUrl": "https://static.wikitide.net/bluearchivewiki/a/ae/SNS_Profile_Icon_001.png",
+      "verified": false
+    }
+  },
+  "posts": [
+    {
+      "id": 1,
+      "masterPostId": 0,
+      "profileId": 1,
+      "repostProfileId": 0,
+      "text": "はじめまして。「Lore Friendly」管理人のORWELLです。\nキヴォトス各所で発見された都市伝説の情報を集めるインスタンス、「Lore Friendly」を開設しました。是非、ここで怪異や都市伝説の話をしていただければと思います。",
+      "images": [],
+      "repostCount": 101,
+      "likeCount": 50,
+      "arc": "ch1"
+    },
+    {
+      "id": 2,
+      "masterPostId": 0,
+      "profileId": 1,
+      "repostProfileId": 0,
+      "text": "どんな些細な異変だろうと構いません。情報が集まれば、世界の本質を探る大きな手がかりとなるでしょう。\n覚えておいてください――真の現実とは、私たちの認知の中に存在することを。\n\n共に、この地を知識と真理を育む探究の場にしていきましょう。",
+      "images": [],
+      "repostCount": 98,
+      "likeCount": 49,
+      "arc": "ch1"
+    },
+    {
+      "id": 3,
+      "masterPostId": 0,
+      "profileId": 2,
+      "repostProfileId": 0,
+      "text": "へ～こんなんあったんだ！怪談好きなんだけど、どれも見たことあるようなのばっかで飽きてたんだよね。何か見つけたら投稿しよ～っと！",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 1,
+      "arc": "ch1"
+    },
+    {
+      "id": 4,
+      "masterPostId": 0,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "私も怪談好きだけどさ……ここ、何か怪しくない？最近できたばっかなのに登録者めっちゃ多いんだけど。どこかのバイラルマーケティングとか？管理人のアイコンも古臭いテレビだし……。忘れたころに見にきたら企業の広告ページになってた……なんてことないよね。",
+      "images": [],
+      "repostCount": 7,
+      "likeCount": 3,
+      "arc": "ch1"
+    },
+    {
+      "id": 5,
+      "masterPostId": 4,
+      "profileId": 4,
+      "repostProfileId": 0,
+      "text": "登録者が急増する都市伝説インスタンスって、そのまま怪談のネタにできそう。まあ、何かあったとしても新しいインスタンスを作ればいいだけだし、様子見でいいんじゃない？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 6,
+      "arc": "ch1"
+    },
+    {
+      "id": 6,
+      "masterPostId": 0,
+      "profileId": 5,
+      "repostProfileId": 0,
+      "text": "なんか最近、変な標識多くない？\n制限速度があるのに「速度を上げろ」って書いてあったり……この間野生動物注意って街中で見かけたよ。いるの？",
+      "images": [],
+      "repostCount": 13,
+      "likeCount": 9,
+      "arc": "ch1"
+    },
+    {
+      "id": 7,
+      "masterPostId": 0,
+      "profileId": 6,
+      "repostProfileId": 0,
+      "text": "なんか私も見た気がする。なんで「速度を上げろ」なの？\n危ないから早く逃げろってこと？",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 1,
+      "arc": "ch1"
+    },
+    {
+      "id": 8,
+      "masterPostId": 0,
+      "profileId": 7,
+      "repostProfileId": 0,
+      "text": "これもロアって言っていいのかな……\nペパロニとかいうキャラ。茹でられたニワトリみたいな見た目だった気がするんだけど……この前見たステッカー、全然記憶と違うデザインだったんだよね。",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/d/d0/SNS_Post_Image_001.png"
+      ],
+      "repostCount": 24,
+      "likeCount": 13,
+      "arc": "ch1"
+    },
+    {
+      "id": 9,
+      "masterPostId": 8,
+      "profileId": 8,
+      "repostProfileId": 0,
+      "text": "ねぇ、今ペロロ様のことバカにした？\n今どこにいんの！？ちょっと話あるんだけど？",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 1,
+      "arc": "ch1"
+    },
+    {
+      "id": 10,
+      "masterPostId": 0,
+      "profileId": 9,
+      "repostProfileId": 0,
+      "text": "〇〇〇〇〇駅の近くに変な人いる···…\n真っ白な全身タイツ着て体操してるんだけど……こんな暑いのに。ヤバくない？暑さで頭おかしくなったのか、頭おかしいからこんなことしてるのか……ちょっと怖くて近づきたくなかった。",
+      "images": [],
+      "repostCount": 31,
+      "likeCount": 11,
+      "arc": "ch1"
+    },
+    {
+      "id": 11,
+      "masterPostId": 10,
+      "profileId": 10,
+      "repostProfileId": 0,
+      "text": "あ、それ私も見たかも。小さい川の隣に遊歩道があるとこでしょ。最初はビニールのゴミが引っかかって揺れてるのかと思ったけど違ったんだよね。近づくと消えるっていうか……気づいたらまたゆらゆらしてんの。",
+      "images": [],
+      "repostCount": 20,
+      "likeCount": 9,
+      "arc": "ch1"
+    },
+    {
+      "id": 12,
+      "masterPostId": 0,
+      "profileId": 11,
+      "repostProfileId": 0,
+      "text": "写真とかないの？\nスマホのズーム機能使えばゴミか人かくらいわかるでしょ。写真がない時点で嘘なのバレバレ。作り話するならもっと上手くやりなよ。",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 8,
+      "arc": "ch1"
+    },
+    {
+      "id": 13,
+      "masterPostId": 0,
+      "profileId": 12,
+      "repostProfileId": 0,
+      "text": "ヤバい……友達がそのあたりで倒れて入院しちゃったんだよね。その時周りの人も同じような話してたし……白い潜水服みたいなのを着た人が踊ってて、それを追いかけたら突然倒れたって。……結構ヤバくない？",
+      "images": [],
+      "repostCount": 24,
+      "likeCount": 17,
+      "arc": "ch1"
+    },
+    {
+      "id": 14,
+      "masterPostId": 0,
+      "profileId": 13,
+      "repostProfileId": 0,
+      "text": "都市伝説で思い出したんだけど、前にカヤ室長が戒厳令を出したときの噂知ってる？\n反対派を排除するために用意したサーモバリック弾……。あれって、SRTの特殊部隊員が使う予定だったらしいよ。SRTってもう閉鎖してる学園だよね？",
+      "images": [],
+      "repostCount": 68,
+      "likeCount": 49,
+      "arc": "ch1"
+    },
+    {
+      "id": 15,
+      "masterPostId": 0,
+      "profileId": 14,
+      "repostProfileId": 0,
+      "text": "SRT特殊学園って黒い噂多いよな。連邦生徒会が禁止してる秘密兵器を持ってるって聞いた。今はコンビニの廃棄弁当取り合ってるとも聞いたけど……。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 2,
+      "arc": "ch1"
+    },
+    {
+      "id": 16,
+      "masterPostId": 0,
+      "profileId": 15,
+      "repostProfileId": 0,
+      "text": "ぶっちゃけ、SRTの特殊部隊って本当に強いの？ヤバい犯罪者を捕まえたって聞くけど、相手が一人の時とか油断してる時ばっかり狙ってるんじゃない？本当に強いなら部隊じゃなくて個人で捕まえてるよね？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 7,
+      "arc": "ch1"
+    },
+    {
+      "id": 17,
+      "masterPostId": 16,
+      "profileId": 16,
+      "repostProfileId": 0,
+      "text": "犯罪者相手に正々堂々ってw\n無策でいって被害者を増やすよりマシだと思いますけど。市民を守るSRTを貶して犯罪者擁護です？……もしかしてお仲間だったり？",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 1,
+      "arc": "ch1"
+    },
+    {
+      "id": 18,
+      "masterPostId": 16,
+      "profileId": 15,
+      "repostProfileId": 0,
+      "text": "急に何？こわ。もしかしてSRT出身？",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 0,
+      "arc": "ch1"
+    },
+    {
+      "id": 19,
+      "masterPostId": 0,
+      "profileId": 17,
+      "repostProfileId": 7,
+      "text": "最高級の和牛を、完全予約制のプライベート空間でお楽しみください！\n大切な人との特別なひとときを和牛を食べながら過ごしてみませんか？\nご予約はこちらから！",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/a/a2/SNS_Post_Image_002.png"
+      ],
+      "repostCount": 120,
+      "likeCount": 151,
+      "arc": "ch1"
+    },
+    {
+      "id": 20,
+      "masterPostId": 0,
+      "profileId": 18,
+      "repostProfileId": 0,
+      "text": "え？なんでロアインスタンスに焼肉屋の広告が出てくるの？\nバグ？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 5,
+      "arc": "ch1"
+    },
+    {
+      "id": 21,
+      "masterPostId": 20,
+      "profileId": 19,
+      "repostProfileId": 0,
+      "text": "あー、フルリンク初めて？\n他のインスタンスの投稿も回ってくるんだよ。嫌ならブロックすればいいけど……まだできたばっかで投稿も少ないし、スルーすればいいんじゃないかな。",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 9,
+      "arc": "ch1"
+    },
+    {
+      "id": 22,
+      "masterPostId": 0,
+      "profileId": 10,
+      "repostProfileId": 0,
+      "text": "前に言ってた白いやつ！またいた！！\n見間違いじゃなかったみたい……遠くから見ても怖くて近づく気になれなかったよ。アレ追いかけて倒れたって話をどうしても思い出しちゃって……\nうー、怖すぎ。この道使うのやめとこ……。",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/b/ba/SNS_Post_Image_003.png"
+      ],
+      "repostCount": 88,
+      "likeCount": 103,
+      "arc": "ch1"
+    },
+    {
+      "id": 23,
+      "masterPostId": 0,
+      "profileId": 2,
+      "repostProfileId": 0,
+      "text": "目撃談増えてるね。ゲヘナの陸上部でも誰か倒れたって話あったけど、あれ本当？",
+      "images": [],
+      "repostCount": 17,
+      "likeCount": 15,
+      "arc": "ch1"
+    },
+    {
+      "id": 24,
+      "masterPostId": 0,
+      "profileId": 20,
+      "repostProfileId": 0,
+      "text": "私が聞いた話だと、ゲヘナの陸上部には変な噂があるんだって。今回倒れた子、一番成績いいらしくてさ。他の子が嫉妬して呪いかけたとか。あくまで噂だけど、火のないところに煙は立たないって言うからね……^^",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 1,
+      "arc": "ch1"
+    },
+    {
+      "id": 25,
+      "masterPostId": 24,
+      "profileId": 4,
+      "repostProfileId": 0,
+      "text": "勝手なこというのやめなよ。見てて気分悪い。",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 6,
+      "arc": "ch1"
+    },
+    {
+      "id": 26,
+      "masterPostId": 0,
+      "profileId": 21,
+      "repostProfileId": 2,
+      "text": "ゲヘナ陸上部では、マラソンを一緒にしてくれる新入部員を募集しています！\n走るのが好きなゲヘナ生ならどなたでも大歓迎です！\n……走るのが得意じゃなくても、逃げるのに慣れてるゲヘナ生も歓迎！\n陸上部で心身を鍛えて、風紀委員会から自由になろう！\n興味のある生徒は@Gehenna_AthleticsにDMください！",
+      "images": [],
+      "repostCount": 235,
+      "likeCount": 105,
+      "arc": "ch1"
+    },
+    {
+      "id": 27,
+      "masterPostId": 0,
+      "profileId": 22,
+      "repostProfileId": 0,
+      "text": "シャーレって勝手に入っていいの？結構出入りしてる生徒いるみたいだけど、先生って人に招待されないと入れないの？普通に行ってもいいの？",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 55,
+      "arc": "ch1"
+    },
+    {
+      "id": 28,
+      "masterPostId": 0,
+      "profileId": 23,
+      "repostProfileId": 0,
+      "text": "チキン食べたい",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 1,
+      "arc": "ch1"
+    },
+    {
+      "id": 29,
+      "masterPostId": 0,
+      "profileId": 24,
+      "repostProfileId": 0,
+      "text": "今日お昼に月天市場行った人いる？\nめっちゃ可愛い子が飲み物配ってたんだけど……どこかの宣伝モデルなのかな？\n忙しかったから話しかけるのやめたんだけど、せめて飲み物くらいもらっておけばよかった～",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/f/f7/SNS_Post_Image_004.png"
+      ],
+      "repostCount": 560,
+      "likeCount": 211,
+      "arc": "ch1"
+    },
+    {
+      "id": 30,
+      "masterPostId": 29,
+      "profileId": 25,
+      "repostProfileId": 0,
+      "text": "月天市場のどこ？今せんべい屋の前にいる！",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 7,
+      "arc": "ch1"
+    },
+    {
+      "id": 31,
+      "masterPostId": 29,
+      "profileId": 24,
+      "repostProfileId": 0,
+      "text": "前に扇子売ってた屋台があったとこの近くだよ！",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 15,
+      "arc": "ch1"
+    },
+    {
+      "id": 32,
+      "masterPostId": 0,
+      "profileId": 26,
+      "repostProfileId": 0,
+      "text": "ほんとだ！めっちゃ可愛いじゃん！\nどこかで見たことあるかも……読モとかかな？もうちょっとで思い出せそうなんだけど……。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 3,
+      "arc": "ch1"
+    },
+    {
+      "id": 33,
+      "masterPostId": 0,
+      "profileId": 27,
+      "repostProfileId": 0,
+      "text": "今日のD.U.の天気は晴れです。\n最高気温は30度、最低気温は20度です。\n日中は気温が高くなりますので屋外活動にはご注意ください。",
+      "images": [],
+      "repostCount": 295,
+      "likeCount": 11,
+      "arc": "ch1"
+    },
+    {
+      "id": 34,
+      "masterPostId": 0,
+      "profileId": 28,
+      "repostProfileId": 0,
+      "text": "暑い……暑すぎてもう裸で登校したいレベル。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 12,
+      "arc": "ch1"
+    },
+    {
+      "id": 35,
+      "masterPostId": 0,
+      "profileId": 12,
+      "repostProfileId": 0,
+      "text": "覚えてる人がいるか分からないんですが、以前、友達が変なもの見て倒れたって投稿した者です。\n今日、目を覚ましたって病院から連絡がきました。原因はまだ不明らしいけど、体に異常はないみたいです。本当に良かった……ほっとして気が抜けました……。",
+      "images": [],
+      "repostCount": 31,
+      "likeCount": 66,
+      "arc": "ch1"
+    },
+    {
+      "id": 36,
+      "masterPostId": 0,
+      "profileId": 29,
+      "repostProfileId": 0,
+      "text": "同じく！私の友達も例の遊歩道で倒れたんだけど、目が覚めたって！\n気温が下がって涼しくなったからかな？とにかく良かった！",
+      "images": [],
+      "repostCount": 25,
+      "likeCount": 49,
+      "arc": "ch1"
+    },
+    {
+      "id": 37,
+      "masterPostId": 0,
+      "profileId": 5,
+      "repostProfileId": 0,
+      "text": "結局何だったの？本当に原因分からないの？",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 3,
+      "arc": "ch1"
+    },
+    {
+      "id": 38,
+      "masterPostId": 0,
+      "profileId": 30,
+      "repostProfileId": 0,
+      "text": "似たような目にあった人がほぼ同時に目が覚めるって……なんか変だね。\n陸上部の件も含めて、誰かに恨まれてるとか？",
+      "images": [],
+      "repostCount": 6,
+      "likeCount": 5,
+      "arc": "ch1"
+    },
+    {
+      "id": 39,
+      "masterPostId": 0,
+      "profileId": 21,
+      "repostProfileId": 0,
+      "text": "キヴォトス陸上インターハイ出場選手決定！\n注目は短距離代表のイトウ選手。長期入院から復帰したばかりですが、見事自己ベストを更新し代表に選出されました。\nインターハイで戦う選手たちの応援よろしくお願いします！",
+      "images": [],
+      "repostCount": 211,
+      "likeCount": 248,
+      "arc": "ch1"
+    },
+    {
+      "id": 40,
+      "masterPostId": 0,
+      "profileId": 31,
+      "repostProfileId": 0,
+      "text": "みんなが言ってた場所に行ったけど何もないじゃん！\n白いヤツを実際に目にしたらどうなるのか体験してみたかったのに……やっぱり全部嘘だったんだ！",
+      "images": [],
+      "repostCount": 18,
+      "likeCount": 20,
+      "arc": "ch1"
+    },
+    {
+      "id": 41,
+      "masterPostId": 0,
+      "profileId": 32,
+      "repostProfileId": 0,
+      "text": "連邦生徒会長が戻ってきてから、変なこと増えてない？気のせいかもしれないけど。\n変なものの目撃談とか、怖い体験したって生徒も増えてるし。行方不明の話もよく聞くようになったような……\n連邦生徒会長はちゃんと仕事してるみたいだけど……なんかおかしい……前はこんなんじゃなかった気がする。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 31,
+      "arc": "ch1"
+    },
+    {
+      "id": 42,
+      "masterPostId": 0,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "つか、このインスタンスつまんね。白いくねくねしたヤツの話もただの熱中症だったっぽいし。怪談って言って投稿されてるのも、どれも作り話ばっかりで萎える。なんかヤバいことでもない限り見に来なくていいかな。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 4,
+      "arc": "ch1"
+    },
+    {
+      "id": 43,
+      "masterPostId": 0,
+      "profileId": 33,
+      "repostProfileId": 0,
+      "text": "友達から聞いた話なんだけど……マジだったらヤバすぎる都市伝説。\n港の近くにある消費者金融が、借金を返さないヤツにヤバい拷問をするんだって――「ドラム缶ガニ」っていう拷問らしいんだけど。",
+      "images": [],
+      "repostCount": 53,
+      "likeCount": 31,
+      "arc": "ch2"
+    },
+    {
+      "id": 44,
+      "masterPostId": 43,
+      "profileId": 33,
+      "repostProfileId": 0,
+      "text": "ドラム缶の中に人を入れて、後からカニをたくさん入れるんだって……お腹が空いたカニは中の人をたべちゃうんだとか。一部の業者が使ってる方法らしいんだけど……怖くない？",
+      "images": [],
+      "repostCount": 50,
+      "likeCount": 29,
+      "arc": "ch2"
+    },
+    {
+      "id": 45,
+      "masterPostId": 44,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "え、怖……てか、どうやってその話聞いたの？関係者とか？幽霊に聞いたなんて言わないよね？",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 13,
+      "arc": "ch2"
+    },
+    {
+      "id": 46,
+      "masterPostId": 0,
+      "profileId": 13,
+      "repostProfileId": 0,
+      "text": "似たような話聞いたことある。多重債務に悩んでた人が港で行方不明になったって記事……最近多くない？気のせい？",
+      "images": [],
+      "repostCount": 8,
+      "likeCount": 7,
+      "arc": "ch2"
+    },
+    {
+      "id": 47,
+      "masterPostId": 0,
+      "profileId": 34,
+      "repostProfileId": 0,
+      "text": "信じるか信じないかはご自由に。後から後悔するのはそっちだし。",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 2,
+      "arc": "ch2"
+    },
+    {
+      "id": 48,
+      "masterPostId": 0,
+      "profileId": 35,
+      "repostProfileId": 0,
+      "text": "カニ味の魚肉ソーセージのこと「スナイパーのおやつ」とか言ってるやつ誰だよ？\n魚肉ソーセージとかどう考えてもハードボイルドとは真逆だろ。冷酷に淡々と任務を遂行するスナイパーなら生魚の方がそれっぽくない？",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 2,
+      "arc": "ch2"
+    },
+    {
+      "id": 49,
+      "masterPostId": 48,
+      "profileId": 36,
+      "repostProfileId": 0,
+      "text": "あの、ハードボイルドは「完熟」という意味ですが。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 4,
+      "arc": "ch2"
+    },
+    {
+      "id": 50,
+      "masterPostId": 0,
+      "profileId": 37,
+      "repostProfileId": 0,
+      "text": "ドラム缶ガニの話、なんか妙にリアルだよね。私も昔カニ食べる時に手切っちゃったことあるけど、あれが全身にって思うと……想像しただけでゾワゾワする。",
+      "images": [],
+      "repostCount": 13,
+      "likeCount": 9,
+      "arc": "ch2"
+    },
+    {
+      "id": 51,
+      "masterPostId": 0,
+      "profileId": 38,
+      "repostProfileId": 36,
+      "text": "カニのハサミって固くて食べづらいよね。関節に切れ目を入れるといいよ。",
+      "images": [],
+      "repostCount": 40,
+      "likeCount": 89,
+      "arc": "ch2"
+    },
+    {
+      "id": 52,
+      "masterPostId": 0,
+      "profileId": 36,
+      "repostProfileId": 0,
+      "text": "分かる。蒸したあとに冷水にくぐらせとくと、剥きやすくなるよ。ゆで卵と同じ原理！",
+      "images": [],
+      "repostCount": 42,
+      "likeCount": 78,
+      "arc": "ch2"
+    },
+    {
+      "id": 53,
+      "masterPostId": 0,
+      "profileId": 30,
+      "repostProfileId": 0,
+      "text": "このインスタンスの目的忘れてない？ここロアの話するとこなんだけど……関係ある話しよ？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 5,
+      "arc": "ch2"
+    },
+    {
+      "id": 54,
+      "masterPostId": 0,
+      "profileId": 39,
+      "repostProfileId": 0,
+      "text": "最近のデリバリーって店の宣伝もしてんの？\nさっき配達の子からいなり寿司もらってビックリした。\n普通に美味しかったけど、これ採算取れてる……？",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 3,
+      "arc": "ch2"
+    },
+    {
+      "id": 55,
+      "masterPostId": 0,
+      "profileId": 53,
+      "repostProfileId": 0,
+      "text": "なんか今年、カニがめちゃくちゃ捕れてるんだって。\n漁師やってる親戚が言ってた。値崩れしてすぎて出荷しないほうがマシレベルだとか。",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 9,
+      "arc": "ch2"
+    },
+    {
+      "id": 56,
+      "masterPostId": 55,
+      "profileId": 54,
+      "repostProfileId": 0,
+      "text": "え？近所のスーパーのカニ、全然高いけど。",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 5,
+      "arc": "ch2"
+    },
+    {
+      "id": 57,
+      "masterPostId": 56,
+      "profileId": 55,
+      "repostProfileId": 0,
+      "text": "全ては連邦生徒会が裏でやってるんじゃない？カニが簡単に食べられないように価格操作してるんだよ。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 12,
+      "arc": "ch2"
+    },
+    {
+      "id": 58,
+      "masterPostId": 0,
+      "profileId": 40,
+      "repostProfileId": 0,
+      "text": "カニって結構弱いよね、\nすぐ死ぬし……衝撃ですぐ脚取れて商品価値なくなるし……\nあの硬い殻、意味あるのかってレベル。",
+      "images": [],
+      "repostCount": 6,
+      "likeCount": 1,
+      "arc": "ch2"
+    },
+    {
+      "id": 59,
+      "masterPostId": 0,
+      "profileId": 41,
+      "repostProfileId": 0,
+      "text": "今日鐘崎港で見つけた「穐田水産」の炒飯、マジで信じられないくらい美味しかった！\n「海鮮なんてどこも同じ」って思ってたんだけどここの「カニ肉炒飯」常識がひっくり返るくらい美味い。\n新鮮なカニ肉がどっさり入ってて、全然生臭くないの。人生で一回は食べてほしい。「FOX EATS」のバイトの子が教えてくれたよ。",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/c/c9/SNS_Post_Image_006.png"
+      ],
+      "repostCount": 230,
+      "likeCount": 261,
+      "arc": "ch2"
+    },
+    {
+      "id": 60,
+      "masterPostId": 0,
+      "profileId": 56,
+      "repostProfileId": 0,
+      "text": "最近カニ料理ちょっと無理かも。\nドラム缶ガニの怪談を読んでからカニどころかエビも……。",
+      "images": [],
+      "repostCount": 27,
+      "likeCount": 19,
+      "arc": "ch2"
+    },
+    {
+      "id": 61,
+      "masterPostId": 60,
+      "profileId": 57,
+      "repostProfileId": 0,
+      "text": "分かる。",
+      "images": [],
+      "repostCount": 14,
+      "likeCount": 14,
+      "arc": "ch2"
+    },
+    {
+      "id": 62,
+      "masterPostId": 0,
+      "profileId": 8,
+      "repostProfileId": 0,
+      "text": "このぬいぐるみ、見かけたことある人いない？\nモモフレンズ界隈で幻になってるペロロジラってぬいぐるみなんだけど……怪異でもいいから欲しいよ～",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/8/80/SNS_Post_Image_005.png"
+      ],
+      "repostCount": 55,
+      "likeCount": 9,
+      "arc": "ch2"
+    },
+    {
+      "id": 63,
+      "masterPostId": 0,
+      "profileId": 10,
+      "repostProfileId": 0,
+      "text": "それって、在庫が全部海に沈んだっていう伝説のグッズでしょ？\n欲しがってる人多すぎて、モモフレンズ関連のインスタントで怪文書たまに見るよ。",
+      "images": [],
+      "repostCount": 19,
+      "likeCount": 18,
+      "arc": "ch2"
+    },
+    {
+      "id": 64,
+      "masterPostId": 0,
+      "profileId": 42,
+      "repostProfileId": 0,
+      "text": "ぬいぐるみじゃないけど、似たようなのは見たことある。\n夜勤の時、海でそんな感じの怪獣がビーム撃ちながら暴れてた……。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 7,
+      "arc": "ch2"
+    },
+    {
+      "id": 65,
+      "masterPostId": 64,
+      "profileId": 8,
+      "repostProfileId": 0,
+      "text": "さすがにそれは盛りすぎ。\n知らないなら知らないって正直に言えば？",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 3,
+      "arc": "ch2"
+    },
+    {
+      "id": 66,
+      "masterPostId": 0,
+      "profileId": 43,
+      "repostProfileId": 0,
+      "text": "お金に困っててもカニ漁船だけは絶対やめとけ。\nこの前やっと逃げられたんだが、狭い船上で休む暇もなく一日中網引かされて……給料はコンビニバイト以下。マジ終わってる。\n……あのとき、開封済みの妖怪MAXなんて飲まなきゃよかった……。",
+      "images": [],
+      "repostCount": 25,
+      "likeCount": 10,
+      "arc": "ch2"
+    },
+    {
+      "id": 67,
+      "masterPostId": 0,
+      "profileId": 44,
+      "repostProfileId": 0,
+      "text": "「開封済みの妖怪MAX」とか言ってる時点で、釣りだろそれ。\nまあでも、カニ漁船が地獄なのはガチっぽいけど。\n知り合いも乗りに行くって言ってから連絡とれなくなったし。",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 9,
+      "arc": "ch2"
+    },
+    {
+      "id": 68,
+      "masterPostId": 0,
+      "profileId": 10,
+      "repostProfileId": 0,
+      "text": "それ、電車の切符間違えただけじゃない？D.U.中央区の乗り換えって結構分かりづらいし、変な駅で降りたって話もよく聞くけど。",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 7,
+      "arc": "ch2"
+    },
+    {
+      "id": 69,
+      "masterPostId": 68,
+      "profileId": 58,
+      "repostProfileId": 0,
+      "text": "いや、学園自治区ならまだしも、D.U.で行き先の違う切符を使えるわけないだろ。\nハイランダーの車掌に放り出されるぞ。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 45,
+      "arc": "ch2"
+    },
+    {
+      "id": 70,
+      "masterPostId": 0,
+      "profileId": 45,
+      "repostProfileId": 0,
+      "text": "D.U.でカニ漁船に乗る場所って……鐘崎港？\nあそこ、カルパッチョ・ファミリーが牛耳ってるとこだよね。気をつけなよ。例の「ドラム缶ガニ」も本当にやってるって噂だし……。",
+      "images": [],
+      "repostCount": 17,
+      "likeCount": 16,
+      "arc": "ch2"
+    },
+    {
+      "id": 71,
+      "masterPostId": 0,
+      "profileId": 46,
+      "repostProfileId": 0,
+      "text": "何を気をつけるんだよ。別に大したことないだろ。この前の抗争でもパネットーネ・ファミリーにボコられてたし。",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 4,
+      "arc": "ch2"
+    },
+    {
+      "id": 72,
+      "masterPostId": 71,
+      "profileId": 34,
+      "repostProfileId": 0,
+      "text": "ドラム缶に入ってから後悔しても遅いぞ。",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 1,
+      "arc": "ch2"
+    },
+    {
+      "id": 73,
+      "masterPostId": 0,
+      "profileId": 47,
+      "repostProfileId": 48,
+      "text": "【お知らせ】鐘崎港湾管理事務所定期委託業務の入札のご案内\n鐘崎港湾管理事務所より、警備・事業関連の委託業務の入札を実施します。\n関係各社のご参加を心よりお待ちしております。\n詳細はD.U.港湾管理事務所の公式サイトをご確認ください。",
+      "images": [],
+      "repostCount": 93,
+      "likeCount": 100,
+      "arc": "ch2"
+    },
+    {
+      "id": 74,
+      "masterPostId": 0,
+      "profileId": 48,
+      "repostProfileId": 0,
+      "text": "これ一回落札したら、数年は独占できるんだっけ？\nちょっと警備の入札参加するか……。",
+      "images": [],
+      "repostCount": 10,
+      "likeCount": 8,
+      "arc": "ch2"
+    },
+    {
+      "id": 75,
+      "masterPostId": 74,
+      "profileId": 49,
+      "repostProfileId": 0,
+      "text": "やめとけ。カルパッチョ・ファミリーが押さえてる案件に手出さない方がいいよ。\n消されたくないならね。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 2,
+      "arc": "ch2"
+    },
+    {
+      "id": 76,
+      "masterPostId": 0,
+      "profileId": 50,
+      "repostProfileId": 0,
+      "text": "なんか昨日の深夜にヤバいの見たんだけど……\n黒服の連中が、夜中にドラム缶転がしながら港うろついててさ……。\nこれ、もしかして「例のアレ」なのか？",
+      "images": [],
+      "repostCount": 39,
+      "likeCount": 41,
+      "arc": "ch2"
+    },
+    {
+      "id": 77,
+      "masterPostId": 0,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "え、マジ？某ファミリーがドラム缶に化け蟹を詰めてるってあの噂、本当なの？\n普通に怖いんだけど。",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 10,
+      "arc": "ch2"
+    },
+    {
+      "id": 78,
+      "masterPostId": 0,
+      "profileId": 31,
+      "repostProfileId": 0,
+      "text": "なんで大食い大会って毎回ホットドッグとかハンバーガーとか脂っこいのばっかなんだろ？\n茹でガニだったら普通に優勝できる自信あるんだが。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 12,
+      "arc": "ch2"
+    },
+    {
+      "id": 79,
+      "masterPostId": 78,
+      "profileId": 32,
+      "repostProfileId": 0,
+      "text": "コストの問題じゃない？\nまあ、カニをたくさん食べれる大会なら、私も参加したいな。",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 3,
+      "arc": "ch2"
+    },
+    {
+      "id": 80,
+      "masterPostId": 0,
+      "profileId": 59,
+      "repostProfileId": 0,
+      "text": "やばい……組織から預かった金をセキュリティ系ファンドに突っ込んだんだけど、最近の強盗事件のせいで一気に暴落して……\n今月中に戻せなかったら、マジでカニの餌にされるかも……。",
+      "images": [],
+      "repostCount": 10,
+      "likeCount": 9,
+      "arc": "ch2"
+    },
+    {
+      "id": 81,
+      "masterPostId": 80,
+      "profileId": 60,
+      "repostProfileId": 0,
+      "text": "だから分散投資しろって言ったのに。\n投資は失ってもいい金でやれって言葉、知らないの？",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 9,
+      "arc": "ch2"
+    },
+    {
+      "id": 82,
+      "masterPostId": 81,
+      "profileId": 59,
+      "repostProfileId": 0,
+      "text": "世の中失ってもいい金なんてどこにあるんだよ\nそんな金あるならこっちにくれよ。",
+      "images": [],
+      "repostCount": 8,
+      "likeCount": 51,
+      "arc": "ch2"
+    },
+    {
+      "id": 83,
+      "masterPostId": 0,
+      "profileId": 46,
+      "repostProfileId": 0,
+      "text": "カルパッチョ・ファミリーの帳簿盗まれたんだってｗｗｗ\n内部の人間じゃないと無理だろうし、誰か裏切ったなこれ。",
+      "images": [],
+      "repostCount": 101,
+      "likeCount": 99,
+      "arc": "ch2"
+    },
+    {
+      "id": 84,
+      "masterPostId": 0,
+      "profileId": 13,
+      "repostProfileId": 0,
+      "text": "次の「餌」は決まりだな。しばらく鐘崎港はカニに困らないだろうね。",
+      "images": [],
+      "repostCount": 19,
+      "likeCount": 20,
+      "arc": "ch2"
+    },
+    {
+      "id": 85,
+      "masterPostId": 0,
+      "profileId": 4,
+      "repostProfileId": 0,
+      "text": "てか常識的に考えて、カニが人襲うなら相当デカくないと無理じゃない？カルパッチョ・ファミリーが飼っているカニって、家一軒分くらいあるの？",
+      "images": [],
+      "repostCount": 25,
+      "likeCount": 30,
+      "arc": "ch2"
+    },
+    {
+      "id": 86,
+      "masterPostId": 0,
+      "profileId": 50,
+      "repostProfileId": 0,
+      "text": "鐘崎港の日雇いバイトやってんだけど完全にオワタ。\n建物の修理入るからしばらく質問受けられない。",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/d/d0/SNS_Post_Image_007.png"
+      ],
+      "repostCount": 781,
+      "likeCount": 880,
+      "arc": "ch2"
+    },
+    {
+      "id": 87,
+      "masterPostId": 86,
+      "profileId": 14,
+      "repostProfileId": 0,
+      "text": "何これ？港、爆撃でもされたの？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 19,
+      "arc": "ch2"
+    },
+    {
+      "id": 88,
+      "masterPostId": 0,
+      "profileId": 40,
+      "repostProfileId": 0,
+      "text": "カルパッチョ・ファミリーの倉庫に保管してた弾薬が爆発したんだって。業務委託の再契約も無理っぽいな。ソースは港湾管理の知り合い。",
+      "images": [],
+      "repostCount": 520,
+      "likeCount": 115,
+      "arc": "ch2"
+    },
+    {
+      "id": 89,
+      "masterPostId": 0,
+      "profileId": 39,
+      "repostProfileId": 0,
+      "text": "カルパッチョ・ファミリーの連中、警備もまともにやらずに通行人に絡んでばっかだったしな……因果応報ってやつ。",
+      "images": [],
+      "repostCount": 55,
+      "likeCount": 211,
+      "arc": "ch2"
+    },
+    {
+      "id": 90,
+      "masterPostId": 0,
+      "profileId": 42,
+      "repostProfileId": 0,
+      "text": "いや、これどう見ても爆発じゃなくない？\n他のSNSだと、巨大な怪物が港を破壊してたって目撃談あるらしいよ……連邦生徒会の隠蔽工作？",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 4,
+      "arc": "ch2"
+    },
+    {
+      "id": 91,
+      "masterPostId": 90,
+      "profileId": 8,
+      "repostProfileId": 0,
+      "text": "お前、ペロロのぬいぐるみがビーム撃ったとか言ってたやつだろ？\nいい加減陰謀論はやめろよ。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 2,
+      "arc": "ch2"
+    },
+    {
+      "id": 92,
+      "masterPostId": 0,
+      "profileId": 51,
+      "repostProfileId": 31,
+      "text": "【レシピ】旬のガザミを美味しく食べる方法\n\n1. カニは蒸す前にブラシでしっかり洗いましょう。\n2. 蒸す時は、腹を上向きにすれば、身が落ちません。\n3. 冷凍の場合は解凍せず中火で20分＋蒸らし5分\n\n他のカニレシピをチェックしたい方は、ぜひフォローしてください！",
+      "images": [],
+      "repostCount": 165,
+      "likeCount": 190,
+      "arc": "ch2"
+    },
+    {
+      "id": 93,
+      "masterPostId": 0,
+      "profileId": 30,
+      "repostProfileId": 0,
+      "text": "ここロアフレンドリーだよな？カニフレンドリーじゃないよな？\nなんでカニレシピばっか流れてくるんだ？",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 20,
+      "arc": "ch2"
+    },
+    {
+      "id": 94,
+      "masterPostId": 93,
+      "profileId": 31,
+      "repostProfileId": 0,
+      "text": "まあでも、たまにはこういうのもないと過疎っててつまんないし。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 1,
+      "arc": "ch2"
+    },
+    {
+      "id": 95,
+      "masterPostId": 0,
+      "profileId": 52,
+      "repostProfileId": 0,
+      "text": "トリニティ図書館で、本の返却期限過ぎちゃったらどうなるか知ってる？\n借りてる本失くしちゃったんだけど……どうしよう。",
+      "images": [],
+      "repostCount": 33,
+      "likeCount": 35,
+      "arc": "ch2"
+    },
+    {
+      "id": 96,
+      "masterPostId": 95,
+      "profileId": 25,
+      "repostProfileId": 0,
+      "text": "とりあえず図書委員が来る前に正直に謝りに行け。\n取り返しがつかなくなるぞ。",
+      "images": [],
+      "repostCount": 61,
+      "likeCount": 82,
+      "arc": "ch2"
+    },
+    {
+      "id": 97,
+      "masterPostId": 96,
+      "profileId": 52,
+      "repostProfileId": 0,
+      "text": "え、何それ。どうなるの？普通に怖いんだけど！",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 7,
+      "arc": "ch2"
+    },
+    {
+      "id": 98,
+      "masterPostId": 0,
+      "profileId": 61,
+      "repostProfileId": 0,
+      "text": "ねぇ、今ゲヘナで何が起こってんの？？",
+      "images": [],
+      "repostCount": 32,
+      "likeCount": 15,
+      "arc": "interlude"
+    },
+    {
+      "id": 99,
+      "masterPostId": 98,
+      "profileId": 62,
+      "repostProfileId": 0,
+      "text": "何それ？どゆこと？",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 1,
+      "arc": "interlude"
+    },
+    {
+      "id": 100,
+      "masterPostId": 98,
+      "profileId": 63,
+      "repostProfileId": 0,
+      "text": ".",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 0,
+      "arc": "interlude"
+    },
+    {
+      "id": 101,
+      "masterPostId": 98,
+      "profileId": 64,
+      "repostProfileId": 0,
+      "text": ".",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 0,
+      "arc": "interlude"
+    },
+    {
+      "id": 102,
+      "masterPostId": 98,
+      "profileId": 62,
+      "repostProfileId": 0,
+      "text": "上の投稿何？",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 5,
+      "arc": "interlude"
+    },
+    {
+      "id": 103,
+      "masterPostId": 98,
+      "profileId": 65,
+      "repostProfileId": 0,
+      "text": "消したっぽい？",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 8,
+      "arc": "interlude"
+    },
+    {
+      "id": 104,
+      "masterPostId": 98,
+      "profileId": 62,
+      "repostProfileId": 0,
+      "text": "意味分からん。何で消すわけ？",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 2,
+      "arc": "interlude"
+    },
+    {
+      "id": 105,
+      "masterPostId": 98,
+      "profileId": 30,
+      "repostProfileId": 0,
+      "text": "消したんじゃなくて、誰かに「消された」のかもね……",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 11,
+      "arc": "interlude"
+    },
+    {
+      "id": 106,
+      "masterPostId": 98,
+      "profileId": 62,
+      "repostProfileId": 0,
+      "text": "あー、このインスタントっぽい話になってきたねｗ",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 4,
+      "arc": "interlude"
+    },
+    {
+      "id": 107,
+      "masterPostId": 98,
+      "profileId": 8,
+      "repostProfileId": 0,
+      "text": "陰謀論乙",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 2,
+      "arc": "interlude"
+    },
+    {
+      "id": 108,
+      "masterPostId": 0,
+      "profileId": 66,
+      "repostProfileId": 0,
+      "text": "なんか、友達と同じような白昼夢を見てたみたいなんだけど……こんなことってよくある？",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 4,
+      "arc": "interlude"
+    },
+    {
+      "id": 109,
+      "masterPostId": 108,
+      "profileId": 64,
+      "repostProfileId": 0,
+      "text": "もしかしてゲヘナ生？私も似たようなことがあったんだけど……",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 2,
+      "arc": "interlude"
+    },
+    {
+      "id": 110,
+      "masterPostId": 108,
+      "profileId": 15,
+      "repostProfileId": 0,
+      "text": "ゲヘナで何かあったの？",
+      "images": [],
+      "repostCount": 7,
+      "likeCount": 5,
+      "arc": "interlude"
+    },
+    {
+      "id": 111,
+      "masterPostId": 108,
+      "profileId": 61,
+      "repostProfileId": 0,
+      "text": "教えなーい",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 0,
+      "arc": "interlude"
+    },
+    {
+      "id": 112,
+      "masterPostId": 108,
+      "profileId": 67,
+      "repostProfileId": 0,
+      "text": "3年生がおかしくなったって聞いたけど。",
+      "images": [],
+      "repostCount": 15,
+      "likeCount": 9,
+      "arc": "interlude"
+    },
+    {
+      "id": 113,
+      "masterPostId": 108,
+      "profileId": 68,
+      "repostProfileId": 0,
+      "text": "上の話ならマジ。今はもう普通に戻ってる。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 1,
+      "arc": "interlude"
+    },
+    {
+      "id": 114,
+      "masterPostId": 108,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "何それ、こわ……\n集団幻覚かなんか？",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 4,
+      "arc": "interlude"
+    },
+    {
+      "id": 115,
+      "masterPostId": 108,
+      "profileId": 61,
+      "repostProfileId": 0,
+      "text": "投稿者本人が幻覚見てるってオチ？",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 0,
+      "arc": "interlude"
+    },
+    {
+      "id": 116,
+      "masterPostId": 108,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "?",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 0,
+      "arc": "interlude"
+    },
+    {
+      "id": 117,
+      "masterPostId": 0,
+      "profileId": 61,
+      "repostProfileId": 0,
+      "text": "「ゲヘナ集団幻覚事件」\n……ニュースにはなってないみたいだね。",
+      "images": [],
+      "repostCount": 13,
+      "likeCount": 3,
+      "arc": "interlude"
+    },
+    {
+      "id": 118,
+      "masterPostId": 116,
+      "profileId": 69,
+      "repostProfileId": 0,
+      "text": "詳しく話す気ないならカエレ。かまってちゃんイラネ。",
+      "images": [],
+      "repostCount": 10,
+      "likeCount": 22,
+      "arc": "interlude"
+    },
+    {
+      "id": 119,
+      "masterPostId": 116,
+      "profileId": 62,
+      "repostProfileId": 0,
+      "text": "またゲヘナ関連の荒らしか……\n学園ぐるみの都市伝説でも作りたいのかな？",
+      "images": [],
+      "repostCount": 12,
+      "likeCount": 19,
+      "arc": "interlude"
+    },
+    {
+      "id": 120,
+      "masterPostId": 116,
+      "profileId": 70,
+      "repostProfileId": 0,
+      "text": "あそこは学園自体が都市伝説みたいなもんでしょ。",
+      "images": [],
+      "repostCount": 7,
+      "likeCount": 25,
+      "arc": "interlude"
+    },
+    {
+      "id": 121,
+      "masterPostId": 116,
+      "profileId": 50,
+      "repostProfileId": 0,
+      "text": "間違いないｗ",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 8,
+      "arc": "interlude"
+    },
+    {
+      "id": 122,
+      "masterPostId": 116,
+      "profileId": 31,
+      "repostProfileId": 0,
+      "text": "でもあいつらがいなくなったら、それはそれで退屈じゃない？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 13,
+      "arc": "interlude"
+    },
+    {
+      "id": 123,
+      "masterPostId": 116,
+      "profileId": 71,
+      "repostProfileId": 0,
+      "text": "どこが？昨日なんか家の前の飲食店が吹っ飛んで、別の店探すハメになったんだけど！？",
+      "images": [],
+      "repostCount": 6,
+      "likeCount": 9,
+      "arc": "interlude"
+    },
+    {
+      "id": 124,
+      "masterPostId": 0,
+      "profileId": 47,
+      "repostProfileId": 73,
+      "text": "【お知らせ】鐘崎海岸への不法投棄に関して\n最近、鐘崎海岸周辺で、家庭ごみや廃棄物の不法投棄が増えています。\nごみの不法投棄は条例により固く禁じられており、発見された場合は罰金が科されることがあります。\n美しい海洋環境を守るため、皆さまのご理解とご協力をお願いいたします。",
+      "images": [],
+      "repostCount": 88,
+      "likeCount": 72,
+      "arc": "interlude"
+    },
+    {
+      "id": 125,
+      "masterPostId": 0,
+      "profileId": 72,
+      "repostProfileId": 0,
+      "text": "そういや最近、海岸にいろいろ流れ着いてるよね。宝探しついでに、掃除しに行ってみようかな。龍涎香とか落ちてるかもしれないし。",
+      "images": [],
+      "repostCount": 7,
+      "likeCount": 19,
+      "arc": "interlude"
+    },
+    {
+      "id": 126,
+      "masterPostId": 125,
+      "profileId": 73,
+      "repostProfileId": 0,
+      "text": "海から流れ着いた宝か……ロマンがあるね。ただ、たまに変な光を放ってる玉があるけど、あれは拾わないほうがいいよ。呪われるかもしれないから。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 8,
+      "arc": "interlude"
+    },
+    {
+      "id": 127,
+      "masterPostId": 126,
+      "profileId": 72,
+      "repostProfileId": 0,
+      "text": "急に怖いこと言わないで。ビビらせてお宝を独り占めしようとしてる？",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 2,
+      "arc": "interlude"
+    },
+    {
+      "id": 128,
+      "masterPostId": 0,
+      "profileId": 74,
+      "repostProfileId": 0,
+      "text": "みんな聞いた？オデュッセイアの船団、連邦生徒会長の指示でD.U.に戻ってきてるらしいよ！オデュッセイアの船なんて見たことないから、めっちゃ楽しみ！",
+      "images": [],
+      "repostCount": 34,
+      "likeCount": 121,
+      "arc": "interlude"
+    },
+    {
+      "id": 129,
+      "masterPostId": 0,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "半年ぶりくらいかな？ていうかオデュッセイアって、なんで全校生徒そろって何ヶ月も航海に出るの？",
+      "images": [],
+      "repostCount": 12,
+      "likeCount": 15,
+      "arc": "interlude"
+    },
+    {
+      "id": 130,
+      "masterPostId": 129,
+      "profileId": 75,
+      "repostProfileId": 0,
+      "text": "そりゃ航海術を身につけるためでしょ。船の扱いに慣れるだけでも何か月もかかるらしいし。オデュッセイアの公式サイトにも書いてあるじゃん。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 44,
+      "arc": "interlude"
+    },
+    {
+      "id": 131,
+      "masterPostId": 130,
+      "profileId": 76,
+      "repostProfileId": 0,
+      "text": "そんなの表向きの理由に決まってるって。関係者から聞いた話だと、深海にいる「何か」に生徒を生贄として捧げるために航海してるらしいよ。",
+      "images": [],
+      "repostCount": 16,
+      "likeCount": 15,
+      "arc": "interlude"
+    },
+    {
+      "id": 132,
+      "masterPostId": 131,
+      "profileId": 30,
+      "repostProfileId": 0,
+      "text": "今どき生贄って……都市伝説インスタンスだからって、さすがに話が飛びすぎ。訴えられないように気をつけな～",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 17,
+      "arc": "interlude"
+    },
+    {
+      "id": 133,
+      "masterPostId": 0,
+      "profileId": 77,
+      "repostProfileId": 0,
+      "text": "あっ、やっと電波入った！ずっとフルリンクできなくて、禁断症状出そうだった！今日は溜まってたポスト読むぞ～！",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 28,
+      "arc": "interlude"
+    },
+    {
+      "id": 134,
+      "masterPostId": 0,
+      "profileId": 77,
+      "repostProfileId": 0,
+      "text": "……連邦生徒会長、行方不明！？えっ、私がいない間に何があったの……？",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 7,
+      "arc": "interlude"
+    },
+    {
+      "id": 135,
+      "masterPostId": 134,
+      "profileId": 78,
+      "repostProfileId": 0,
+      "text": "そうなんだよね。",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 3,
+      "arc": "interlude"
+    },
+    {
+      "id": 136,
+      "masterPostId": 0,
+      "profileId": 79,
+      "repostProfileId": 0,
+      "text": "オデュッセイアといえば、カレーも有名だよね！あー、前にオデュッセイアで食べたカレー、また食べたくなってきた……みんなは、カレーに入れるおすすめの隠し味とかある？一人ひとつ教えて。",
+      "images": [],
+      "repostCount": 27,
+      "likeCount": 33,
+      "arc": "interlude"
+    },
+    {
+      "id": 137,
+      "masterPostId": 136,
+      "profileId": 38,
+      "repostProfileId": 0,
+      "text": "パイナップル。騙されたと思って入れてみ。南国っぽい甘さが、カレーの辛いスパイスと合うんだよ。",
+      "images": [],
+      "repostCount": 40,
+      "likeCount": 81,
+      "arc": "interlude"
+    },
+    {
+      "id": 138,
+      "masterPostId": 137,
+      "profileId": 54,
+      "repostProfileId": 0,
+      "text": "ベーコン……無難すぎるかな？",
+      "images": [],
+      "repostCount": 6,
+      "likeCount": 24,
+      "arc": "interlude"
+    },
+    {
+      "id": 139,
+      "masterPostId": 138,
+      "profileId": 4,
+      "repostProfileId": 0,
+      "text": "チョコ。",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 5,
+      "arc": "interlude"
+    },
+    {
+      "id": 140,
+      "masterPostId": 139,
+      "profileId": 80,
+      "repostProfileId": 0,
+      "text": "田中。",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 1,
+      "arc": "interlude"
+    },
+    {
+      "id": 141,
+      "masterPostId": 140,
+      "profileId": 9,
+      "repostProfileId": 0,
+      "text": "リプ先間違ってますよ～",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 3,
+      "arc": "interlude"
+    },
+    {
+      "id": 142,
+      "masterPostId": 0,
+      "profileId": 81,
+      "repostProfileId": 0,
+      "text": "今日の午後、サミーにおやつをあげようと近づいたら、こんな顔された……これって何考えてる表情？ビックリしたとか？",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/6/66/SNS_Post_Image_008.png"
+      ],
+      "repostCount": 55,
+      "likeCount": 190,
+      "arc": "interlude"
+    },
+    {
+      "id": 143,
+      "masterPostId": 142,
+      "profileId": 77,
+      "repostProfileId": 0,
+      "text": "アンタの顔見てびっくりしたに一票。",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 78,
+      "arc": "interlude"
+    },
+    {
+      "id": 144,
+      "masterPostId": 143,
+      "profileId": 81,
+      "repostProfileId": 0,
+      "text": "おもんな。",
+      "images": [],
+      "repostCount": 8,
+      "likeCount": 35,
+      "arc": "interlude"
+    },
+    {
+      "id": 145,
+      "masterPostId": 0,
+      "profileId": 29,
+      "repostProfileId": 0,
+      "text": "ねえ、このインスタンスにオデュッセイアの生徒いる？昨日シャーレの先生がオデュッセイアに行ってから、ずっと腰曲げたまま歩いてるんだけど……先生に何したの？",
+      "images": [],
+      "repostCount": 91,
+      "likeCount": 102,
+      "arc": "interlude"
+    },
+    {
+      "id": 146,
+      "masterPostId": 145,
+      "profileId": 82,
+      "repostProfileId": 0,
+      "text": "先生が悪いんだよ。あんな風に、誰にでも優しくするから……。",
+      "images": [],
+      "repostCount": 15,
+      "likeCount": 141,
+      "arc": "interlude"
+    },
+    {
+      "id": 147,
+      "masterPostId": 146,
+      "profileId": 29,
+      "repostProfileId": 0,
+      "text": "ホントに何したの！？",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 33,
+      "arc": "interlude"
+    },
+    {
+      "id": 148,
+      "masterPostId": 0,
+      "profileId": 83,
+      "repostProfileId": 0,
+      "text": "正直、最近の連邦生徒会長ちょっとアレじゃない？連邦生徒会の仕事だけに集中してればいいのに、よその学園のことにまで首突っ込んでさ。これ、普通に自治権の侵害でしょ。",
+      "images": [],
+      "repostCount": 74,
+      "likeCount": 68,
+      "arc": "interlude"
+    },
+    {
+      "id": 149,
+      "masterPostId": 148,
+      "profileId": 76,
+      "repostProfileId": 0,
+      "text": "それな。最近の連邦生徒会長、ちょっとおかしくね。行方不明になってた間に、別人と入れ替わったって噂もあるし……まさか、マジもんの話？",
+      "images": [],
+      "repostCount": 17,
+      "likeCount": 45,
+      "arc": "interlude"
+    },
+    {
+      "id": 150,
+      "masterPostId": 0,
+      "profileId": 85,
+      "repostProfileId": 0,
+      "text": "みんな終わったね。このポスト見た連邦生徒会長に、全員まとめて矯正局送りにされるよ。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 12,
+      "arc": "interlude"
+    },
+    {
+      "id": 151,
+      "masterPostId": 150,
+      "profileId": 4,
+      "repostProfileId": 0,
+      "text": "連邦生徒会長そんな暇じゃないって。イキるならよそでやったら？",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 8,
+      "arc": "interlude"
+    },
+    {
+      "id": 152,
+      "masterPostId": 0,
+      "profileId": 82,
+      "repostProfileId": 0,
+      "text": "さっき第3ターミナルのほうで、艦長と「アイランド」の幹部たちが慌てて走り回ってたけど……何かあったの？",
+      "images": [],
+      "repostCount": 25,
+      "likeCount": 18,
+      "arc": "interlude"
+    },
+    {
+      "id": 153,
+      "masterPostId": 0,
+      "profileId": 86,
+      "repostProfileId": 0,
+      "text": "【速報】サミー逃走",
+      "images": [],
+      "repostCount": 210,
+      "likeCount": 167,
+      "arc": "interlude"
+    },
+    {
+      "id": 154,
+      "masterPostId": 153,
+      "profileId": 75,
+      "repostProfileId": 0,
+      "text": "サミーって、元々自由に歩き回ってたでしょ？急にどうしたの？",
+      "images": [],
+      "repostCount": 6,
+      "likeCount": 13,
+      "arc": "interlude"
+    },
+    {
+      "id": 155,
+      "masterPostId": 0,
+      "profileId": 86,
+      "repostProfileId": 0,
+      "text": "【速報】艦長入水",
+      "images": [],
+      "repostCount": 165,
+      "likeCount": 88,
+      "arc": "interlude"
+    },
+    {
+      "id": 156,
+      "masterPostId": 155,
+      "profileId": 75,
+      "repostProfileId": 0,
+      "text": "マジで何が起きてるの？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 9,
+      "arc": "interlude"
+    },
+    {
+      "id": 157,
+      "masterPostId": 0,
+      "profileId": 50,
+      "repostProfileId": 0,
+      "text": "今アオハマ港にいるんだけど、オデュッセイアの船、これから出航するらしい。D.U.に戻ってきたばっかりなのに……学園で何かあったのかな？",
+      "images": [],
+      "repostCount": 101,
+      "likeCount": 99,
+      "arc": "interlude"
+    },
+    {
+      "id": 158,
+      "masterPostId": 0,
+      "profileId": 83,
+      "repostProfileId": 0,
+      "text": "バイバイ",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 12,
+      "arc": "interlude"
+    },
+    {
+      "id": 159,
+      "masterPostId": 0,
+      "profileId": 77,
+      "repostProfileId": 0,
+      "text": "さよなら",
+      "images": [],
+      "repostCount": 2,
+      "likeCount": 11,
+      "arc": "interlude"
+    },
+    {
+      "id": 160,
+      "masterPostId": 0,
+      "profileId": 86,
+      "repostProfileId": 0,
+      "text": "向こうでは元気でね",
+      "images": [],
+      "repostCount": 39,
+      "likeCount": 210,
+      "arc": "interlude"
+    },
+    {
+      "id": 161,
+      "masterPostId": 0,
+      "profileId": 81,
+      "repostProfileId": 0,
+      "text": "久しぶりに、このインスタンスの趣旨に沿う話をする気がするけど……最近、日課をこなしてる時に、妙な違和感を覚えることがあるんだよね。うまく言えないんだけど、何か大切なものを忘れてるような……何か見落としてるような感じ。",
+      "images": [],
+      "repostCount": 13,
+      "likeCount": 12,
+      "arc": "ch3"
+    },
+    {
+      "id": 162,
+      "masterPostId": 161,
+      "profileId": 82,
+      "repostProfileId": 0,
+      "text": "たぶん、オデュッセイアの生徒はみんな似たような気分なんじゃないかな。私も最近、手すりに掛けられた空っぽのハンモックを見るたび、すごく寂しくなる。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 8,
+      "arc": "ch3"
+    },
+    {
+      "id": 163,
+      "masterPostId": 162,
+      "profileId": 81,
+      "repostProfileId": 0,
+      "text": "……やっぱり、それが理由なのかな？……サミーに会いたい。",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 47,
+      "arc": "ch3"
+    },
+    {
+      "id": 164,
+      "masterPostId": 0,
+      "profileId": 87,
+      "repostProfileId": 0,
+      "text": "ねえ、このインスタンスに他の自治区へ転校したことある子っている？事情があって引っ越すことになったんだけど……転校先で上手く馴染めるか心配なんだよね。",
+      "images": [],
+      "repostCount": 12,
+      "likeCount": 23,
+      "arc": "ch3"
+    },
+    {
+      "id": 165,
+      "masterPostId": 164,
+      "profileId": 44,
+      "repostProfileId": 0,
+      "text": "まあ、どこに行ってもあんま変わんないし、そんな心配することないんじゃね？\n……トリニティからゲヘナに引っ越すとかなら話は別だけど。",
+      "images": [],
+      "repostCount": 8,
+      "likeCount": 18,
+      "arc": "ch3"
+    },
+    {
+      "id": 166,
+      "masterPostId": 165,
+      "profileId": 20,
+      "repostProfileId": 2,
+      "text": "でも、人間関係は一からだよね。私の友達の知り合いも、転校先で浮いちゃってて、ある日突然、下校中に失踪しちゃったんだって。",
+      "images": [],
+      "repostCount": 47,
+      "likeCount": 41,
+      "arc": "ch3"
+    },
+    {
+      "id": 167,
+      "masterPostId": 0,
+      "profileId": 2,
+      "repostProfileId": 0,
+      "text": "なにそれ怖……そういえば最近、駅のホームから人がいなくなったって話をよく聞くかも。",
+      "images": [],
+      "repostCount": 19,
+      "likeCount": 33,
+      "arc": "ch3"
+    },
+    {
+      "id": 168,
+      "masterPostId": 167,
+      "profileId": 58,
+      "repostProfileId": 0,
+      "text": "ヤバ……。知らない列車がD.U.を走ってるなんて噂もあるし、みんな乗る前にちゃんと列車番号を確認したほうがいいよ。",
+      "images": [],
+      "repostCount": 8,
+      "likeCount": 15,
+      "arc": "ch3"
+    },
+    {
+      "id": 169,
+      "masterPostId": 0,
+      "profileId": 88,
+      "repostProfileId": 0,
+      "text": "ハイランダーは全線、時刻表通りの運行を徹底しております。定刻発着となりますので、お乗り間違えのないようご注意ください。",
+      "images": [],
+      "repostCount": 31,
+      "likeCount": 52,
+      "arc": "ch3"
+    },
+    {
+      "id": 170,
+      "masterPostId": 169,
+      "profileId": 89,
+      "repostProfileId": 0,
+      "text": "嘘だね。この前黒ウナギ駅から乗った時、車輪の故障とか言って、連結器を切って先頭車両だけで走ってたじゃん？乗客は置き去りですかー？",
+      "images": [],
+      "repostCount": 24,
+      "likeCount": 78,
+      "arc": "ch3"
+    },
+    {
+      "id": 171,
+      "masterPostId": 170,
+      "profileId": 58,
+      "repostProfileId": 0,
+      "text": "でも、列車は定刻通りに着いたっしょ？",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 7,
+      "arc": "ch3"
+    },
+    {
+      "id": 172,
+      "masterPostId": 0,
+      "profileId": 90,
+      "repostProfileId": 0,
+      "text": "最近別の自治区の会社に転職したんだけどさ……福利厚生は悪くないんだけど、通勤距離が倍になってQOLが下がった気がするなぁ。会社に着く前にヘトヘトだよ。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 6,
+      "arc": "ch3"
+    },
+    {
+      "id": 173,
+      "masterPostId": 0,
+      "profileId": 91,
+      "repostProfileId": 0,
+      "text": "昔よく使ってたホームの風景が恋しいな。その駅、変わった味のコーラが売られててさ。下校中に飲んで、一日を振り返るのが日課だったんだよね……。\nあのコーラ自体は他の場所でも買えるんだろうけど、日課が恋しい感じというか。",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 4,
+      "arc": "ch3"
+    },
+    {
+      "id": 174,
+      "masterPostId": 0,
+      "profileId": 50,
+      "repostProfileId": 0,
+      "text": "え、なんか駅でケンカしてるんだけど。シャクハチを振り回しながら罵倒してる……。",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/9/90/SNS_Post_Image_009.png"
+      ],
+      "repostCount": 88,
+      "likeCount": 72,
+      "arc": "ch3"
+    },
+    {
+      "id": 175,
+      "masterPostId": 174,
+      "profileId": 50,
+      "repostProfileId": 0,
+      "text": "あ、終わったみたい。ハイランダーの乗務員が処理してくれた。",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/0/0a/SNS_Post_Image_010.png"
+      ],
+      "repostCount": 84,
+      "likeCount": 52,
+      "arc": "ch3"
+    },
+    {
+      "id": 176,
+      "masterPostId": 175,
+      "profileId": 3,
+      "repostProfileId": 0,
+      "text": "ハイランダーの乗務員って、こういう時は頼りになるよね。普段はちょっと怖いんだけど。",
+      "images": [],
+      "repostCount": 10,
+      "likeCount": 4,
+      "arc": "ch3"
+    },
+    {
+      "id": 177,
+      "masterPostId": 0,
+      "profileId": 30,
+      "repostProfileId": 0,
+      "text": "そういえば、この前脱獄した「拝金のブローカー」が活動を再開したらしいんだけど……大丈夫なのかな。最近のキヴォトス、どんどん物騒になってくね。",
+      "images": [],
+      "repostCount": 42,
+      "likeCount": 55,
+      "arc": "ch3"
+    },
+    {
+      "id": 178,
+      "masterPostId": 177,
+      "profileId": 41,
+      "repostProfileId": 0,
+      "text": "こんなこと言うのもなんだけどさ、拝金のブローカーが活動再開したって聞いて、ちょっと楽しみなところはあるんだよね。あいつが流通させている商品ってどれも安くて高品質だから。",
+      "images": [],
+      "repostCount": 68,
+      "likeCount": 49,
+      "arc": "ch3"
+    },
+    {
+      "id": 179,
+      "masterPostId": 178,
+      "profileId": 92,
+      "repostProfileId": 0,
+      "text": "それはただのエサ。あいつがそれで得た流通網で何してるか知ったら、そんなこと言えなくなるよ。",
+      "images": [],
+      "repostCount": 5,
+      "likeCount": 17,
+      "arc": "ch3"
+    },
+    {
+      "id": 180,
+      "masterPostId": 0,
+      "profileId": 93,
+      "repostProfileId": 0,
+      "text": "最新の流行が全然わかんない。「エモい」とか「メンブレ」みたいな略語でもついていくのがやっとだったのに、「わっぴ～」とかマジで意味わかんないんだけど。",
+      "images": [],
+      "repostCount": 6,
+      "likeCount": 13,
+      "arc": "ch3"
+    },
+    {
+      "id": 181,
+      "masterPostId": 180,
+      "profileId": 4,
+      "repostProfileId": 0,
+      "text": "わっぴ～？初耳なんだけど……。誰が使ってんの？",
+      "images": [],
+      "repostCount": 4,
+      "likeCount": 7,
+      "arc": "ch3"
+    },
+    {
+      "id": 182,
+      "masterPostId": 181,
+      "profileId": 93,
+      "repostProfileId": 0,
+      "text": "うちのトップ。",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 5,
+      "arc": "ch3"
+    },
+    {
+      "id": 183,
+      "masterPostId": 0,
+      "profileId": 94,
+      "repostProfileId": 0,
+      "text": "子ウサギ公園でデモをしてた件、今はもう解決したんだよね？この前近くに行く用事があったから覗いてみたら、まだテントがあったんだけど……。",
+      "images": [],
+      "repostCount": 11,
+      "likeCount": 15,
+      "arc": "ch3"
+    },
+    {
+      "id": 184,
+      "masterPostId": 183,
+      "profileId": 95,
+      "repostProfileId": 0,
+      "text": "連邦生徒会から正式に許可もらったらしいよ。何か頼みたいことがあったら声をかけてみなよ。猫の捜索からスズメバチ退治まで、いろいろ手伝ってくれるから。",
+      "images": [],
+      "repostCount": 9,
+      "likeCount": 14,
+      "arc": "ch3"
+    },
+    {
+      "id": 185,
+      "masterPostId": 0,
+      "profileId": 96,
+      "repostProfileId": 0,
+      "text": "公立の学園しか通ったことないからよく分からないんだけど、私立の学園ってどんな感じ？校則が複雑だったり、生徒会長がどっかの企業の役員だったりするの？",
+      "images": [],
+      "repostCount": 14,
+      "likeCount": 12,
+      "arc": "ch3"
+    },
+    {
+      "id": 186,
+      "masterPostId": 185,
+      "profileId": 97,
+      "repostProfileId": 0,
+      "text": "学園によってまちまちだろうけど、運営費を企業が出してること以外はぶっちゃけ大差ないと思うよ？私がいたとこも製菓会社がバックにいる学園だったけど、公立と大して変わりなかったし。\nあ、でもおやつだけはマジで最高だった。",
+      "images": [],
+      "repostCount": 16,
+      "likeCount": 28,
+      "arc": "ch3"
+    },
+    {
+      "id": 187,
+      "masterPostId": 186,
+      "profileId": 98,
+      "repostProfileId": 0,
+      "text": "学園の運営費を営利組織である企業に任せていることが最大の問題です！お金にならないという理由で、今なおいくつもの学園が廃校になっています。社会百年の計は教育にあり――それを、利益重視の企業に任せて良いのでしょうか？今こそ、私たちと共に戦いましょう！",
+      "images": [],
+      "repostCount": 26,
+      "likeCount": 45,
+      "arc": "ch3"
+    },
+    {
+      "id": 188,
+      "masterPostId": 0,
+      "profileId": 99,
+      "repostProfileId": 0,
+      "text": "いつもハイランダー鉄道をご利用いただき、誠にありがとうございます。目的地到着後、ドアが開かない場合は、以下の手順に沿ってご対応くださいますようお願いいたします。\n\n1. 列車のドアはすべて、ドア下部にある非常開閉装置を使って手動で開けることが可能です。なお、非常開閉装置が見当たらない場合や赤く塗装されている場合は、別のドアをご利用ください。\n2. ドアを開ける前に、必ず窓の外の状況をご確認ください。外が暗い場合や駅名標が読み取れない場合は、まだ目的地に到着しておりません。座席にてそのままお待ちください。\n3. 操作方法につきましては、車内の非常通話装置から乗務員へお問い合わせいただけます。ただし、乗務員が直接確認のためこちらへ移動し始めた場合は、ただちに呼び出しをキャンセルし、隣の車両へ避難してください。\n4. 上記の手順を試してもドアが開かないケースがございますが、慌てず落ち着いて行動しましょう。ハイランダーの全列車は、必ず定刻通りに目的地へ到着いたします。\n\nハイランダー鉄道学園は、乗客の皆様の安全で快適な旅のため、常に最善を尽くしてまいります。\n\nまたのご利用を心よりお待ちしております。",
+      "images": [],
+      "repostCount": 128,
+      "likeCount": 66,
+      "arc": "ch3"
+    },
+    {
+      "id": 189,
+      "masterPostId": 188,
+      "profileId": 2,
+      "repostProfileId": 0,
+      "text": "これ、本当に公式アカウントの投稿？なんかIDも内容も変なんだけど……",
+      "images": [],
+      "repostCount": 1,
+      "likeCount": 3,
+      "arc": "ch3"
+    },
+    {
+      "id": 190,
+      "masterPostId": 0,
+      "profileId": 100,
+      "repostProfileId": 0,
+      "text": "今日は駅前に新しくできたパフェのお店に友達と来たよー！ずっと行ってみたかったんだけど、一人で行くのはハードル高くて……。 \nでも、クラスの子が誘ってくれたんだ！新しい学園でも友達できて嬉しい><",
+      "images": [
+        "https://static.wikitide.net/bluearchivewiki/e/e0/SNS_Post_Image_011.png"
+      ],
+      "repostCount": 19,
+      "likeCount": 31,
+      "arc": "ch3"
+    },
+    {
+      "id": 191,
+      "masterPostId": 0,
+      "profileId": 101,
+      "repostProfileId": 0,
+      "text": "秋を代表する花といえば、赤が印象的な彼岸花は外せませんよね。\n茎に強力な毒があるため、あまり良い印象をお持ちでない方もいらっしゃるかもしれません。ですが、彼岸花の花言葉は再会を意味する「また会う日を楽しみに」なんです。\nもし再会をためらっている相手がいるなら、思い切って連絡してみてはいかがでしょうか？きっと相手も、あなたとまた会うのを楽しみに待っていると思いますよ。",
+      "images": [],
+      "repostCount": 155,
+      "likeCount": 127,
+      "arc": "ch3"
+    },
+    {
+      "id": 192,
+      "masterPostId": 0,
+      "profileId": 102,
+      "repostProfileId": 0,
+      "text": "「ユートピア」っていう、もう閉鎖されちゃった遊園地のこと知ってる人、いる？あそこさ、モモフレンズで有名なモモグループが運営してたらしいんだよね。\nでもモモグループってかなりの大企業じゃん？なんで急に廃業したんだろ。",
+      "images": [],
+      "repostCount": 25,
+      "likeCount": 32,
+      "arc": "ch3"
+    },
+    {
+      "id": 193,
+      "masterPostId": 192,
+      "profileId": 103,
+      "repostProfileId": 0,
+      "text": "「スランピア」のことね。一回行ったことあるけど、思ったより悪くはなかったよ。アニマトロニクスのクオリティも結構高かったし。",
+      "images": [],
+      "repostCount": 37,
+      "likeCount": 42,
+      "arc": "ch3"
+    },
+    {
+      "id": 194,
+      "masterPostId": 193,
+      "profileId": 103,
+      "repostProfileId": 0,
+      "text": "でも、連邦生徒会んとこの特殊部隊だっけ？あいつらが営業中にとんでもないミスをやらかしたんだよね。",
+      "images": [],
+      "repostCount": 44,
+      "likeCount": 51,
+      "arc": "ch3"
+    },
+    {
+      "id": 195,
+      "masterPostId": 194,
+      "profileId": 102,
+      "repostProfileId": 0,
+      "text": "連邦生徒会のところってことはSRT？何があったの？",
+      "images": [],
+      "repostCount": 3,
+      "likeCount": 16,
+      "arc": "ch3"
+    },
+    {
+      "id": 196,
+      "masterPostId": 195,
+      "profileId": 103,
+      "repostProfileId": 0,
+      "text": "[この投稿は削除されました]",
+      "images": [],
+      "repostCount": 0,
+      "likeCount": 0,
+      "arc": "ch3"
+    }
+  ],
+  "fieldGroups": {
+    "91104001": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 54,
+        "order": 3
+      },
+      {
+        "postId": 57,
+        "order": 4
+      },
+      {
+        "postId": 56,
+        "order": 5
+      },
+      {
+        "postId": 55,
+        "order": 6
+      }
+    ],
+    "91104002": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 54,
+        "order": 3
+      },
+      {
+        "postId": 57,
+        "order": 4
+      },
+      {
+        "postId": 56,
+        "order": 5
+      },
+      {
+        "postId": 55,
+        "order": 6
+      },
+      {
+        "postId": 58,
+        "order": 7
+      }
+    ],
+    "91104003": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 54,
+        "order": 3
+      },
+      {
+        "postId": 57,
+        "order": 4
+      },
+      {
+        "postId": 56,
+        "order": 5
+      },
+      {
+        "postId": 55,
+        "order": 6
+      },
+      {
+        "postId": 58,
+        "order": 7
+      },
+      {
+        "postId": 59,
+        "order": 8
+      },
+      {
+        "postId": 61,
+        "order": 9
+      },
+      {
+        "postId": 60,
+        "order": 10
+      }
+    ],
+    "91106001": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 66,
+        "order": 3
+      },
+      {
+        "postId": 67,
+        "order": 4
+      }
+    ],
+    "91106002": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 66,
+        "order": 3
+      },
+      {
+        "postId": 67,
+        "order": 4
+      },
+      {
+        "postId": 69,
+        "order": 5
+      },
+      {
+        "postId": 68,
+        "order": 6
+      }
+    ],
+    "91106003": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 66,
+        "order": 3
+      },
+      {
+        "postId": 67,
+        "order": 4
+      },
+      {
+        "postId": 69,
+        "order": 5
+      },
+      {
+        "postId": 68,
+        "order": 6
+      },
+      {
+        "postId": 70,
+        "order": 7
+      },
+      {
+        "postId": 72,
+        "order": 8
+      },
+      {
+        "postId": 71,
+        "order": 9
+      }
+    ],
+    "91108001": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 76,
+        "order": 3
+      },
+      {
+        "postId": 77,
+        "order": 4
+      }
+    ],
+    "91108002": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 76,
+        "order": 3
+      },
+      {
+        "postId": 77,
+        "order": 4
+      },
+      {
+        "postId": 79,
+        "order": 5
+      },
+      {
+        "postId": 78,
+        "order": 6
+      }
+    ],
+    "91108003": [
+      {
+        "postId": 1,
+        "order": 1
+      },
+      {
+        "postId": 2,
+        "order": 2
+      },
+      {
+        "postId": 76,
+        "order": 3
+      },
+      {
+        "postId": 77,
+        "order": 4
+      },
+      {
+        "postId": 79,
+        "order": 5
+      },
+      {
+        "postId": 78,
+        "order": 6
+      },
+      {
+        "postId": 82,
+        "order": 7
+      },
+      {
+        "postId": 81,
+        "order": 8
+      },
+      {
+        "postId": 80,
+        "order": 9
+      }
+    ]
+  }
+}

@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   StoryDatabase,
   StoryEpisode,
   StoryCategory,
-  StoryBlock,
 } from "@/types/story";
 import {
   MAIN_STORY_HIERARCHY,
@@ -15,31 +15,34 @@ import {
   EVENT_STORY_CATALOG,
 } from "@/lib/storyCatalog";
 import { StoryBlocks } from "@/components/StoryBlocks";
-import { StoryEditorModal } from "@/components/StoryEditorModal";
-import { MomoTalkWindowModal } from "@/components/MomoTalkView";
-import { BgmJukeboxModal } from "@/components/BgmJukeboxModal";
 import { SchaleHeader } from "@/components/SchaleHeader";
+
+const MomoTalkWindowModal = dynamic(
+  () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
+  { ssr: false }
+);
+const FruLinkModal = dynamic(
+  () => import("@/components/FruLinkModal").then((m) => m.FruLinkModal),
+  { ssr: false }
+);
 import { parseSearchQuery, matchesParsedQuery } from "@/lib/searchQueryParser";
 import {
+  SearchHit,
   getCachedDb,
   setCachedDb,
   loadStoryDatabaseWithCache,
+  loadEpisodeBlocks,
+  hasEpisodeBlocksLoaded,
+  searchStoriesServer,
 } from "@/lib/clientDbCache";
-import {
-  buildGzipJsonRequest,
-  compressJsonToGzipBlob,
-} from "@/lib/gzipClient";
 import {
   Home,
   BookOpen,
   Calendar,
-  Music,
   Search,
   Bookmark,
   Star,
-  Edit3,
-  Lock,
-  Unlock,
+  MessageCircle,
   ChevronRight,
   ChevronLeft,
   ChevronDown,
@@ -64,17 +67,6 @@ interface LineBookmark {
   createdAt: string;
 }
 
-interface SearchHit {
-  episodeId: string;
-  episodeTitle: string;
-  volume: string;
-  episodeNumber: string;
-  blockId: string;
-  speaker: string;
-  text: string;
-  isBranch?: string;
-}
-
 const CATEGORY_TABS: { key: StoryCategory; label: string }[] = [
   { key: "main", label: "メイン" },
   { key: "event", label: "イベント" },
@@ -85,10 +77,11 @@ const CATEGORY_TABS: { key: StoryCategory; label: string }[] = [
 
 export default function HomePage() {
   const [passcode, setPasscode] = useState<string>("");
-  const [inputPasscode, setInputPasscode] = useState<string>("");
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingEpisodeId, setLoadingEpisodeId] = useState<string | null>(null);
+  const [episodeLoadError, setEpisodeLoadError] = useState<string | null>(null);
+  const [episodeReloadNonce, setEpisodeReloadNonce] = useState<number>(0);
 
   const [db, setDb] = useState<StoryDatabase | null>(null);
   const [selectedEpId, setSelectedEpId] = useState<string>("");
@@ -117,6 +110,9 @@ export default function HomePage() {
 
   // 検索・ジャンプ用ステート
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [showSearchModal, setShowSearchModal] = useState<boolean>(false);
   const [highlightBlockId, setHighlightBlockId] = useState<string | null>(null);
 
@@ -135,13 +131,13 @@ export default function HomePage() {
   const [openEventFolders, setOpenEventFolders] = useState<Record<string, boolean>>({});
   const [eventCounts, setEventCounts] = useState<Record<number, number>>({});
 
-  // エディタ・MomoTalk専用ウィンドウ・BGMジュークボックス・モバイルサイドバー
-  const [showEditor, setShowEditor] = useState<boolean>(false);
+  // MomoTalk専用ウィンドウ・フルリンクSNS・モバイルサイドバー
   const [showMomoTalkWindow, setShowMomoTalkWindow] = useState<boolean>(false);
-  const [showBgmModal, setShowBgmModal] = useState<boolean>(false);
+  const [showFruLinkModal, setShowFruLinkModal] = useState<boolean>(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
     const savedPass = (localStorage.getItem("ba_story_passcode") || "").trim();
     const savedFavs = localStorage.getItem("ba_story_favorites");
     const savedBookmarks = localStorage.getItem("ba_story_line_bookmarks");
@@ -171,13 +167,15 @@ export default function HomePage() {
         // ignore
       }
     }
+    if (savedPass) {
+      setPasscode(savedPass);
+    }
+
     const cached = getCachedDb();
-    if (cached.db && cached.passcode) {
+    if (cached.db && cached.db.episodes.length > 0) {
       setDb(cached.db);
-      setPasscode(cached.passcode);
-      setIsUnlocked(true);
       setLoading(false);
-      const urlEp = new URLSearchParams(window.location.search).get("ep");
+      const urlEp = params.get("ep");
       const targetEp = urlEp
         ? cached.db.episodes.find((e) => e.id === urlEp)
         : null;
@@ -191,49 +189,24 @@ export default function HomePage() {
       }
       return;
     }
-    if (savedPass) {
-      setPasscode(savedPass);
-      fetchDatabase(savedPass, true);
-    } else {
-      setIsUnlocked(false);
-      setLoading(false);
-    }
+
+    void fetchDatabase(savedPass);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fetchDatabase = async (codeToTry: string, isAutoInit = false) => {
+  const fetchDatabase = async (codeToTry = "") => {
     const trimmedCode = codeToTry.trim();
-    if (!trimmedCode) {
-      setIsUnlocked(false);
-      if (!isAutoInit) {
-        setAuthError("パスコードを入力してください。");
-      }
-      setLoading(false);
-      return;
-    }
     setLoading(true);
-    setAuthError(null);
+    setLoadError(null);
     try {
       const result = await loadStoryDatabaseWithCache(trimmedCode);
-      if (result.status === "unauthorized") {
-        setIsUnlocked(false);
-        localStorage.removeItem("ba_story_passcode");
-        if (!isAutoInit) {
-          setAuthError("パスコードが正しくありません。");
-        }
-        setLoading(false);
-        return;
-      }
       if (result.status !== "ok" || !result.db) {
-        throw new Error("Failed to load stories");
+        setLoadError(result.message || "ストーリー一覧の読み込みに失敗しました。");
+        return;
       }
       const data = result.db;
 
       setDb(data);
-      setPasscode(trimmedCode);
-      setCachedDb(data, trimmedCode);
-      localStorage.setItem("ba_story_passcode", trimmedCode);
-      setIsUnlocked(true);
       const urlEp =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("ep")
@@ -249,9 +222,10 @@ export default function HomePage() {
         setSelectedEpId(firstMain.id);
       }
       fetch("/api/official-import", {
-        headers: { "x-passcode": trimmedCode },
+        headers: trimmedCode ? { "x-passcode": trimmedCode } : undefined,
+        credentials: "same-origin",
       })
-        .then((r) => r.json())
+        .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (Array.isArray(d?.eventVolumes)) {
             const m: Record<number, number> = {};
@@ -263,75 +237,9 @@ export default function HomePage() {
           // ignore
         });
     } catch {
-      setAuthError("サーバーとの通信に失敗しました。");
+      setLoadError("サーバーとの通信に失敗しました。");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSaveDb = async (updatedDb: StoryDatabase, savedEpId?: string) => {
-    // 1. クラウド署名付きURL経由のアップロードを試行（Vercel 4.5MB制限対策）
-    const urlRes = await fetch("/api/stories?action=upload-url", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-passcode": passcode,
-      },
-      body: JSON.stringify({ passcode: updatedDb.passcode }),
-    });
-
-    if (urlRes.ok) {
-      const urlData = await urlRes.json();
-      if (urlData?.signedUploadUrl) {
-        const gzBlob = await compressJsonToGzipBlob(updatedDb);
-        const putRes = await fetch(urlData.signedUploadUrl, {
-          method: "PUT",
-          headers: { "Content-Type": "application/gzip" },
-          body: gzBlob,
-        });
-        if (!putRes.ok) {
-          alert("クラウドへの保存に失敗しました。");
-          return;
-        }
-        if (!urlData.isVercel) {
-          await fetch("/api/stories?action=sync-from-cloud", {
-            method: "POST",
-            headers: { "x-passcode": updatedDb.passcode || passcode },
-          }).catch(() => {});
-        }
-        setDb(updatedDb);
-        if (updatedDb.passcode) {
-          setPasscode(updatedDb.passcode);
-          localStorage.setItem("ba_story_passcode", updatedDb.passcode);
-        }
-        if (savedEpId) {
-          setSelectedEpId(savedEpId);
-        }
-        return;
-      }
-    }
-
-    // 2. フォールバック：ローカル直接保存
-    const { body, headers } = await buildGzipJsonRequest(updatedDb);
-    const res = await fetch("/api/stories", {
-      method: "POST",
-      headers: {
-        ...headers,
-        "x-passcode": passcode,
-      },
-      body,
-    });
-    if (!res.ok) {
-      alert("保存に失敗しました。");
-      return;
-    }
-    setDb(updatedDb);
-    if (updatedDb.passcode) {
-      setPasscode(updatedDb.passcode);
-      localStorage.setItem("ba_story_passcode", updatedDb.passcode);
-    }
-    if (savedEpId) {
-      setSelectedEpId(savedEpId);
     }
   };
 
@@ -342,17 +250,22 @@ export default function HomePage() {
   ) => {
     setImportingKey(key);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (passcode) {
+        headers["x-passcode"] = passcode;
+      }
       const res = await fetch("/api/official-import", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-passcode": passcode,
-        },
+        headers,
+        credentials: "same-origin",
         body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.ok && data.db) {
         setDb(data.db);
+        setCachedDb(data.db);
         if (data.firstAddedEpId) {
           setSelectedEpId(data.firstAddedEpId);
         }
@@ -426,7 +339,7 @@ export default function HomePage() {
     setMobileSidebarOpen(false);
   };
 
-  const jumpToBlock = (episodeId: string, blockId: string) => {
+  const jumpToBlock = async (episodeId: string, blockId: string) => {
     const targetEp = db?.episodes.find((e) => e.id === episodeId);
     if (targetEp) {
       selectEpisodeAndSyncTree(targetEp);
@@ -437,6 +350,31 @@ export default function HomePage() {
     setShowSearchModal(false);
     setShowBookmarksPopover(false);
     setMobileSidebarOpen(false);
+
+    if (!hasEpisodeBlocksLoaded(episodeId)) {
+      setLoadingEpisodeId(episodeId);
+      setEpisodeLoadError(null);
+      const res = await loadEpisodeBlocks(episodeId);
+      setLoadingEpisodeId((prev) => (prev === episodeId ? null : prev));
+      if (res.status === "ok" && res.blocks) {
+        setDb((prev) =>
+          prev
+            ? {
+                ...prev,
+                episodes: prev.episodes.map((ep) =>
+                  ep.id === episodeId ? { ...ep, blocks: res.blocks! } : ep
+                ),
+              }
+            : prev
+        );
+      } else {
+        setEpisodeLoadError(
+          res.message || "エピソード本文の読み込みに失敗しました。"
+        );
+        return;
+      }
+    }
+
     setTimeout(() => {
       const el = document.getElementById(`block-${blockId}`);
       if (el) {
@@ -445,152 +383,37 @@ export default function HomePage() {
     }, 180);
   };
 
-  // 全ストーリー横断検索（検索演算子対応・最大80件まで高速抽出）
-  const searchHits = useMemo<SearchHit[]>(() => {
-    if (!db || !searchQuery.trim()) return [];
-    const parsed = parseSearchQuery(searchQuery);
-    if (parsed.length === 0) return [];
-    const hits: SearchHit[] = [];
-    const MAX_HITS = 80;
-
-    const scanBlocks = (
-      ep: StoryEpisode,
-      blocks: StoryBlock[],
-      branchLabel?: string
-    ) => {
-      for (const b of blocks) {
-        if (hits.length >= MAX_HITS) return;
-        if (b.type === "dialogue") {
-          const matched = matchesParsedQuery(parsed, {
-            text: `${b.text} ${b.speaker} ${b.affiliation || ""} ${ep.title} ${ep.volume}`,
-            fields: {
-              speaker: b.speaker,
-              話者: b.speaker,
-              char: b.speaker,
-              生徒: b.speaker,
-              club: b.affiliation || "",
-              部活: b.affiliation || "",
-              vol: ep.volume,
-              title: ep.title,
-            },
-          });
-          if (matched) {
-            hits.push({
-              episodeId: ep.id,
-              episodeTitle: ep.title,
-              volume: ep.volume,
-              episodeNumber: ep.episodeNumber,
-              blockId: b.id,
-              speaker: b.affiliation ? `${b.speaker} (${b.affiliation})` : b.speaker,
-              text: b.text,
-              isBranch: branchLabel,
-            });
-          }
-        } else if (b.type === "momotalk") {
-          for (const m of b.messages) {
-            if (hits.length >= MAX_HITS) break;
-            if (m.role === "student") {
-              const joined = m.bubbles.join(" / ");
-              const matched = matchesParsedQuery(parsed, {
-                text: `${joined} ${m.speaker} MomoTalk ${ep.title}`,
-                fields: {
-                  speaker: m.speaker,
-                  話者: m.speaker,
-                  char: m.speaker,
-                  生徒: m.speaker,
-                  type: "momotalk",
-                },
-              });
-              if (matched) {
-                hits.push({
-                  episodeId: ep.id,
-                  episodeTitle: ep.title,
-                  volume: ep.volume,
-                  episodeNumber: ep.episodeNumber,
-                  blockId: b.id,
-                  speaker: `🍑 MomoTalk (${m.speaker})`,
-                  text: joined,
-                });
-              }
-            } else {
-              for (const opt of m.options) {
-                const matched = matchesParsedQuery(parsed, {
-                  text: `${opt.text} 先生 MomoTalk ${ep.title}`,
-                  fields: {
-                    speaker: "先生",
-                    話者: "先生",
-                    type: "momotalk",
-                  },
-                });
-                if (matched) {
-                  hits.push({
-                    episodeId: ep.id,
-                    episodeTitle: ep.title,
-                    volume: ep.volume,
-                    episodeNumber: ep.episodeNumber,
-                    blockId: b.id,
-                    speaker: `🍑 MomoTalk (先生)`,
-                    text: opt.text,
-                  });
-                }
-              }
-            }
-          }
-        } else if (b.type === "bgm" || b.type === "se") {
-          const matched = matchesParsedQuery(parsed, {
-            text: `${b.title} ${b.type} ${ep.title} ${ep.volume}`,
-            fields: {
-              bgm: b.type === "bgm" ? b.title : "",
-              se: b.type === "se" ? b.title : "",
-              type: b.type,
-            },
-          });
-          if (matched) {
-            hits.push({
-              episodeId: ep.id,
-              episodeTitle: ep.title,
-              volume: ep.volume,
-              episodeNumber: ep.episodeNumber,
-              blockId: b.id,
-              speaker: b.type === "bgm" ? "🎵 BGM" : "🔊 SE",
-              text: b.title,
-              isBranch: branchLabel,
-            });
-          }
-        } else if (b.type === "choice") {
-          for (const opt of b.options) {
-            if (hits.length >= MAX_HITS) break;
-            const matched = matchesParsedQuery(parsed, {
-              text: `${opt.label} 選択肢 Reply ${ep.title}`,
-              fields: {
-                speaker: "先生",
-                話者: "先生",
-                type: "choice",
-              },
-            });
-            if (matched) {
-              hits.push({
-                episodeId: ep.id,
-                episodeTitle: ep.title,
-                volume: ep.volume,
-                episodeNumber: ep.episodeNumber,
-                blockId: b.id,
-                speaker: "Reply 選択肢",
-                text: opt.label,
-              });
-            }
-            scanBlocks(ep, opt.blocks, `選択肢「${opt.label}」`);
-          }
-        }
-      }
-    };
-
-    for (const ep of db.episodes) {
-      if (hits.length >= MAX_HITS) break;
-      scanBlocks(ep, ep.blocks);
+  // 全ストーリー横断検索（サーバー側検索・最大80件まで高速抽出）
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setSearchHits([]);
+      setIsSearching(false);
+      setSearchError(null);
+      return;
     }
-    return hits;
-  }, [db, searchQuery]);
+
+    let cancelled = false;
+    setIsSearching(true);
+    setSearchError(null);
+
+    const timer = setTimeout(async () => {
+      const res = await searchStoriesServer(trimmed);
+      if (cancelled) return;
+      setIsSearching(false);
+      if (res.status === "ok") {
+        setSearchHits(res.hits);
+      } else {
+        setSearchHits([]);
+        setSearchError(res.message || "検索の実行に失敗しました。");
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   // 絆ストーリー用：CSV全生徒ごとにエピソードをグループ化（ID単位で紐付け、あいうえお順）
   const bondStudentGroups = useMemo(() => {
@@ -690,6 +513,47 @@ export default function HomePage() {
     return db.episodes.find((ep) => ep.id === selectedEpId) || db.episodes[0] || null;
   }, [db, selectedEpId]);
 
+  const hasDb = Boolean(db);
+  useEffect(() => {
+    const targetId = currentEpisode?.id;
+    if (!hasDb || !targetId) return;
+
+    if (hasEpisodeBlocksLoaded(targetId)) {
+      setLoadingEpisodeId(null);
+      setEpisodeLoadError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingEpisodeId(targetId);
+    setEpisodeLoadError(null);
+
+    loadEpisodeBlocks(targetId).then((res) => {
+      if (cancelled) return;
+      setLoadingEpisodeId((prev) => (prev === targetId ? null : prev));
+      if (res.status === "ok" && res.blocks) {
+        setDb((prev) =>
+          prev
+            ? {
+                ...prev,
+                episodes: prev.episodes.map((ep) =>
+                  ep.id === targetId ? { ...ep, blocks: res.blocks! } : ep
+                ),
+              }
+            : prev
+        );
+      } else {
+        setEpisodeLoadError(
+          res.message || "エピソード本文の読み込みに失敗しました。"
+        );
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasDb, currentEpisode?.id, episodeReloadNonce]);
+
   useEffect(() => {
     if (!currentEpisode || typeof window === "undefined") return;
     try {
@@ -723,52 +587,28 @@ export default function HomePage() {
     );
   }
 
-  if (!isUnlocked || !db) {
+  if (!db) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#e2eef8] via-[#f3f7fa] to-[#dceaf7] p-4">
-        <div className="bg-white max-w-md w-full rounded-2xl shadow-xl border border-sky-100 p-8 space-y-6">
-          <div className="flex flex-col items-center text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center shadow-md">
-              <Lock className="w-6 h-6" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-800">
-              Personal Workspace
-            </h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              非公開ワークスペースです。<br />
-              アクセスするにはパスコードを入力してください。
-            </p>
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              fetchDatabase(inputPasscode, false);
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <input
-                type="password"
-                value={inputPasscode}
-                onChange={(e) => setInputPasscode(e.target.value)}
-                placeholder="パスコードを入力..."
-                autoFocus
-                className="w-full border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 rounded-xl px-4 py-2.5 text-center text-lg tracking-widest font-mono outline-none"
-              />
-              {authError && (
-                <p className="text-xs text-red-600 text-center mt-2 font-medium">
-                  {authError}
-                </p>
-              )}
-            </div>
+      <div className="min-h-screen flex items-center justify-center bg-[#f3f7fa] p-4">
+        <div className="bg-white max-w-md w-full rounded-2xl shadow-lg border border-sky-100 p-7 text-center space-y-4">
+          <p className="text-sm font-bold text-rose-600">
+            {loadError || "ストーリー一覧を読み込めませんでした。"}
+          </p>
+          <div className="flex items-center justify-center gap-3">
             <button
-              type="submit"
-              className="w-full bg-[#428bca] hover:bg-[#357ebd] text-white font-bold py-2.5 rounded-xl shadow transition-colors flex items-center justify-center gap-2"
+              type="button"
+              onClick={() => void fetchDatabase(passcode)}
+              className="px-4 py-2 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-bold cursor-pointer"
             >
-              <Unlock className="w-4 h-4" /> ロックを解除して開く
+              再読み込み
             </button>
-          </form>
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+            >
+              ホームへ戻る
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -783,159 +623,22 @@ export default function HomePage() {
       {/* 上部シャーレ端末ヘッダーバー */}
       <SchaleHeader
         activePage="story"
-        subTitle="シャーレストーリー閲覧アーカイブ"
         leftPrefix={
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-200 hover:bg-slate-800 cursor-pointer"
+            className="lg:hidden p-1.5 rounded-xl text-sky-800 hover:bg-sky-50 cursor-pointer"
             title="目次を開く"
           >
             {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         }
         extraRight={
-          <div className="flex items-center gap-1.5 sm:gap-2 justify-end text-slate-800">
-            {/* BGMジュークボックスを開くボタン */}
-            <button
-              type="button"
-              onClick={() => setShowBgmModal(true)}
-              className="px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-slate-800/90 hover:bg-slate-700 text-white flex items-center gap-1.5 text-xs font-bold cursor-pointer"
-              title="BGMジュークボックスを開く"
-            >
-              <Music className="w-4 h-4 text-[#38bdf8]" />
-              <span className="hidden xl:inline">BGM</span>
-            </button>
-            {/* 表示設定ポップオーバー（先生名・SE・背景・アイコン） */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowSettingsPopover(!showSettingsPopover)}
-                className="px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-slate-800/90 hover:bg-slate-700 text-white flex items-center gap-1.5 text-xs font-bold cursor-pointer"
-                title="表示設定（先生名・SE・背景・アイコン）"
-              >
-                <Settings className="w-4 h-4 text-sky-300" />
-                <span className="hidden xl:inline">表示設定</span>
-              </button>
-
-              {showSettingsPopover && (
-                <>
-                  <button
-                    type="button"
-                    aria-hidden
-                    tabIndex={-1}
-                    onClick={() => setShowSettingsPopover(false)}
-                    className="fixed inset-0 z-40 cursor-default"
-                  />
-                  <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-24 sm:top-11 sm:w-72 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
-                    <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-700">
-                      <span>⚙ 表示設定</span>
-                      <button
-                        type="button"
-                        onClick={() => setShowSettingsPopover(false)}
-                        className="text-slate-400 hover:text-slate-700"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div className="p-3.5 space-y-3.5 text-xs">
-                      {/* 先生名 */}
-                      <div>
-                        <div className="flex items-center gap-1.5 font-bold text-slate-600 mb-1">
-                          <User className="w-3.5 h-3.5 text-sky-600" />
-                          先生の名前
-                        </div>
-                        <input
-                          type="text"
-                          value={senseiName}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setSenseiName(val);
-                            localStorage.setItem("ba_story_sensei_name", val);
-                          }}
-                          placeholder="先生"
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-sky-500"
-                        />
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          自分が喋る際の名前や [USERNAME] の表記に使われます
-                        </p>
-                      </div>
-
-                      {/* SE・背景トグル */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = !hideSe;
-                            setHideSe(next);
-                            localStorage.setItem("ba_story_hide_se", String(next));
-                          }}
-                          className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
-                            hideSe
-                              ? "bg-slate-100 border-slate-200 text-slate-600"
-                              : "bg-sky-50 border-sky-300 text-sky-700"
-                          }`}
-                          title={hideSe ? "SEは非表示です（クリックで表示）" : "SEを表示中（クリックで非表示）"}
-                        >
-                          {hideSe ? (
-                            <VolumeX className="w-3.5 h-3.5" />
-                          ) : (
-                            <Volume2 className="w-3.5 h-3.5" />
-                          )}
-                          SE {hideSe ? "OFF" : "ON"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = !hideBg;
-                            setHideBg(next);
-                            localStorage.setItem("ba_story_hide_bg", String(next));
-                          }}
-                          className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
-                            hideBg
-                              ? "bg-slate-100 border-slate-200 text-slate-600"
-                              : "bg-sky-50 border-sky-300 text-sky-700"
-                          }`}
-                          title={hideBg ? "背景は非表示です（クリックで表示）" : "背景を表示中（クリックで非表示）"}
-                        >
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          背景 {hideBg ? "OFF" : "ON"}
-                        </button>
-                      </div>
-
-                      {/* モバイル用：エピソード追加・編集 */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowSettingsPopover(false);
-                          setShowEditor(true);
-                        }}
-                        className="sm:hidden w-full bg-[#428bca] hover:bg-[#357ebd] text-white text-xs font-bold px-3 py-2.5 rounded-lg flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                        エピソードを追加・編集
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* MomoTalk専用ウィンドウを開くボタン */}
-            <button
-              type="button"
-              onClick={() => setShowMomoTalkWindow(true)}
-              className="bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-black px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-              title="MomoTalk一覧ウィンドウを開く"
-            >
-              <Heart className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden md:inline">MomoTalk</span>
-            </button>
-
+          <div className="flex items-center gap-1.5 justify-end text-slate-800">
             {/* 横断検索トリガー */}
             <div className="relative">
-              <div className="flex items-center bg-slate-800/90 hover:bg-slate-800 border border-sky-400/35 rounded-lg px-2.5 py-1.5 flex-1 min-w-0 sm:flex-none sm:w-52 transition-colors">
-                <Search className="w-4 h-4 text-sky-300 mr-1.5 flex-shrink-0" />
+              <div className="flex items-center bg-sky-50/80 hover:bg-sky-50 border border-sky-200/80 rounded-xl px-2.5 py-1.5 flex-1 min-w-0 sm:flex-none sm:w-48 transition-colors">
+                <Search className="w-4 h-4 text-[#00aeef] mr-1.5 flex-shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -944,8 +647,8 @@ export default function HomePage() {
                     setSearchQuery(e.target.value);
                     setShowSearchModal(true);
                   }}
-                  placeholder="セリフ・生徒・BGM検索..."
-                  className="bg-transparent text-xs sm:text-sm w-full outline-none text-white placeholder:text-slate-400"
+                  placeholder="セリフ・生徒検索..."
+                  className="bg-transparent text-xs sm:text-sm w-full outline-none text-slate-800 placeholder:text-slate-400"
                 />
                 {searchQuery && (
                   <button
@@ -954,7 +657,7 @@ export default function HomePage() {
                       setSearchQuery("");
                       setHighlightBlockId(null);
                     }}
-                    className="text-slate-400 hover:text-white"
+                    className="text-slate-400 hover:text-slate-700"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -977,7 +680,15 @@ export default function HomePage() {
                     </button>
                   </div>
                   <div className="overflow-y-auto divide-y divide-slate-100">
-                    {searchHits.length === 0 ? (
+                    {isSearching ? (
+                      <div className="p-6 text-center text-xs text-slate-400">
+                        検索中...
+                      </div>
+                    ) : searchError ? (
+                      <div className="p-6 text-center text-xs text-rose-600 font-bold">
+                        {searchError}
+                      </div>
+                    ) : searchHits.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-400">
                         該当するセリフやMomoTalkが見つかりませんでした。
                       </div>
@@ -1013,15 +724,33 @@ export default function HomePage() {
               )}
             </div>
 
+            {/* MomoTalk専用ウィンドウを開くボタン */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowBookmarksPopover(false);
+                setShowSettingsPopover(false);
+                setShowMomoTalkWindow(true);
+              }}
+              className="bg-[#f58a9b] hover:bg-[#ec7387] text-white text-xs font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              title="MomoTalk一覧ウィンドウを開く"
+            >
+              <Heart className="w-3.5 h-3.5 fill-current" />
+              <span className="hidden md:inline">MomoTalk</span>
+            </button>
+
             {/* しおり・お気に入りボタン */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setShowBookmarksPopover(!showBookmarksPopover)}
-                className="px-2.5 py-1.5 rounded-lg border border-sky-400/35 bg-slate-800/90 hover:bg-slate-700 text-white flex items-center gap-1 text-xs font-bold cursor-pointer"
+                onClick={() => {
+                  setShowSettingsPopover(false);
+                  setShowBookmarksPopover(!showBookmarksPopover);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-sky-200/80 bg-sky-50 hover:bg-sky-100 text-sky-800 flex items-center gap-1 text-xs font-bold cursor-pointer transition-colors"
                 title="しおり・お気に入り一覧"
               >
-                <Bookmark className="w-4 h-4 text-amber-400" />
+                <Bookmark className="w-4 h-4 text-amber-500" />
                 <span className="hidden md:inline">しおり</span>
                 {(favoriteEpIds.length > 0 || lineBookmarks.length > 0) && (
                   <span className="bg-amber-400 text-slate-900 text-[10px] px-1.5 py-0.2 rounded-full font-black">
@@ -1108,29 +837,108 @@ export default function HomePage() {
               )}
             </div>
 
-            {/* エディタ起動ボタン */}
-            <button
-              type="button"
-              onClick={() => setShowEditor(true)}
-              className="bg-[#0284c7] hover:bg-[#00aeef] text-white text-xs font-bold px-3 py-1.5 rounded-lg hidden sm:flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">追加・編集</span>
-            </button>
+            {/* 表示設定ポップオーバー（先生名・SE・背景） */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBookmarksPopover(false);
+                  setShowSettingsPopover(!showSettingsPopover);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-sky-200/80 bg-sky-50 hover:bg-sky-100 text-sky-800 flex items-center gap-1.5 text-xs font-bold cursor-pointer transition-colors"
+                title="表示設定（先生名・SE・背景）"
+              >
+                <Settings className="w-4 h-4 text-[#00aeef]" />
+                <span className="hidden xl:inline">表示設定</span>
+              </button>
 
-            {/* ロックボタン */}
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.removeItem("ba_story_passcode");
-                setInputPasscode("");
-                setIsUnlocked(false);
-              }}
-              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-              title="画面をロックする"
-            >
-              <Lock className="w-4 h-4" />
-            </button>
+              {showSettingsPopover && (
+                <>
+                  <button
+                    type="button"
+                    aria-hidden
+                    tabIndex={-1}
+                    onClick={() => setShowSettingsPopover(false)}
+                    className="fixed inset-0 z-40 cursor-default"
+                  />
+                  <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-24 sm:top-11 sm:w-72 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                    <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-700">
+                      <span>表示設定</span>
+                      <button
+                        type="button"
+                        onClick={() => setShowSettingsPopover(false)}
+                        className="text-slate-400 hover:text-slate-700"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="p-3.5 space-y-3.5 text-xs">
+                      <div>
+                        <div className="flex items-center gap-1.5 font-bold text-slate-600 mb-1">
+                          <User className="w-3.5 h-3.5 text-sky-600" />
+                          先生の名前
+                        </div>
+                        <input
+                          type="text"
+                          value={senseiName}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setSenseiName(val);
+                            localStorage.setItem("ba_story_sensei_name", val);
+                          }}
+                          placeholder="先生"
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-sky-500"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          自分が喋る際の名前や [USERNAME] の表記に使われます
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !hideSe;
+                            setHideSe(next);
+                            localStorage.setItem("ba_story_hide_se", String(next));
+                          }}
+                          className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+                            hideSe
+                              ? "bg-slate-100 border-slate-200 text-slate-600"
+                              : "bg-sky-50 border-sky-300 text-sky-700"
+                          }`}
+                          title={hideSe ? "SEは非表示です（クリックで表示）" : "SEを表示中（クリックで非表示）"}
+                        >
+                          {hideSe ? (
+                            <VolumeX className="w-3.5 h-3.5" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                          )}
+                          SE {hideSe ? "OFF" : "ON"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !hideBg;
+                            setHideBg(next);
+                            localStorage.setItem("ba_story_hide_bg", String(next));
+                          }}
+                          className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+                            hideBg
+                              ? "bg-slate-100 border-slate-200 text-slate-600"
+                              : "bg-sky-50 border-sky-300 text-sky-700"
+                          }`}
+                          title={hideBg ? "背景は非表示です（クリックで表示）" : "背景を表示中（クリックで非表示）"}
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
+                          背景 {hideBg ? "OFF" : "ON"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         }
       />
@@ -1403,6 +1211,21 @@ export default function HomePage() {
                                           </div>
                                         );
                                       })}
+                                      {vol.id === "p2-ex-fulllink" && (
+                                        <div className="pl-6 pr-3 py-2 bg-sky-50/70">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setShowFruLinkModal(true);
+                                              setMobileSidebarOpen(false);
+                                            }}
+                                            className="w-full py-1.5 px-2.5 rounded-lg bg-[#0284c7] hover:bg-[#0369a1] text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                                          >
+                                            <MessageCircle className="w-3.5 h-3.5" />
+                                            <span>SNS「フルリンク」を見る</span>
+                                          </button>
+                                        </div>
+                                      )}
                                     </div>
                                   )}
                                 </div>
@@ -1455,11 +1278,6 @@ export default function HomePage() {
                                   </span>
                                 )}
                               </div>
-                              {group.charId && (
-                                <div className="text-[10px] text-slate-400 font-mono">
-                                  ID: {group.charId}
-                                </div>
-                              )}
                             </div>
                             <div className="flex items-center gap-1.5 flex-shrink-0">
                               <span className="bg-[#fceef1] text-[#e0526c] border border-[#f5b5c0] text-[10px] font-bold px-1.5 py-0.2 rounded">
@@ -1864,7 +1682,17 @@ export default function HomePage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {currentEpisode.volume === "Ex. ロア追跡編" && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFruLinkModal(true)}
+                      className="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[#0284c7]" />
+                      SNS「フルリンク」を開く
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => toggleFavoriteEpisode(currentEpisode.id)}
@@ -1883,31 +1711,46 @@ export default function HomePage() {
                     />
                     お気に入り
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowEditor(true)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" /> この話を編集
-                  </button>
                 </div>
               </div>
 
               {/* ストーリー本文コンテナ */}
               <div className="bg-white rounded-[8px] border border-[#dce4ec] border-l-[3.5px] border-l-[#9bc2e6] px-5 sm:px-9 py-6 shadow-xs">
-                <StoryBlocks
-                  blocks={currentEpisode.blocks}
-                  assets={db.assets}
-                  characters={db.characters}
-                  highlightBlockId={highlightBlockId}
-                  searchQuery={searchQuery}
-                  bookmarkedBlockIds={currentEpBookmarkedIds}
-                  onToggleBookmarkBlock={toggleBookmarkBlock}
-                  senseiName={senseiName}
-                  hideSe={hideSe}
-                  hideBg={hideBg}
-                />
+                {episodeLoadError && !hasEpisodeBlocksLoaded(currentEpisode.id) ? (
+                  <div className="py-10 text-center space-y-3">
+                    <p className="text-sm font-bold text-rose-600">
+                      {episodeLoadError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setEpisodeReloadNonce((n) => n + 1)}
+                      className="px-4 py-2 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-bold cursor-pointer"
+                    >
+                      再読み込み
+                    </button>
+                  </div>
+                ) : !hasEpisodeBlocksLoaded(currentEpisode.id) ||
+                  loadingEpisodeId === currentEpisode.id ? (
+                  <div className="py-14 flex flex-col items-center justify-center gap-3 text-slate-500">
+                    <div className="w-7 h-7 border-3 border-sky-500 border-t-transparent rounded-full animate-spin" />
+                    <span className="text-xs font-bold">
+                      エピソード本文を読み込み中...
+                    </span>
+                  </div>
+                ) : (
+                  <StoryBlocks
+                    blocks={currentEpisode.blocks}
+                    assets={db.assets}
+                    characters={db.characters}
+                    highlightBlockId={highlightBlockId}
+                    searchQuery={searchQuery}
+                    bookmarkedBlockIds={currentEpBookmarkedIds}
+                    onToggleBookmarkBlock={toggleBookmarkBlock}
+                    senseiName={senseiName}
+                    hideSe={hideSe}
+                    hideBg={hideBg}
+                  />
+                )}
               </div>
 
               {/* 前後のエピソード移動フッター */}
@@ -1953,7 +1796,7 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
-              表示するエピソードがありません。右上の「追加・編集」から作成してください。
+              表示するエピソードがありません。左側のメニューからエピソードを選択してください。
             </div>
           )}
         </main>
@@ -1978,21 +1821,13 @@ export default function HomePage() {
         />
       )}
 
-      {/* ブラウザ専用エディタモーダル */}
-      {showEditor && (
-        <StoryEditorModal
-          db={db}
-          initialEpisodeId={currentEpisode?.id}
-          onSaveDb={handleSaveDb}
-          onClose={() => setShowEditor(false)}
+      {/* 作中SNS「フルリンク」アーカイブモーダル */}
+      {showFruLinkModal && (
+        <FruLinkModal
+          open={showFruLinkModal}
+          onClose={() => setShowFruLinkModal(false)}
         />
       )}
-
-      {/* BGMジュークボックスモーダル */}
-      <BgmJukeboxModal
-        open={showBgmModal}
-        onClose={() => setShowBgmModal(false)}
-      />
     </div>
   );
 }

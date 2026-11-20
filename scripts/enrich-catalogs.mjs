@@ -24,7 +24,7 @@ bgmCatalog.tracks.sort((a, b) => {
   if (aNum !== bNum) return aNum - bNum;
   return String(a.title).localeCompare(String(b.title), "ja");
 });
-fs.writeFileSync("src/lib/bgmCatalog.json", JSON.stringify(bgmCatalog, null, 2));
+fs.writeFileSync("src/lib/bgmCatalog.json", JSON.stringify(bgmCatalog));
 console.log(
   "Updated bgmCatalog.json! First 3 tracks:",
   bgmCatalog.tracks.slice(0, 3).map((t) => `#${t.trackNo} ${t.title}`),
@@ -39,7 +39,7 @@ const loc = await fetch("https://schaledb.com/data/jp/localization.min.json").th
 const evs = JSON.parse(fs.readFileSync("tools_work/events.min.json", "utf8"));
 const items = JSON.parse(fs.readFileSync("tools_work/items.min.json", "utf8"));
 const students = JSON.parse(fs.readFileSync("tools_work/jp_tables/students.min.json", "utf8"));
-const epIndex = JSON.parse(fs.readFileSync("src/lib/eventsEpisodeIndex.json", "utf8"));
+const epIndex = JSON.parse(fs.readFileSync("public/data/eventsEpisodeIndex.json", "utf8"));
 const eventsCatalog = JSON.parse(fs.readFileSync("src/lib/eventsCatalog.json", "utf8"));
 
 // 生徒ID -> 学園名（日本語）マップ
@@ -340,9 +340,10 @@ for (const ev of eventsCatalog) {
   ev.hasAfterword = hasAfterword;
   ev.hasMinigameStory = hasMinigameStory;
   ev.releaseYear = openYear;
+  ev.episodeCount = eps.length;
 }
 
-fs.writeFileSync("src/lib/eventsCatalog.json", JSON.stringify(eventsCatalog, null, 2));
+fs.writeFileSync("src/lib/eventsCatalog.json", JSON.stringify(eventsCatalog));
 console.log("Successfully enriched src/lib/eventsCatalog.json!");
 console.log(
   "Check 857, 858, 863:",

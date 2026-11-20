@@ -1,5 +1,5 @@
 /**
- * 汎用検索演算子パーサー＆マッチャー
+ * 汎用検索演算子パーサー＆マッチャー（ひらがな⇔カタカナ＆生徒名ルビ検索対応）
  *
  * サポートする構文：
  * - スペース区切り (AND): `水着 アビドス` または `水着 AND アビドス`
@@ -9,11 +9,71 @@
  * - フィールド・比較演算子: `year:2024`, `year>=2023`, `school:ゲヘナ`, `話者:シロコ`, `bgm:Aoharu` 等
  */
 
+import studentRubyMap from "@/lib/studentRubyMap.json";
+
+export function katakanaToHiragana(str: string): string {
+  return String(str || "")
+    .normalize("NFKC")
+    .replace(/[\u30A1-\u30F6]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    )
+    .toLowerCase();
+}
+
+const RUBY_ENTRIES: { keyHira: string; tokens: string[] }[] = Object.entries(
+  studentRubyMap as Record<string, string>
+).map(([k, v]) => ({
+  keyHira: katakanaToHiragana(k),
+  tokens: katakanaToHiragana(v).split(/\s+/).filter(Boolean),
+}));
+
+const SPEAKER_FIELD_KEYS = [
+  "speaker",
+  "話者",
+  "name",
+  "名前",
+  "生徒",
+  "student",
+  "char",
+];
+
+function findRubyAliases(normalizedValue: string): string[] {
+  if (!normalizedValue) return [];
+  const hasKanji = /[\u4e00-\u9faf]/.test(normalizedValue);
+  if (!hasKanji && normalizedValue.length < 3) return [];
+  if (hasKanji && normalizedValue.length < 2) return [];
+
+  const matches = new Set<string>();
+  for (const entry of RUBY_ENTRIES) {
+    if (entry.tokens.some((tok) => tok.startsWith(normalizedValue))) {
+      matches.add(entry.keyHira);
+    }
+  }
+  return Array.from(matches);
+}
+
+export function includesHiragana(
+  haystack: string | null | undefined,
+  query: string,
+  expandStudentRuby = true
+): boolean {
+  const q = katakanaToHiragana(query).trim();
+  if (!q) return true;
+  const h = katakanaToHiragana(haystack || "");
+  if (h.includes(q)) return true;
+  if (expandStudentRuby) {
+    const aliases = findRubyAliases(q);
+    if (aliases.some((alias) => h.includes(alias))) return true;
+  }
+  return false;
+}
+
 export interface ParsedTerm {
   negated: boolean;
   field?: string;
   op?: ":" | "=" | ">=" | "<=" | ">" | "<";
   value: string;
+  rubyAliases?: string[];
 }
 
 export type ParsedQuery = ParsedTerm[][]; // OR groups of AND terms
@@ -61,17 +121,22 @@ function parseSingleTerm(token: string): ParsedTerm {
 
   const m = body.match(/^([a-zA-Z0-9_\u3040-\u9faf]+)(>=|<=|>|<|:|=)(.+)$/);
   if (m) {
+    const op = m[2] as ParsedTerm["op"];
+    const value = katakanaToHiragana(m[3]);
     return {
       negated,
       field: m[1].toLowerCase(),
-      op: m[2] as ParsedTerm["op"],
-      value: m[3].toLowerCase(),
+      op,
+      value,
+      rubyAliases: op === ":" || op === "=" ? findRubyAliases(value) : undefined,
     };
   }
 
+  const value = katakanaToHiragana(body);
   return {
     negated,
-    value: body.toLowerCase(),
+    value,
+    rubyAliases: findRubyAliases(value),
   };
 }
 
@@ -126,17 +191,43 @@ function matchSingleTerm(term: ParsedTerm, ctx: SearchableItemContext): boolean 
     }
 
     const strTarget = Array.isArray(rawVal)
-      ? rawVal.map((v) => String(v).toLowerCase()).join(" ")
-      : String(rawVal).toLowerCase();
+      ? rawVal.map((v) => katakanaToHiragana(String(v))).join(" ")
+      : katakanaToHiragana(String(rawVal));
 
     if (op === "=") {
-      return strTarget === term.value || strTarget.includes(term.value);
+      return (
+        strTarget === term.value ||
+        strTarget.includes(term.value) ||
+        Boolean(term.rubyAliases?.some((a) => strTarget.includes(a)))
+      );
     }
-    return strTarget.includes(term.value);
+    return (
+      strTarget.includes(term.value) ||
+      Boolean(term.rubyAliases?.some((a) => strTarget.includes(a)))
+    );
   }
 
-  const hay = ctx.text.toLowerCase();
-  return hay.includes(term.value);
+  const hay = katakanaToHiragana(ctx.text);
+  if (hay.includes(term.value)) return true;
+
+  if (term.rubyAliases && term.rubyAliases.length > 0) {
+    if (ctx.fields) {
+      for (const fk of SPEAKER_FIELD_KEYS) {
+        const rawF = ctx.fields[fk];
+        if (rawF !== undefined && rawF !== null) {
+          const fv = Array.isArray(rawF)
+            ? rawF.map((v) => katakanaToHiragana(String(v))).join(" ")
+            : katakanaToHiragana(String(rawF));
+          if (term.rubyAliases.some((a) => fv.includes(a))) return true;
+        }
+      }
+    }
+    if (term.rubyAliases.some((a) => a.length >= 3 && hay.includes(a))) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function matchesParsedQuery(

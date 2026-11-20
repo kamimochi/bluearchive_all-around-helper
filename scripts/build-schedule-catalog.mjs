@@ -1,0 +1,986 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+const ROOT = process.cwd();
+const EVENTS_PATH = path.join(ROOT, "src", "lib", "eventsCatalog.json");
+const STUDENTS_JP_PATH = path.join(ROOT, "public", "data", "studentsCatalog.json");
+const STUDENTS_EN_PATH = path.join(
+  ROOT,
+  "tools_work",
+  "jp_tables",
+  "students_en.min.json"
+);
+const OUT_PATH = path.join(ROOT, "public", "data", "scheduleCatalog.json");
+
+const TERRAIN_JA = {
+  Street: "市街地",
+  Outdoor: "屋外",
+  Outdoors: "屋外",
+  Indoor: "屋内",
+  Indoors: "屋内",
+  Urban: "市街地",
+};
+
+const ARMOR_JA = {
+  LightArmor: "軽装備",
+  Light: "軽装備",
+  HeavyArmor: "重装甲",
+  Heavy: "重装甲",
+  Unarmed: "特殊装甲",
+  Special: "特殊装甲",
+  ElasticArmor: "弾力装甲",
+  Elastic: "弾力装甲",
+  Normal: "ノーマル",
+};
+
+const ATTACK_JA = {
+  Explosion: "爆発",
+  Pierce: "貫通",
+  Mystic: "神秘",
+  Sonic: "振動",
+  Normal: "ノーマル",
+};
+
+const JFD_NAME_JA = {
+  "Shooting Exercise": "合同火力演習・射撃演習",
+  "Defense Exercise": "合同火力演習・防衛演習",
+  "Assault Exercise": "合同火力演習・突破演習",
+  "Escort Exercise": "合同火力演習・護衛演習",
+};
+
+const JFD_BANNER_BY_TYPE = {
+  "Shooting Exercise": "/images/jfd/shooting.webp",
+  "Defense Exercise": "/images/jfd/defense.webp",
+  "Assault Exercise": "/images/jfd/assault.webp",
+  "Escort Exercise": "/images/jfd/escort.webp",
+};
+
+// Explicit WikiTide -> SchaleDB JP Student Id overrides where Wiki EN naming differs
+const RATEUP_ID_OVERRIDES = {
+  Arisu: 10015,
+  "Shiroko (Riding)": 10024,
+  "Shun (Kid)": 10025,
+  "Neru (Bunny Girl)": 10026,
+  "Karin (Bunny Girl)": 10027,
+  "Asuna (Bunny Girl)": 10028,
+  "Utaha (Cheerleader)": 10051,
+  "Akane (Bunny Girl)": 20019,
+  "Yuuka (Sportswear)": 10053,
+  "Mari (Sportswear)": 10054,
+  "Arisu (Maid)": 10066,
+  "Toki (Bunny Girl)": 10067,
+  "Kotori (Cheerleader)": 10076,
+  "Haruna (Sportswear)": 20030,
+  "Hare (Camping)": 10085,
+  "Kotama (Camping)": 10084,
+  "Hoshino (Battle)": 10098,
+  "Shiroko＊Terror": 10100,
+  "Mari (Idol)": 10105,
+  "Sakurako (Idol)": 10106,
+  "Yuuka (Pajama)": 10108,
+  "Noa (Pajama)": 10109,
+  "Asuna (School Uniform)": 10112,
+  "Neru (School Uniform)": 10111,
+  "Maki (Camping)": 20042,
+  "Rio (Battle)": 10133,
+  "Himari (Battle)": 20054,
+  "Arisu (Battle)": 10134,
+  "Yuzu (Battle)": 20055,
+  "Eimi (Battle)": 10136,
+  "Koyuki (Pajama)": 20056,
+  "Akane (School Uniform)": 20057,
+};
+
+function wikiFileUrl(filename) {
+  const clean = filename.trim().replace(/ /g, "_");
+  if (!clean) return undefined;
+  const md5 = crypto.createHash("md5").update(clean).digest("hex");
+  return `https://static.wikitide.net/bluearchivewiki/${md5[0]}/${md5.slice(0, 2)}/${encodeURIComponent(clean)}`;
+}
+
+function parseIsoOrJstToUnix(raw) {
+  if (!raw) return null;
+  let s = raw.trim();
+  if (!s) return null;
+  // Format 1: 2022/03/09 11:00 (JST)
+  if (/^\d{4}\/\d{2}\/\d{2}/.test(s)) {
+    const normalized = s.replace(/\//g, "-").replace(" ", "T");
+    const withSec = normalized.length === 16 ? `${normalized}:00+09:00` : `${normalized}+09:00`;
+    const ms = Date.parse(withSec);
+    return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+  }
+  // Format 2: 2026-01-07T11:00+09 or +09:00
+  s = s.replace(/([+-]\d{2})$/, "$1:00");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) s += "T00:00:00+09:00";
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
+function jstRange(startDateStr, endDateStr) {
+  const s = Date.parse(`${startDateStr}T00:00:00+09:00`);
+  const e = Date.parse(`${(endDateStr || startDateStr)}T23:59:59+09:00`);
+  return [Math.floor(s / 1000), Math.floor(e / 1000)];
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.json();
+}
+
+async function fetchJsonWithFallback(urls) {
+  let lastErr;
+  for (const url of urls) {
+    try {
+      return await fetchJson(url);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("All URLs failed");
+}
+
+async function checkImageUrls(urls, concurrency = 18) {
+  const validSet = new Set();
+  const list = [...new Set(urls.filter(Boolean))];
+  let idx = 0;
+
+  async function worker() {
+    while (idx < list.length) {
+      const i = idx++;
+      const url = list[i];
+      try {
+        const res = await fetch(url, { method: "HEAD" });
+        const ct = res.headers.get("content-type") || "";
+        if (res.ok && ct.startsWith("image/")) {
+          validSet.add(url);
+        }
+      } catch {
+        // Ignore broken image
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  return validSet;
+}
+
+function mapGachaKind(wikiType) {
+  switch (wikiType) {
+    case "FesGacha":
+      return "fes";
+    case "SelectPickupFesGacha":
+      return "select_fes";
+    case "LimitedGacha":
+      return "limited";
+    case "SelectPickupLimitedGacha":
+      return "select_limited";
+    case "SelectPickupGacha":
+      return "select_pickup";
+    default:
+      return "pickup";
+  }
+}
+
+function parseDayStart(sec) {
+  const d = new Date(sec * 1000 + 9 * 3600 * 1000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+function getJstYmdParts(sec) {
+  const d = new Date(sec * 1000 + 9 * 3600 * 1000);
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+  };
+}
+
+function normalizeTitleKey(s) {
+  return String(s || "")
+    .replace(/[\s　〜～・\-!！?？「」『』()（）]/g, "")
+    .toLowerCase();
+}
+
+function parseJpPeriodFromNewsHtml(html) {
+  const plain = String(html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ");
+  // Matches: 開催期間 2026年11月11日(水) メンテナンス後 ~ 2026年11月25日(水) 10:59
+  const m = plain.match(
+    /開催期間\s*(\d{4})年(\d{1,2})月(\d{1,2})日[^~～\d]*(?:(\d{1,2}):(\d{2})|メンテナンス後)[^~～]*[~～〜]\s*(\d{4})年(\d{1,2})月(\d{1,2})日[^0-9]*(\d{1,2}):(\d{2})/
+  );
+  if (!m) return null;
+  const sH = m[4] ? Number(m[4]) : 17;
+  const sMin = m[5] ? Number(m[5]) : 0;
+  const sStr = `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}T${String(sH).padStart(2, "0")}:${String(sMin).padStart(2, "0")}:00+09:00`;
+  const eStr = `${m[6]}-${String(m[7]).padStart(2, "0")}-${String(m[8]).padStart(2, "0")}T${String(m[9]).padStart(2, "0")}:${String(m[10]).padStart(2, "0")}:00+09:00`;
+  const startAt = Math.floor(Date.parse(sStr) / 1000);
+  const endAt = Math.floor(Date.parse(eStr) / 1000);
+  if (!Number.isFinite(startAt) || !Number.isFinite(endAt)) return null;
+  return [startAt, endAt];
+}
+
+async function main() {
+  const nowUnix = Math.floor(Date.now() / 1000);
+  const eventsCatalog = JSON.parse(fs.readFileSync(EVENTS_PATH, "utf8"));
+  const jpStudents = JSON.parse(fs.readFileSync(STUDENTS_JP_PATH, "utf8"));
+
+  // Preserve existing permanent addition / mini story timeline markers across rebuilds
+  const existingPermAdditionMap = new Map();
+  try {
+    if (fs.existsSync(OUT_PATH)) {
+      const prevOut = JSON.parse(fs.readFileSync(OUT_PATH, "utf8"));
+      for (const prevItem of prevOut.items || []) {
+        if (prevItem?.isPermanentAddition) {
+          existingPermAdditionMap.set(prevItem.id, prevItem);
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  let enRaw = {};
+  if (fs.existsSync(STUDENTS_EN_PATH)) {
+    enRaw = JSON.parse(fs.readFileSync(STUDENTS_EN_PATH, "utf8"));
+  } else {
+    try {
+      enRaw = await fetchJsonWithFallback([
+        "https://raw.githubusercontent.com/lonqie/SchaleDB/main/data/en/students.min.json",
+        "https://schaledb.com/data/en/students.min.json",
+      ]);
+      console.log("Fetched SchaleDB EN students fallback from remote.");
+    } catch (err) {
+      console.warn("Could not load EN students list, relying on studentsCatalog.json + overrides:", err.message);
+    }
+  }
+  const enList = Array.isArray(enRaw) ? enRaw : Object.values(enRaw);
+
+  // Fetch recent official bluearchive.jp announcements so:
+  // (a) unannounced future datamined gacha/event leaks are strictly excluded, and
+  // (b) newly live official rerun events missing from static snapshots are patched in.
+  let officialNewsRows = [];
+  try {
+    const newsApi = await fetchJson(
+      "https://api-web.bluearchive.jp/api/news/list?typeId=&pageNum=50&pageIndex=1"
+    );
+    officialNewsRows = newsApi?.data?.rows || [];
+    console.log("Fetched official bluearchive.jp announcements:", officialNewsRows.length);
+  } catch (err) {
+    console.warn("Official news fetch failed, falling back to nowUnix cutoff:", err.message);
+  }
+
+  const officialAnnouncementBlob = officialNewsRows
+    .map((r) => `${r.summary || ""} ${r.content || ""}`)
+    .join("\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ");
+
+  const isOfficiallyAnnouncedFutureGacha = (startAtSec, students, rawNameJp, rawNameEn) => {
+    if (!officialNewsRows.length) return false;
+    const jp = getJstYmdParts(startAtSec);
+    // Require exact start calendar date (e.g. "2026年11月18日" or "11月18日") in an announcement naming these students/banner
+    const fullDateRe = new RegExp(`${jp.year}年0?${jp.month}月0?${jp.day}日`);
+    const shortDateRe = new RegExp(`(?<!\\d)0?${jp.month}月0?${jp.day}日`);
+
+    return officialNewsRows.some((r) => {
+      if (!/ピックアップ募集/.test(r.summary || "")) return false;
+      const text = `${r.summary || ""} ${r.content || ""}`
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/g, " ");
+      if (!fullDateRe.test(text) && !shortDateRe.test(text)) return false;
+      if (rawNameJp && text.includes(rawNameJp)) return true;
+      if (rawNameEn && text.includes(rawNameEn)) return true;
+      if (!students.length) return false;
+      return students.every((st) => {
+        const baseName = st.name.replace(/（.*?）/g, "").trim();
+        return text.includes(st.name) || (baseName && text.includes(baseName));
+      });
+    });
+  };
+
+  const jpById = new Map(jpStudents.map((s) => [s.id, s]));
+  const enNameToId = new Map();
+  for (const s of jpStudents) {
+    if (s.spritePrefix) {
+      const sp = s.spritePrefix.toLowerCase();
+      enNameToId.set(sp, s.id);
+      enNameToId.set(sp.replace(/_/g, " "), s.id);
+    }
+    if (s.pathName) {
+      enNameToId.set(s.pathName.toLowerCase(), s.id);
+    }
+  }
+  for (const s of enList) {
+    enNameToId.set(s.Name.toLowerCase(), s.Id);
+    enNameToId.set(s.Name.replace(/\s+/g, "_").toLowerCase(), s.Id);
+  }
+  for (const [alias, id] of Object.entries(RATEUP_ID_OVERRIDES)) {
+    enNameToId.set(alias.toLowerCase(), id);
+  }
+
+  const items = [];
+
+  // 1. Story Events (initial + rerun) from src/lib/eventsCatalog.json
+  const eventPeriods = [];
+  const emittedEventKeys = new Set();
+  for (const ev of eventsCatalog) {
+    if (ev.openJp && ev.closeJp) {
+      if (ev.openJp > nowUnix && !officialAnnouncementBlob.includes(ev.name)) {
+        console.log("Skipped unannounced future event:", ev.name);
+      } else {
+        const isPermanentPool = ev.closeJp - ev.openJp > 60 * 86400;
+        items.push({
+          id: `event-${ev.schaleId}-orig`,
+          category: "event",
+          title: ev.name,
+          subTitle: ev.welfareStudent
+            ? `${ev.fullTitle} / 配布: ${ev.welfareStudent.name}`
+            : ev.fullTitle,
+          startAt: ev.openJp,
+          endAt: ev.closeJp,
+          isPermanentPool,
+          isRerun: false,
+          bannerUrl: ev.bgImageUrl,
+          logoUrl: ev.logoImageUrl,
+          eventSchaleId: ev.schaleId,
+          tag: isPermanentPool
+            ? "常設コンテンツ"
+            : ev.kind === "special"
+              ? "特殊作戦"
+              : "初回",
+        });
+        emittedEventKeys.add(`${ev.schaleId}:orig`);
+        if (!isPermanentPool) {
+          eventPeriods.push({
+            schaleId: ev.schaleId,
+            startAt: ev.openJp,
+            endAt: ev.closeJp,
+          });
+        }
+      }
+    }
+    if (ev.rerunOpenJp && ev.rerunCloseJp) {
+      if (ev.rerunOpenJp > nowUnix && !officialAnnouncementBlob.includes(ev.name)) {
+        console.log("Skipped unannounced future rerun event:", ev.name);
+      } else {
+        items.push({
+          id: `event-${ev.schaleId}-rerun`,
+          category: "event",
+          title: `${ev.name}（復刻）`,
+          subTitle: ev.welfareStudent
+            ? `復刻開催 / 配布: ${ev.welfareStudent.name}`
+            : "復刻開催",
+          startAt: ev.rerunOpenJp,
+          endAt: ev.rerunCloseJp,
+          isRerun: true,
+          bannerUrl: ev.bgImageUrl,
+          logoUrl: ev.logoImageUrl,
+          eventSchaleId: ev.schaleId,
+          tag: "復刻",
+        });
+        emittedEventKeys.add(`${ev.schaleId}:rerun:${Math.floor(ev.rerunOpenJp / 86400)}`);
+        eventPeriods.push({
+          schaleId: ev.schaleId,
+          startAt: ev.rerunOpenJp,
+          endAt: ev.rerunCloseJp,
+        });
+      }
+    }
+    if (ev.permanentOpenJp) {
+      const permId = `event-${ev.schaleId}-perm`;
+      if (!existingPermAdditionMap.has(permId)) {
+        existingPermAdditionMap.set(permId, {
+          id: permId,
+          category: "event",
+          title: `${ev.name}（常設化）`,
+          subTitle: "イベント常設化（この日からいつでも挑戦可能）",
+          startAt: ev.permanentOpenJp,
+          endAt: ev.permanentOpenJp + 86400,
+          isPermanentAddition: true,
+          additionKind: "イベント常設化",
+          eventSchaleId: ev.schaleId,
+          bannerUrl: ev.bgImageUrl,
+          logoUrl: ev.logoImageUrl,
+          tag: "常設化",
+        });
+      }
+    }
+  }
+
+  // 1b. Supplement officially announced live/recent rerun events missing from static snapshot
+  let eventsCatalogDirty = false;
+  for (const row of officialNewsRows) {
+    const sum = row.summary || "";
+    const mTitle = sum.match(/【復刻イベント】「([^」]+)」/);
+    if (!mTitle) continue;
+    const range = parseJpPeriodFromNewsHtml(row.content);
+    if (!range) continue;
+    const [openAt, closeAt] = range;
+    const norm = normalizeTitleKey(mTitle[1]);
+    const matched = eventsCatalog.find(
+      (ev) =>
+        normalizeTitleKey(ev.name) === norm ||
+        normalizeTitleKey(ev.fullTitle) === norm ||
+        normalizeTitleKey(ev.name).includes(norm.slice(0, 8))
+    );
+    if (!matched) continue;
+    if (!matched.rerunOpenJp || !matched.rerunCloseJp) {
+      matched.rerunOpenJp = openAt;
+      matched.rerunCloseJp = closeAt;
+      eventsCatalogDirty = true;
+    }
+    const dup = eventPeriods.some(
+      (ep) =>
+        ep.schaleId === matched.schaleId && Math.abs(ep.startAt - openAt) <= 7 * 86400
+    );
+    if (dup) continue;
+    items.push({
+      id: `event-${matched.schaleId}-rerun`,
+      category: "event",
+      title: `${matched.name}（復刻）`,
+      subTitle: matched.welfareStudent
+        ? `復刻開催 / 配布: ${matched.welfareStudent.name}`
+        : "復刻開催",
+      startAt: openAt,
+      endAt: closeAt,
+      isRerun: true,
+      bannerUrl: matched.bgImageUrl,
+      logoUrl: matched.logoImageUrl,
+      eventSchaleId: matched.schaleId,
+      tag: "復刻",
+    });
+    eventPeriods.push({
+      schaleId: matched.schaleId,
+      startAt: openAt,
+      endAt: closeAt,
+    });
+    console.log(
+      `Supplemented live official rerun event: ${matched.name} (${parseDayStart(openAt)} ~ ${parseDayStart(closeAt)})`
+    );
+  }
+  if (eventsCatalogDirty) {
+    fs.writeFileSync(EVENTS_PATH, JSON.stringify(eventsCatalog), "utf8");
+    console.log(`Updated ${EVENTS_PATH} with newly synced rerun dates.`);
+  }
+
+  for (const permItem of existingPermAdditionMap.values()) {
+    items.push(permItem);
+  }
+
+  // 1c. Officially teased upcoming events (overview-only announcements prior to full patch notes)
+  const UPCOMING_TEASER_EVENTS = [
+    {
+      id: "event-upcoming-wildhunt-202611",
+      title: "踊らされし芸術～象牙の塔と招かれざる客～",
+      subTitle: "ワイルドハント芸術学院・芸術評議会 新規イベント（概要公開・終了日時未確定）",
+      startIso: "2026-11-25T17:00:00+09:00",
+      endIso: "2026-12-09T10:59:00+09:00",
+      bannerUrl: "/images/events/upcoming-wildhunt-202611.webp",
+      tag: "概要公開・予定",
+      notes:
+        "2026年11月20日に公式予告で概要のみ公開。11月25日(水)メンテナンス後より開催予定（終了日時および新規ピックアップ生徒の詳細は続報待ち・暫定2週間表示）。ワイルドハント芸術学院の生徒会組織「芸術評議会」からの調査協力要請をきっかけに展開されるストーリー。",
+    },
+  ];
+  const externalTeasersPath = path.join(ROOT, "public", "data", "upcomingTeasers.json");
+  if (fs.existsSync(externalTeasersPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(externalTeasersPath, "utf8"));
+      const extList = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.events) ? parsed.events : [];
+      const knownTeaserIds = new Set(UPCOMING_TEASER_EVENTS.map((t) => t.id));
+      for (const ext of extList) {
+        if (ext && ext.id && ext.title && ext.startIso && ext.endIso && !knownTeaserIds.has(ext.id)) {
+          UPCOMING_TEASER_EVENTS.push(ext);
+          knownTeaserIds.add(ext.id);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not parse public/data/upcomingTeasers.json:", err.message);
+    }
+  }
+  for (const teaser of UPCOMING_TEASER_EVENTS) {
+    const startAt = Math.floor(Date.parse(teaser.startIso) / 1000);
+    const endAt = Math.floor(Date.parse(teaser.endIso) / 1000);
+    const normTitle = normalizeTitleKey(teaser.title);
+    const alreadyExists = items.some(
+      (it) =>
+        it.category === "event" &&
+        !it.isPermanentAddition &&
+        (normalizeTitleKey(it.title).includes(normTitle.slice(0, 8)) ||
+          Math.abs(it.startAt - startAt) <= 3 * 86400)
+    );
+    if (!alreadyExists && Number.isFinite(startAt) && Number.isFinite(endAt)) {
+      items.push({
+        id: teaser.id,
+        category: "event",
+        title: teaser.title,
+        subTitle: teaser.subTitle,
+        startAt,
+        endAt,
+        isRerun: false,
+        bannerUrl: teaser.bannerUrl,
+        tag: teaser.tag,
+        notes: teaser.notes,
+      });
+      console.log(`Added officially teased upcoming event: ${teaser.title}`);
+    }
+  }
+
+  // 2. JP Pickup Gacha Banners (2021..2027) from WikiTide Banner_List
+  const unresolvedNames = new Set();
+  const candidateBannerUrls = [];
+  const gachaItems = [];
+
+  for (const year of [2021, 2022, 2023, 2024, 2025, 2026, 2027]) {
+    const api = await fetchJson(
+      `https://bluearchive.wiki/w/api.php?action=query&titles=Banner_List/Banners_of_${year}&prop=revisions&rvprop=content&rvslots=main&format=json`
+    );
+    const page = Object.values(api.query.pages)[0];
+    if (!page || page.missing || !page.revisions?.[0]?.slots?.main?.["*"]) {
+      continue;
+    }
+    const text = page.revisions[0].slots.main["*"];
+    const parts = text.split(/\{\{Banner\b(?!Table)/g).slice(1);
+    for (const part of parts) {
+      const endIdx = part.indexOf("}}");
+      if (endIdx < 0) continue;
+      const body = part.slice(0, endIdx);
+      const fields = {};
+      for (const line of body.split(/\r?\n/)) {
+        const m = line.match(/^\s*\|\s*([^=\s]+)\s*=\s*(.*)$/);
+        if (m) fields[m[1].trim()] = m[2].trim();
+      }
+      if (fields.Server !== "JP") continue;
+      const startAt = parseIsoOrJstToUnix(fields.Start_date);
+      const endAt = parseIsoOrJstToUnix(fields.End_date);
+      if (!startAt || !endAt) continue;
+
+      const rawStudents = (fields.Rateup_character || "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const students = [];
+      for (const rawName of rawStudents) {
+        const id = enNameToId.get(rawName.toLowerCase());
+        if (!id) {
+          unresolvedNames.add(rawName);
+          continue;
+        }
+        const jp = jpById.get(id);
+        students.push({
+          id,
+          name: jp
+            ? id === 10098
+              ? "ホシノ（臨戦）"
+              : jp.name
+            : rawName,
+        });
+      }
+
+      const isPermanentPool = endAt - startAt > 60 * 86400;
+      const rawNameJp = (fields.NameJP || "").trim();
+      const rawNameEn = (fields.NameEN || "").trim();
+
+      // Strictly exclude leaked / unannounced future gacha banners (e.g. WikiTide datamined schedule ahead of official announcement)
+      if (
+        startAt > nowUnix &&
+        !isOfficiallyAnnouncedFutureGacha(startAt, students, rawNameJp, rawNameEn)
+      ) {
+        console.log(
+          `Skipped unannounced future gacha: ${parseDayStart(startAt)} ${rawNameJp || rawNameEn} [${students.map((s) => s.name).join(",")}]`
+        );
+        continue;
+      }
+
+      const gachaKind = mapGachaKind(fields.Type);
+      const isRerun = fields.Rerun?.toLowerCase() === "yes";
+      const rerunMatch = (fields.Code || "").match(/_rerun(\d+)/i);
+      const rerunCount = rerunMatch ? Number(rerunMatch[1]) : isRerun ? 1 : 0;
+
+      const bannerUrl = fields.Image ? wikiFileUrl(fields.Image) : undefined;
+      if (bannerUrl) candidateBannerUrls.push(bannerUrl);
+
+      // Link to enclosing / matching story event (covers Week 1 and Week 2 pickups held during a 2-week event)
+      let matchedEvent;
+      if (!isPermanentPool) {
+        const overlapping = eventPeriods.filter(
+          (ep) => startAt >= ep.startAt - 2 * 86400 && endAt <= ep.endAt + 2 * 86400
+        );
+        if (overlapping.length > 0) {
+          overlapping.sort(
+            (a, b) => Math.abs(a.startAt - startAt) - Math.abs(b.startAt - startAt)
+          );
+          matchedEvent = overlapping[0];
+        } else {
+          matchedEvent = eventPeriods.find(
+            (ep) => Math.abs(ep.startAt - startAt) <= 3 * 86400
+          );
+        }
+      }
+
+      const isCollab = /初音ミク|御坂|食蜂|佐天/.test(
+        `${rawNameJp} ${students.map((s) => s.name).join(" ")}`
+      );
+      const kindLabel =
+        isPermanentPool
+          ? "常設・アーカイブ"
+          : gachaKind === "fes"
+            ? "周年フェス"
+            : gachaKind === "select_fes"
+              ? "フェス（セレクト）"
+              : isCollab
+                ? "コラボ限定"
+                : gachaKind === "limited"
+                  ? "期間限定"
+                  : gachaKind === "select_limited"
+                    ? "限定（セレクト）"
+                    : gachaKind === "select_pickup"
+                      ? "ピックアップ（セレクト）"
+                      : "恒常PU";
+
+      // Clean banner title (detect real kana/kanji so symbols like ★★★ don't bypass EN->JP headline fallback)
+      const hasJapaneseChars = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(
+        rawNameJp
+      );
+      const bannerTitle =
+        rawNameJp && hasJapaneseChars
+          ? rawNameJp
+          : students.length > 0
+            ? `${students.map((s) => s.name).join("・")}${isRerun ? "（復刻PU）" : " ピックアップ募集"}`
+            : rawNameJp || rawNameEn || "ピックアップ募集";
+
+      gachaItems.push({
+        id: `gacha-${fields.Id || `${year}-${startAt}-${gachaItems.length}`}`,
+        category: "gacha",
+        title: bannerTitle,
+        subTitle: students.length
+          ? `${students.map((s) => s.name).join(" / ")}`
+          : fields.Notes || undefined,
+        startAt,
+        endAt,
+        isPermanentPool,
+        isRerun,
+        rerunCount,
+        gachaKind,
+        bannerUrl,
+        students,
+        eventSchaleId: matchedEvent?.schaleId,
+        notes: fields.Notes || undefined,
+        tag: isRerun ? `${kindLabel}・復刻` : kindLabel,
+      });
+    }
+  }
+
+  console.log("Checking banner image URLs:", new Set(candidateBannerUrls).size);
+  const validBannerSet = await checkImageUrls(candidateBannerUrls, 20);
+
+  // Cache each student's verified earlier banner image so upcoming un-uploaded reruns fallback gracefully
+  const studentFallbackBanner = new Map();
+  for (const g of gachaItems) {
+    if (g.bannerUrl && validBannerSet.has(g.bannerUrl) && g.students?.length === 1) {
+      studentFallbackBanner.set(g.students[0].id, g.bannerUrl);
+    }
+  }
+
+  let droppedBanners = 0;
+  let reusedFallbackBanners = 0;
+  for (const g of gachaItems) {
+    if (g.bannerUrl && !validBannerSet.has(g.bannerUrl)) {
+      const reused =
+        g.students?.length === 1 ? studentFallbackBanner.get(g.students[0].id) : undefined;
+      if (reused) {
+        g.bannerUrl = reused;
+        reusedFallbackBanners++;
+      } else {
+        droppedBanners++;
+        delete g.bannerUrl;
+      }
+    }
+    items.push(g);
+  }
+  console.log(
+    `Gacha parsed: ${gachaItems.length}, valid images: ${validBannerSet.size}, reused fallback: ${reusedFallbackBanners}, omitted: ${droppedBanners}`
+  );
+  if (unresolvedNames.size > 0) {
+    console.warn("WARNING unresolved banner students:", [...unresolvedNames]);
+  }
+
+  // 3. Total Assault & Grand Assault from SchaleDB raids.min.json
+  const raidsData = await fetchJsonWithFallback([
+    "https://schaledb.com/data/jp/raids.min.json",
+    "https://raw.githubusercontent.com/lonqie/SchaleDB/main/data/jp/raids.min.json",
+  ]);
+  const raidById = new Map(raidsData.Raid.map((r) => [r.Id, r]));
+  const portraitCandidates = [];
+
+  const getBossPortraitUrl = (devName) => {
+    const clean = devName.replace(/^Raid/, "");
+    const u = `https://schaledb.com/images/raid/Boss_Portrait_${clean}_Lobby.png`;
+    portraitCandidates.push(u);
+    return u;
+  };
+
+  const raidSeasonGroup = raidsData.RaidSeasons?.[0];
+  const raidItems = [];
+  if (raidSeasonGroup) {
+    for (const s of raidSeasonGroup.Seasons || []) {
+      const boss = raidById.get(s.RaidId);
+      const terrain = TERRAIN_JA[s.Terrain] || s.Terrain;
+      const armor = boss ? ARMOR_JA[boss.ArmorType] || boss.ArmorType : undefined;
+      const attack = boss
+        ? ATTACK_JA[boss.BulletTypeInsane || boss.BulletType] || boss.BulletType
+        : undefined;
+      raidItems.push({
+        id: `ta-${s.SeasonId}`,
+        category: "total_assault",
+        title: `総力戦「${boss?.Name || `Raid#${s.RaidId}`}」`,
+        subTitle: `第${s.SeasonDisplay}回 ・ ${terrain}${armor ? ` ・ ${armor}` : ""}`,
+        startAt: s.Start,
+        endAt: s.End,
+        season: s.SeasonDisplay,
+        terrain,
+        bossName: boss?.Name,
+        armorType: armor,
+        attackType: attack,
+        bannerUrl: boss ? getBossPortraitUrl(boss.DevName) : undefined,
+        tag: `S${s.SeasonDisplay}・${terrain}`,
+      });
+    }
+
+    for (const s of raidSeasonGroup.EliminateSeasons || []) {
+      const boss = raidById.get(s.RaidId);
+      const terrain = TERRAIN_JA[s.Terrain] || s.Terrain;
+      const armors = Object.keys(s.OpenDifficulty || {})
+        .map((k) => ARMOR_JA[k] || k)
+        .join("/");
+      const tormentArmors = Object.entries(s.OpenDifficulty || {})
+        .filter(([, lv]) => Number(lv) >= 6)
+        .map(([k]) => ARMOR_JA[k] || k)
+        .join("/");
+      const attack = boss
+        ? ATTACK_JA[boss.BulletTypeInsane || boss.BulletType] || boss.BulletType
+        : undefined;
+      raidItems.push({
+        id: `ga-${s.SeasonId}`,
+        category: "grand_assault",
+        title: `大決戦「${boss?.Name || `Raid#${s.RaidId}`}」`,
+        subTitle: `第${s.SeasonDisplay}回 ・ ${terrain}${armors ? ` ・ ${armors}` : ""}${tormentArmors ? `（Torment: ${tormentArmors}）` : ""}`,
+        startAt: s.Start,
+        endAt: s.End,
+        season: s.SeasonDisplay,
+        terrain,
+        bossName: boss?.Name,
+        armorType: armors || undefined,
+        attackType: attack,
+        notes:
+          tormentArmors && attack && armors
+            ? `攻撃タイプ(Insane/Torment): ${attack} ／ 防御タイプ: ${armors.replace(/\//g, "・")} ／ Torment開放: ${tormentArmors.replace(/\//g, "・")}`
+            : undefined,
+        bannerUrl: boss ? getBossPortraitUrl(boss.DevName) : undefined,
+        tag: `S${s.SeasonDisplay}・${terrain}`,
+      });
+    }
+  }
+
+  // 4. Limit Break Assault (制約解除決戦) from WikiTide + MultiFloorRaid boss map
+  const mfrBossMap = new Map();
+  for (const m of raidsData.MultiFloorRaid || []) {
+    if (m.DevName === "EN0008") mfrBossMap.set("Set", m);
+    if (m.DevName === "EN0009") mfrBossMap.set("Chokmah", m);
+    if (m.DevName === "EN0011") mfrBossMap.set("Tiphareth", m);
+  }
+  const lbaApi = await fetchJson(
+    "https://bluearchive.wiki/w/api.php?action=query&titles=Limit_Break_Assault&prop=revisions&rvprop=content&rvslots=main&format=json"
+  );
+  const lbaText = Object.values(lbaApi.query.pages)[0].revisions[0].slots.main["*"];
+  const lbaBlocks = lbaText.match(/\{\{Raid[\s\S]*?\}\}/g) || [];
+  for (const b of lbaBlocks) {
+    if (!/Server\s*=\s*JP/i.test(b)) continue;
+    const getF = (k) => {
+      const m = b.match(new RegExp(`\\|${k}\\s*=\\s*([^|\\n}]*)`));
+      return m ? m[1].trim() : "";
+    };
+    const startAt = parseIsoOrJstToUnix(getF("Start_date"));
+    const endAt = parseIsoOrJstToUnix(getF("End_date"));
+    if (!startAt || !endAt) continue;
+    const rawName = getF("Name");
+    let bossName = rawName;
+    let devName = "";
+    if (/Set/i.test(rawName)) {
+      bossName = mfrBossMap.get("Set")?.Name || "セトの憤怒";
+      devName = "EN0008";
+    } else if (/Chokmah/i.test(rawName)) {
+      bossName = mfrBossMap.get("Chokmah")?.Name || "コクマー";
+      devName = "EN0009";
+    } else if (/Tiphareth/i.test(rawName)) {
+      bossName = mfrBossMap.get("Tiphareth")?.Name || "ティファレト";
+      devName = "EN0011";
+    }
+    const season = Number(getF("Season")) || undefined;
+    const terrain = TERRAIN_JA[getF("Environment")] || getF("Environment");
+    const armor = ARMOR_JA[getF("Challenge")] || getF("Challenge");
+    raidItems.push({
+      id: `lba-${season || startAt}`,
+      category: "limit_break",
+      title: `制約解除決戦「${bossName}」`,
+      subTitle: `${season ? `第${season}回 ・ ` : ""}${terrain}${armor ? ` ・ ${armor}` : ""}`,
+      startAt,
+      endAt,
+      season,
+      terrain,
+      bossName,
+      armorType: armor,
+      bannerUrl: devName ? getBossPortraitUrl(devName) : undefined,
+      tag: `${armor || "特殊"}・${terrain}`,
+    });
+  }
+
+  const validPortraitSet = await checkImageUrls(portraitCandidates, 12);
+  for (const r of raidItems) {
+    if (r.bannerUrl && !validPortraitSet.has(r.bannerUrl)) delete r.bannerUrl;
+    items.push(r);
+  }
+
+  // 5. Joint Firing Drill (合同火力演習) JP table from WikiTide
+  const jfdApi = await fetchJson(
+    "https://bluearchive.wiki/w/api.php?action=parse&page=Joint_Firing_Drill&prop=text&format=json"
+  );
+  const jfdHtml = jfdApi.parse.text["*"];
+  const tables = jfdHtml.match(/<table class="wikitable eventtable[\s\S]*?<\/table>/g) || [];
+  if (tables[0]) {
+    const trs = tables[0].match(/<tr[\s\S]*?<\/tr>/g) || [];
+    let seasonNo = 0;
+    for (const tr of trs) {
+      const tds = [...tr.matchAll(/<td[\s\S]*?>([\s\S]*?)<\/td>/g)].map((m) =>
+        m[1]
+          .replace(/<style[\s\S]*?<\/style>/g, "")
+          .replace(/<span[^>]*class="[^"]*relative[^"]*"[^>]*>[\s\S]*?<\/span>/g, "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+      );
+      if (tds.length < 3) continue;
+      const startAt = parseIsoOrJstToUnix(tds[1]);
+      const endAt = parseIsoOrJstToUnix(tds[2]);
+      if (!startAt || !endAt) continue;
+      seasonNo++;
+      const enType = tds[0];
+      const jaTitle = JFD_NAME_JA[enType] || `合同火力演習（${enType}）`;
+      items.push({
+        id: `jfd-${seasonNo}-${startAt}`,
+        category: "jfd",
+        title: jaTitle,
+        subTitle: `第${seasonNo}回${tds[3] ? ` ・ ${tds[3]}` : ""}`,
+        startAt,
+        endAt,
+        season: seasonNo,
+        bannerUrl: JFD_BANNER_BY_TYPE[enType],
+        tag: `#${seasonNo}`,
+      });
+    }
+  }
+
+  // 6. Verified Out-of-Game Events (JP Livestreams / FES / Official Collaborations)
+  // Note: Strictly uses verified JP dates; toggleable in Calendar UI so it never clutters default view.
+  const externalRaw = [
+    ["ext-live-05", "ブルアカらいぶ！はーふあにばスペシャル！", "公式生放送（0.5周年）", "2021-07-24", "2021-07-24", "生放送"],
+    ["ext-live-10", "ブルアカらいぶ！ふぁーすとあにばSP！", "公式生放送（1周年）", "2022-01-24", "2022-01-24", "生放送"],
+    ["ext-live-15", "ブルアカらいぶ！わくわくが止まらない夏直前SP！", "公式生放送（1.5周年）", "2022-07-23", "2022-07-23", "生放送"],
+    ["ext-fes-2023", "ブルアカふぇす！（2周年）＆生放送", "ベルサール秋葉原 / せかんどあにばSP", "2023-01-22", "2023-01-22", "リアルイベント"],
+    ["ext-atre-2023", "アトレ秋葉原 コラボ（2023）", "2周年記念ポップアップショップ", "2023-02-01", "2023-02-14", "コラボ"],
+    ["ext-live-25", "ブルアカらいぶ！あっちっちSP", "公式生放送（2.5周年）", "2023-07-22", "2023-07-22", "生放送"],
+    ["ext-live-2023-10", "ブルアカらいぶ！学園都市へようこそ！SP", "公式生放送（秋季）", "2023-10-20", "2023-10-20", "生放送"],
+    ["ext-live-2023-12", "ブルアカらいぶ！めりくり！", "公式生放送（クリスマス）", "2023-12-24", "2023-12-24", "生放送"],
+    ["ext-fes-2024", "ブルアカふぇす！〜3きゅーべりーまっち、先生♪〜", "幕張メッセ / 3周年生放送", "2024-01-20", "2024-01-21", "リアルイベント"],
+    ["ext-atre-2024", "アトレ秋葉原 コラボ（2024）", "3周年記念ポップアップショップ", "2024-02-01", "2024-02-15", "コラボ"],
+    ["ext-jr-kyoto-2024", "JR東海 推し旅×ブルーアーカイブ 京都コラボ", "新幹線車内ボイス・スタンプラリー", "2024-04-16", "2024-05-12", "コラボ"],
+    ["ext-majsoul-2024", "雀魂（じゃんたま）× ブルーアーカイブ コラボ", "シロコ・ホシノ・アル・ムツキ雀士実装", "2024-04-17", "2024-05-08", "ゲームコラボ"],
+    ["ext-live-kyoto-2024", "ブルアカらいぶ！いとをかし☆春の京都旅行SP", "公開生放送（京都国際会館）", "2024-04-20", "2024-04-20", "生放送"],
+    ["ext-live-2024-06", "ブルアカらいぶ！ざびぎにんぐおぶさまーSP！", "公式生放送", "2024-06-23", "2024-06-23", "生放送"],
+    ["ext-live-35", "夏のブルアカらいぶ！はっぴ～さま～しょ～たいむ！SP", "公開生放送（3.5周年・日本橋）", "2024-07-21", "2024-07-21", "生放送"],
+    ["ext-animax-2024", "Animax Cafe+（スイパラ系列）コラボカフェ", "期間限定コラボカフェ", "2024-09-13", "2024-10-14", "コラボ"],
+    ["ext-live-2024-10", "ブルアカらいぶ！おーたむ！おーたむ！SP", "公式生放送（秋季）", "2024-10-20", "2024-10-20", "生放送"],
+    ["ext-live-2024-12", "ブルアカらいぶ！クリスマス直前！SP！", "公式生放送", "2024-12-22", "2024-12-22", "生放送"],
+    ["ext-fes-2025", "ブルアカふぇす！〜4えばーちゃれんじ♪〜", "幕張メッセ 初の3DAYS / 4周年", "2025-01-17", "2025-01-19", "リアルイベント"],
+    ["ext-famima-2025", "ファミリーマート × ブルーアーカイブ キャンペーン", "4周年記念キャンペーン", "2025-01-21", "2025-02-03", "コラボ"],
+    ["ext-atre-2025", "アトレ秋葉原 コラボ（2025）", "4周年記念ポップアップショップ", "2025-02-01", "2025-02-14", "コラボ"],
+    ["ext-live-2025-04", "ブルアカらいぶ！すぷりんぐはずかむ！SP", "公式生放送", "2025-04-20", "2025-04-20", "生放送"],
+    ["ext-live-2025-05", "ブルアカらいぶ！みに♪", "ミニ生放送", "2025-05-18", "2025-05-18", "生放送"],
+    ["ext-live-2025-06", "ブルアカらいぶ！はろーさまー！SP", "公式生放送", "2025-06-21", "2025-06-21", "生放送"],
+    ["ext-live-45", "夏のブルアカらいぶ！さんしゃいんさまーぱーてぃー！SP", "公式生放送（4.5周年）", "2025-07-19", "2025-07-19", "生放送"],
+    ["ext-live-2025-08", "ブルアカらいぶ！みに♪ 〜りとらい〜", "ミニ生放送", "2025-08-17", "2025-08-17", "生放送"],
+    ["ext-jr-nagoya-2025", "JR東海 推し旅×ブルーアーカイブ（名古屋等）", "新幹線推し旅コラボ企画", "2025-11-20", "2025-12-21", "コラボ"],
+    ["ext-fes-2026", "ブルアカふぇす！〜ごー！ごー！！先生♪〜", "幕張メッセ2DAYS / 5周年・ふぃふすあにばSP", "2026-01-17", "2026-01-18", "リアルイベント"],
+    ["ext-atre-2026", "アトレ秋葉原 コラボ（2026）", "5周年記念ポップアップショップ", "2026-02-01", "2026-02-14", "コラボ"],
+    ["ext-3dlive-2026", "ブルアカみゅーじっく♪ 3D LIVE", "東京ガーデンシアター", "2026-05-23", "2026-05-23", "ライブ"],
+    ["ext-jr-nagoya-2026", "JR東海 推し旅×ブルーアーカイブ 名古屋コラボ", "新幹線推し旅キャンペーン", "2026-05-22", "2026-06-21", "コラボ"],
+    ["ext-live-55", "ブルーアーカイブ 5.5周年生放送 〜これが本当のごー!ごー!!です♪〜", "公式生放送（5.5周年）", "2026-07-26", "2026-07-26", "生放送"],
+    ["ext-lawson-2026", "ローソン × ブルーアーカイブ キャンペーン", "全国ローソンタイアップ", "2026-08-04", "2026-08-17", "コラボ"],
+    ["ext-live-2026-10", "ブルアカらいぶ！秋の夜長、いかがおすごしですか？SP", "公式生放送（秋季）", "2026-10-25", "2026-10-25", "生放送"],
+    ["ext-fes-2027", "ブルアカふぇす！〜ろっく・うぃず・みー♪〜", "幕張メッセ（6周年開催決定予告）", "2027-01-23", "2027-01-24", "リアルイベント"],
+  ];
+
+  for (const [id, title, subTitle, sDate, eDate, tag] of externalRaw) {
+    const [startAt, endAt] = jstRange(sDate, eDate);
+    items.push({
+      id,
+      category: "external",
+      title,
+      subTitle,
+      startAt,
+      endAt,
+      tag,
+    });
+  }
+
+  // Sort chronologically (newest start first for history convenience, tie-break by id)
+  items.sort((a, b) => b.startAt - a.startAt || a.id.localeCompare(b.id));
+
+  const counts = {
+    event: 0,
+    gacha: 0,
+    total_assault: 0,
+    grand_assault: 0,
+    limit_break: 0,
+    jfd: 0,
+    external: 0,
+    custom: 0,
+  };
+  for (const item of items) {
+    counts[item.category] = (counts[item.category] || 0) + 1;
+  }
+
+  fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+  if (fs.existsSync(OUT_PATH)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(OUT_PATH, "utf8"));
+      if (
+        JSON.stringify({ counts: prev.counts, items: prev.items }) ===
+        JSON.stringify({ counts, items })
+      ) {
+        console.log("No schedule content changes detected; keeping existing scheduleCatalog.json.");
+        return;
+      }
+    } catch {
+      // Proceed to overwrite malformed previous file
+    }
+  }
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    counts,
+    items,
+  };
+  fs.writeFileSync(OUT_PATH, JSON.stringify(payload), "utf8");
+  const kb = (fs.statSync(OUT_PATH).size / 1024).toFixed(1);
+  console.log(`Wrote ${OUT_PATH} (${kb} KB)`);
+  console.log("Category counts:", counts);
+  console.log("Latest 3 gachas:", items.filter((i) => i.category === "gacha").slice(0, 3).map((g) => `${parseDayStart(g.startAt)} ${g.title} [${g.students?.map(s=>s.name).join(",")}]`));
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

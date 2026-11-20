@@ -217,6 +217,38 @@ export const MAIN_STORY_HIERARCHY: MainPartDef[] = [
           },
         ],
       },
+      {
+        id: "final-ex-deca",
+        volumeTitle: "Ex. デカグラマトン編",
+        description:
+          "未曾有の脅威、AI・デカグラマトンがキヴォトスに姿を現しました。その正体と目的は果たして何でしょうか？",
+        chapters: [
+          {
+            id: "ex-deca-c1",
+            chapterTitle: "1章 知恵の樹の預言者たち",
+            modeType: 5,
+            subType: 2,
+            volumeId: 1,
+            chapterId: 1,
+          },
+          {
+            id: "ex-deca-c2",
+            chapterTitle: "2章 炎の剣",
+            modeType: 5,
+            subType: 2,
+            volumeId: 1,
+            chapterId: 2,
+          },
+          {
+            id: "ex-deca-c3",
+            chapterTitle: "3章 不退転の意志",
+            modeType: 5,
+            subType: 2,
+            volumeId: 1,
+            chapterId: 3,
+          },
+        ],
+      },
     ],
   },
   {
@@ -259,38 +291,6 @@ export const MAIN_STORY_HIERARCHY: MainPartDef[] = [
             subType: 2,
             volumeId: 100,
             chapterId: 4,
-          },
-        ],
-      },
-      {
-        id: "final-ex-deca",
-        volumeTitle: "Ex. デカグラマトン編",
-        description:
-          "未曾有の脅威、AI・デカグラマトンがキヴォトスに姿を現しました。その正体と目的は果たして何でしょうか？",
-        chapters: [
-          {
-            id: "ex-deca-c1",
-            chapterTitle: "1章 知恵の樹の預言者たち",
-            modeType: 5,
-            subType: 2,
-            volumeId: 1,
-            chapterId: 1,
-          },
-          {
-            id: "ex-deca-c2",
-            chapterTitle: "2章 炎の剣",
-            modeType: 5,
-            subType: 2,
-            volumeId: 1,
-            chapterId: 2,
-          },
-          {
-            id: "ex-deca-c3",
-            chapterTitle: "3章 不退転の意志",
-            modeType: 5,
-            subType: 2,
-            volumeId: 1,
-            chapterId: 3,
           },
         ],
       },
@@ -372,7 +372,7 @@ export const MAIN_STORY_HIERARCHY: MainPartDef[] = [
       },
       {
         id: "p2-ex-fulllink",
-        volumeTitle: "Ex. ロア追跡編（フルリンク）",
+        volumeTitle: "Ex. ロア追跡編",
         description:
           "キヴォトス各地で発生している、正体不明の特異現象「ロア」。",
         chapters: [
@@ -456,6 +456,7 @@ export const MINI_STORY_NAMES: Record<number, string> = {
   15: "薬屋の彷徨い",
   16: "イブキ家出事件",
   17: "竜宮への道",
+  18: "183 vs 227",
 };
 
 export interface EventStoryDef {

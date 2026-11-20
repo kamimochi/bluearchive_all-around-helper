@@ -9,4 +9,6 @@ tools_work
 data/*.bak
 data/stories.json
 data/stories.json.gz
+data/stories-index.json.gz
+data/episode-shards
 .vercel

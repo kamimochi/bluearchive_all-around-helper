@@ -3,6 +3,7 @@ import path from "path";
 import zlib from "zlib";
 import { promisify } from "util";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { verifyGithubSessionFromHeaders } from "@/lib/githubAuth";
 import type { StoryDatabase } from "@/types/story";
 
 const gzip = promisify(zlib.gzip);
@@ -167,10 +168,13 @@ export async function resolveExpectedPasscode(): Promise<string> {
   return "";
 }
 
-/** リクエストヘッダー x-passcode を厳密検証する（未設定・空文字は常に拒否） */
+/** リクエストの GitHub OAuth セッション、またはヘッダー x-passcode を厳密検証する */
 export async function verifyRequestPasscode(req: {
   headers: { get(name: string): string | null };
 }): Promise<boolean> {
+  if (verifyGithubSessionFromHeaders(req.headers)) {
+    return true;
+  }
   const provided = (req.headers.get("x-passcode") || "").trim();
   if (!provided) return false;
   const expected = await resolveExpectedPasscode();

@@ -7,6 +7,7 @@ import {
   BGMBlock,
   SEBlock,
   ImageBlock,
+  CutsceneBlock,
   ChoiceBlock,
   AssetItem,
   CharacterPreset,
@@ -18,7 +19,24 @@ import {
   getWikiFileUrl,
 } from "@/lib/spritePortraits";
 import bgmCatalogRaw from "@/lib/bgmCatalog.json";
-import { Bookmark, Volume2, VolumeX, Play, Pause, Maximize2, X, Repeat } from "lucide-react";
+import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
+import { findDioramaSceneByCutsceneId } from "@/lib/sdDioramaScenes";
+import { includesHiragana } from "@/lib/searchQueryParser";
+import {
+  Bookmark,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause,
+  Maximize2,
+  X,
+  Repeat,
+  Film,
+  Swords,
+  Music,
+  Pin,
+  Box,
+} from "lucide-react";
 
 interface BgmCatalogEntry {
   trackNo?: number | null;
@@ -120,7 +138,9 @@ function BGMPlayerBlock({
     (a) => a.kind === "bgm" && a.title.toLowerCase() === block.title.toLowerCase()
   );
   const catalogEntry = resolveBgmCatalogEntry(block.title);
-  const resolvedSrc = block.src || matchedAsset?.src || catalogEntry?.src || "";
+  const resolvedSrc = toR2AssetUrl(
+    block.src || matchedAsset?.src || catalogEntry?.src || ""
+  );
   const resolvedTitle = catalogEntry?.title || block.title;
   const resolvedArtist = catalogEntry?.artist || "";
   const displayDuration = duration
@@ -170,12 +190,14 @@ function BGMPlayerBlock({
       audio.pause();
       setIsPlaying(false);
     } else {
-      // 他の再生中BGMを停止してから再生
-      document.querySelectorAll("audio").forEach((el) => {
-        if (el !== audio && !el.paused) {
-          el.pause();
+      try {
+        const nav = navigator as Navigator & { audioSession?: { type: string } };
+        if (nav.audioSession) {
+          nav.audioSession.type = "ambient";
         }
-      });
+      } catch {
+        // ignore audioSession errors on unsupported browsers
+      }
       audio.play().catch(() => {
         setNotice("音声の再生に失敗しました。ファイルパスを確認してください。");
         setTimeout(() => setNotice(null), 3000);
@@ -204,6 +226,16 @@ function BGMPlayerBlock({
           preload="metadata"
           muted={muted}
           loop={loop}
+          onError={(e) => {
+            const el = e.currentTarget;
+            if (!el.dataset.r2Healed) {
+              el.dataset.r2Healed = "1";
+              const mirror = toR2MirrorApiUrl(resolvedSrc);
+              if (el.src !== mirror) {
+                el.src = mirror;
+              }
+            }
+          }}
         />
       )}
       <div className="inline-flex flex-col w-full max-w-[400px] rounded-[5px] overflow-hidden border border-[#5a5a5a] bg-[#484848] text-white shadow-sm select-none">
@@ -350,7 +382,7 @@ function SEPlayerBlock({
   );
 }
 
-/** スチル・背景画像表示ブロック（クリックで拡大モーダル付き） */
+/** スチル・背景・ミニスチル(ポップアップ)画像表示ブロック（クリックで拡大モーダル付き） */
 function StillImageBlock({
   block,
   assets,
@@ -359,47 +391,146 @@ function StillImageBlock({
   assets?: AssetItem[];
 }) {
   const [zoomed, setZoomed] = useState(false);
-  const [imgError, setImgError] = useState(false);
+  const [fallbackStage, setFallbackStage] = useState(0);
 
   const matchedAsset = assets?.find(
     (a) => a.kind === "image" && (a.src === block.src || a.title === block.alt)
   );
-  let resolvedSrc = block.src || matchedAsset?.src || "";
-  if (resolvedSrc.startsWith("https://schaledb.com/images/background/")) {
-    const fileName = resolvedSrc.split("/").pop() || "";
+  const rawOriginSrc = block.src || matchedAsset?.src || "";
+  let r2OrOriginSrc = toR2AssetUrl(rawOriginSrc);
+  let directOriginSrc = rawOriginSrc;
+
+  if (
+    r2OrOriginSrc.startsWith("https://schaledb.com/images/background/") ||
+    r2OrOriginSrc.includes("/schaledb/images/background/")
+  ) {
+    const fileName = r2OrOriginSrc.split("/").pop() || "";
     if (fileName) {
-      resolvedSrc = getWikiFileUrl(fileName);
+      r2OrOriginSrc = getWikiFileUrl(fileName);
+      directOriginSrc = `https://static.wikitide.net/bluearchivewiki/${r2OrOriginSrc.split("/wiki/")[1] || ""}`;
     }
-  } else if (!resolvedSrc && block.alt && /^BG_/i.test(block.alt)) {
-    resolvedSrc = getWikiFileUrl(`${block.alt}.jpg`);
+  } else if (!r2OrOriginSrc && block.alt && /^BG_/i.test(block.alt)) {
+    r2OrOriginSrc = getWikiFileUrl(`${block.alt}.jpg`);
+  }
+
+  let localFallbackSrc = "";
+  if (r2OrOriginSrc) {
+    const rawName = decodeURIComponent(r2OrOriginSrc.split("/").pop() || "");
+    const baseName = rawName.replace(/\.(jpg|jpeg|png|webp)$/i, "");
+    if (baseName) {
+      localFallbackSrc = `/images/gallery/${encodeURIComponent(baseName)}.jpg`;
+    }
   }
 
   useEffect(() => {
-    setImgError(false);
-  }, [resolvedSrc]);
+    setFallbackStage(0);
+  }, [rawOriginSrc]);
 
-  if (!resolvedSrc) {
+  const candidates = Array.from(
+    new Set(
+      [
+        r2OrOriginSrc,
+        directOriginSrc.startsWith("https://") ? directOriginSrc : "",
+        localFallbackSrc,
+      ].filter(Boolean)
+    )
+  );
+
+  if (candidates.length === 0) {
     return (
-      <div className="my-3 p-6 border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 text-slate-500 text-sm max-w-[600px]">
+      <div id={`block-${block.id}`} className="my-3 p-6 border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 text-slate-500 text-sm max-w-[600px]">
         🖼️ 画像未設定: {block.alt || "スチル画像"}
       </div>
     );
   }
 
-  if (imgError) {
+  if (fallbackStage >= candidates.length) {
     return null;
   }
 
+  const effectiveSrc = candidates[fallbackStage];
+  const zoomSrc = candidates[fallbackStage] || candidates[0];
+
+  if (block.isPopup) {
+    return (
+      <div id={`block-${block.id}`} className="my-4 flex flex-col items-center">
+        <div className="relative group max-w-[360px] sm:max-w-[430px] w-full rounded-2xl border-2 border-sky-200/90 bg-gradient-to-b from-white via-sky-50/30 to-slate-50 p-2.5 shadow-[0_6px_20px_-6px_rgba(2,132,199,0.22)]">
+          <div className="flex items-center justify-between px-1 pb-1.5 text-[11px] font-bold text-sky-700">
+            <span className="inline-flex items-center gap-1">
+              <Pin className="w-3.5 h-3.5 text-[#00aeef]" />
+              ミニスチル / ポップアップ
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoomed(true)}
+              className="inline-flex items-center gap-1 text-slate-500 hover:text-sky-700 cursor-pointer"
+              title="拡大表示"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              拡大
+            </button>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={effectiveSrc}
+            alt={block.alt || "Popup image"}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => {
+              if (fallbackStage === 0 && directOriginSrc.startsWith("https://")) {
+                void fetch(toR2MirrorApiUrl(directOriginSrc)).catch(() => {});
+              }
+              setFallbackStage((s) => s + 1);
+            }}
+            onClick={() => setZoomed(true)}
+            className="max-h-[320px] w-auto max-w-full mx-auto object-contain rounded-lg cursor-zoom-in block"
+          />
+        </div>
+        {block.caption && (
+          <p className="text-xs text-slate-500 mt-1 text-center">{block.caption}</p>
+        )}
+        {zoomed && (
+          <div
+            onClick={() => setZoomed(false)}
+            className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 cursor-zoom-out"
+          >
+            <div className="relative max-w-4xl max-h-[90vh]">
+              <button
+                type="button"
+                onClick={() => setZoomed(false)}
+                className="absolute -top-10 right-0 text-white hover:text-gray-300 flex items-center gap-1 text-sm"
+              >
+                <X className="w-5 h-5" /> 閉じる
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={zoomSrc}
+                alt={block.alt || "Popup image"}
+                referrerPolicy="no-referrer"
+                className="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain bg-white/5"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="my-3">
+    <div id={`block-${block.id}`} className="my-3">
       <div className="relative inline-block group max-w-full sm:max-w-[615px] rounded-[6px] overflow-hidden shadow-sm border border-slate-200/80 bg-slate-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={resolvedSrc}
+          src={effectiveSrc}
           alt={block.alt || "Story image"}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setImgError(true)}
+          onError={() => {
+            if (fallbackStage === 0 && directOriginSrc.startsWith("https://")) {
+              void fetch(toR2MirrorApiUrl(directOriginSrc)).catch(() => {});
+            }
+            setFallbackStage((s) => s + 1);
+          }}
           onClick={() => setZoomed(true)}
           className="w-full h-auto block cursor-zoom-in"
         />
@@ -431,12 +562,179 @@ function StillImageBlock({
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={resolvedSrc}
+              src={zoomSrc}
               alt={block.alt || "Story image"}
               referrerPolicy="no-referrer"
               className="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain"
             />
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** SDモーション戦闘演出 / ムービーカットシーン演出ブロック */
+function CutscenePlayerBlock({ block }: { block: CutsceneBlock }) {
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [zoomKeyFrame, setZoomKeyFrame] = useState<string | null>(null);
+
+  const isTimeline = block.cutsceneKind === "timeline" || block.subKind === "battle_sd";
+  const badgeMeta = isTimeline
+    ? { label: "SDモーション戦闘カットシーン", cls: "bg-rose-500 text-white", icon: Swords }
+    : block.subKind === "mv"
+    ? { label: "クライマックス挿入歌ムービー (MV)", cls: "bg-sky-500 text-white", icon: Music }
+    : block.subKind === "ed"
+    ? { label: "エンディングムービー (ED)", cls: "bg-indigo-500 text-white", icon: Film }
+    : block.subKind === "sc"
+    ? { label: "スペシャル戦闘ムービー", cls: "bg-amber-500 text-slate-950", icon: Swords }
+    : { label: "オープニング / イベントPV演出", cls: "bg-cyan-500 text-slate-950", icon: Film };
+
+  const BadgeIcon = badgeMeta.icon;
+  const videoSrc = block.videoUrl ? toR2AssetUrl(block.videoUrl) : "";
+  const dioramaScene = findDioramaSceneByCutsceneId(block.cutsceneId);
+
+  return (
+    <div
+      id={`block-${block.id}`}
+      className="my-5 rounded-2xl overflow-hidden border border-sky-400/35 bg-gradient-to-br from-[#0f172a] via-[#16243d] to-[#0c192c] text-white shadow-lg"
+    >
+      <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-white/5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black shrink-0 ${badgeMeta.cls}`}
+          >
+            <BadgeIcon className="w-3.5 h-3.5" />
+            {badgeMeta.label}
+          </span>
+          <span className="text-xs sm:text-sm font-black text-sky-100 truncate">
+            {block.title}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {dioramaScene && (
+            <a
+              href={`/sd-viewer?mode=diorama&scene=${dioramaScene.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-[10.5px] font-black shadow transition"
+              title="360° 立体名場面ジオラマを別ウィンドウで開く"
+            >
+              <Box className="w-3 h-3" />
+              360°ジオラマで見る
+            </a>
+          )}
+          <span className="text-[10px] font-mono text-sky-200/70 bg-white/10 px-2 py-0.5 rounded">
+            {block.videoPath || block.cutsceneId}
+          </span>
+        </div>
+      </div>
+
+      {videoSrc && !videoFailed && (
+        <div className="bg-black border-b border-white/10">
+          <video
+            src={videoSrc}
+            controls
+            playsInline
+            preload="metadata"
+            onError={() => setVideoFailed(true)}
+            className="w-full max-h-[420px] mx-auto"
+          />
+        </div>
+      )}
+
+      <div className="p-4 space-y-3">
+        {block.description && (
+          <p className="text-xs text-slate-200/90 leading-relaxed">{block.description}</p>
+        )}
+
+        {block.participants && block.participants.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-bold text-sky-300/80">登場生徒：</span>
+            {block.participants.map((p, idx) => (
+              <div
+                key={`${p.name}-${idx}`}
+                className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-[11px] font-bold text-slate-100"
+              >
+                {p.charId ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={toR2AssetUrl(`https://schaledb.com/images/student/icon/${p.charId}.webp`)}
+                    alt={p.name}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 rounded-full object-cover bg-slate-800"
+                  />
+                ) : null}
+                <span>{p.name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {block.keyframes && block.keyframes.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {block.keyframes.map((kf, idx) => {
+              const r2Url = toR2AssetUrl(kf);
+              return (
+                <button
+                  key={`${kf}-${idx}`}
+                  type="button"
+                  onClick={() => setZoomKeyFrame(r2Url)}
+                  className="group relative aspect-video rounded-lg overflow-hidden border border-white/15 bg-slate-900 cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={r2Url}
+                    alt={`シーンキーフレーム ${idx + 1}`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.src !== kf) img.src = kf;
+                    }}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {block.seList && block.seList.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <span className="text-[10px] font-bold text-slate-400">連動SE：</span>
+            {block.seList.map((se) => (
+              <span
+                key={se}
+                className="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[10px] font-mono text-sky-300"
+              >
+                🔊 {se}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {zoomKeyFrame && (
+        <div
+          onClick={() => setZoomKeyFrame(null)}
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 cursor-zoom-out"
+        >
+          <button
+            type="button"
+            onClick={() => setZoomKeyFrame(null)}
+            className="absolute top-4 right-4 text-white hover:text-gray-300 flex items-center gap-1 text-sm"
+          >
+            <X className="w-5 h-5" /> 閉じる
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={zoomKeyFrame}
+            alt="カットシーン キーフレーム"
+            referrerPolicy="no-referrer"
+            className="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain"
+          />
         </div>
       )}
     </div>
@@ -477,12 +775,12 @@ function ChoiceBranchBlock({
       if (idx !== -1) return idx;
     }
     if (searchQuery && searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim();
       const idx = block.options.findIndex((opt) =>
         opt.blocks.some(
           (b) =>
             b.type === "dialogue" &&
-            (b.text.toLowerCase().includes(q) || b.speaker.toLowerCase().includes(q))
+            (includesHiragana(b.text, q, false) || includesHiragana(b.speaker, q, true))
         )
       );
       if (idx !== -1) return idx;
@@ -695,6 +993,7 @@ function DialogueAvatar({
   if (!fallbackAvatarUrl && matchedChar?.charId) {
     fallbackAvatarUrl = `https://schaledb.com/images/student/icon/${matchedChar.charId}.webp`;
   }
+  fallbackAvatarUrl = toR2AssetUrl(fallbackAvatarUrl);
 
   // 2. 公式アイコン（SchaleDB）で固定表示
   if (fallbackAvatarUrl) {
@@ -803,6 +1102,8 @@ export function StoryBlocks({
   hideBg = false,
   avatarMode = "official",
 }: StoryBlocksProps) {
+  const enableContain = blocks.length > 120 && !highlightBlockId;
+
   return (
     <div className="space-y-1">
       {blocks.map((block, index) => {
@@ -810,8 +1111,8 @@ export function StoryBlocks({
         const isBookmarked = bookmarkedBlockIds.includes(block.id);
 
         switch (block.type) {
-          case "dialogue":
-            return (
+          case "dialogue": {
+            const node = (
               <DialogueBubbleBlock
                 key={block.id}
                 block={block}
@@ -832,14 +1133,32 @@ export function StoryBlocks({
                 }
               />
             );
+            return enableContain ? (
+              <div key={block.id} className="ba-story-block-contain">
+                {node}
+              </div>
+            ) : (
+              node
+            );
+          }
           case "bgm":
             return <BGMPlayerBlock key={block.id} block={block} assets={assets} />;
           case "se":
             if (hideSe) return null;
             return <SEPlayerBlock key={block.id} block={block} assets={assets} />;
-          case "image":
-            if (hideBg && block.isBackground) return null;
-            return <StillImageBlock key={block.id} block={block} assets={assets} />;
+          case "image": {
+            if (hideBg && block.isBackground && !block.isPopup) return null;
+            const node = <StillImageBlock key={block.id} block={block} assets={assets} />;
+            return enableContain ? (
+              <div key={block.id} className="ba-story-block-contain">
+                {node}
+              </div>
+            ) : (
+              node
+            );
+          }
+          case "cutscene":
+            return <CutscenePlayerBlock key={block.id} block={block} />;
           case "choice":
             return (
               <ChoiceBranchBlock

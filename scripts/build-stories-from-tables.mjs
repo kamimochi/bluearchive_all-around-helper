@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import zlib from "zlib";
+import { writeStoryIndexAndShards } from "./lib/storyShards.mjs";
 import {
   convertScenarioRowsToBlocks,
   buildMomoTalkBlocksForSchedule,
@@ -17,6 +18,10 @@ import {
 const TABLES_DIR = path.join(process.cwd(), "tools_work", "jp_tables");
 const STORIES_JSON_PATH = path.join(process.cwd(), "data", "stories.json");
 const STUDENTS_CSV_PATH = path.join(process.cwd(), "data", "students.csv");
+const STATUS_MSG_PATH = path.join(process.cwd(), "src", "lib", "charProfileStatusMessages.json");
+const STATUS_MSG_MAP = fs.existsSync(STATUS_MSG_PATH)
+  ? JSON.parse(fs.readFileSync(STATUS_MSG_PATH, "utf8"))
+  : {};
 
 console.log("Loading JP tables & data/students.csv...");
 
@@ -121,7 +126,7 @@ const characters = [
     speaker: st.name,
     affiliation: st.affiliation,
     avatarUrl: st.avatarUrl,
-    statusMessage: "",
+    statusMessage: STATUS_MSG_MAP[String(st.charId)] || "",
   })),
 ];
 
@@ -440,6 +445,8 @@ const updatedDb = {
 const jsonStr = JSON.stringify(updatedDb);
 fs.writeFileSync(STORIES_JSON_PATH, jsonStr, "utf8");
 const gzBuf = zlib.gzipSync(Buffer.from(jsonStr, "utf8"), { level: 9 });
+fs.writeFileSync(path.join(process.cwd(), "data", "stories.json.gz"), gzBuf);
+writeStoryIndexAndShards(updatedDb);
 console.log(
   `Successfully built data/stories.json! Total Episodes: ${updatedDb.episodes.length} (Raw: ${(
     Buffer.byteLength(jsonStr) /

@@ -1,0 +1,3872 @@
+{
+  "10000": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10000",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10000_Title_Video",
+    "videoPath": "Scenario/Event/10000_Title_Video",
+    "seList": [
+      "SE_HangUp_02",
+      "SE_Answer_01",
+      "SE_Crowd_02",
+      "SE_Run_02",
+      "SE_Cartoon_01",
+      "SE_Fall_03"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/5/5e/BG_HyakkiyakoFestivalRoad.jpg"
+    ],
+    "participants": [
+      {
+        "name": "띠링."
+      },
+      {
+        "name": "(그때 한 통의 사진이 도착했다.)"
+      },
+      {
+        "name": "シズコ",
+        "charId": 23006
+      },
+      {
+        "name": "イズナ",
+        "charId": 10014
+      }
+    ]
+  },
+  "10001": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10001",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10001_Title_Video",
+    "videoPath": "Scenario/Event/10001_Title_Video",
+    "seList": [
+      "SE_FootStep_03a",
+      "SE_FootStep_03b"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "チェリノ",
+        "charId": 10017
+      },
+      {
+        "name": "トモエ",
+        "charId": 16007
+      }
+    ]
+  },
+  "10002": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10002",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10002_Title_Video",
+    "videoPath": "Scenario/Event/10002_Title_Video",
+    "seList": [
+      "SE_Close_01",
+      "SE_Typing_03",
+      "SE_DoorOpen_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/0/04/BG_TrinityClubRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ツルギ",
+        "charId": 10013
+      },
+      {
+        "name": "ヒフミ",
+        "charId": 10003
+      },
+      {
+        "name": "アズサ",
+        "charId": 10019
+      },
+      {
+        "name": "マシロ",
+        "charId": 20003
+      }
+    ]
+  },
+  "10003": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10003",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10003_Title_Video",
+    "videoPath": "Scenario/Event/10003_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "イオリ",
+        "charId": 10006
+      },
+      {
+        "name": "チナツ",
+        "charId": 26000
+      },
+      {
+        "name": "アコ",
+        "charId": 20008
+      },
+      {
+        "name": "(그렇게 이번 선도부의 하계 합숙 훈련 장소는 여름의 해변으로 결정되었다.)"
+      }
+    ]
+  },
+  "10004": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10004",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10004_Title_Video",
+    "videoPath": "Scenario/Event/10004_Title_Video",
+    "seList": [
+      "SE_Equip_01",
+      "SE_Boom_02",
+      "SE_Cartoon_01",
+      "SFX_Emoticon_Motion_Respond"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "シュン",
+        "charId": 10011
+      },
+      {
+        "name": "猫田"
+      },
+      {
+        "name": "梅花園の園児H"
+      },
+      {
+        "name": "梅花園の園児I"
+      }
+    ]
+  },
+  "10005": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10005",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10005_Title_Video",
+    "videoPath": "Scenario/Event/10005_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ネル",
+        "charId": 10008
+      }
+    ]
+  },
+  "10006": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10006",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10006_Title_Video",
+    "videoPath": "Scenario/Event/10006_Title_Video",
+    "seList": [
+      "SE_Run_03"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "メグ",
+        "charId": 10060
+      },
+      {
+        "name": "ノドカ",
+        "charId": 26006
+      },
+      {
+        "name": "シグレ",
+        "charId": 10055
+      }
+    ]
+  },
+  "10007": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10007",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10007_Title_Video",
+    "videoPath": "Scenario/Event/10007_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アル",
+        "charId": 10000
+      },
+      {
+        "name": "ハルカ",
+        "charId": 16000
+      },
+      {
+        "name": "カヨコ",
+        "charId": 13005
+      },
+      {
+        "name": "ムツキ",
+        "charId": 13006
+      }
+    ]
+  },
+  "10008": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10008",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10008_Title_Video",
+    "videoPath": "Scenario/Event/10008_Title_Video",
+    "seList": [
+      "SE_Crowd_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/1/11/BG_ShoppingDistrict.jpg"
+    ],
+    "participants": [
+      {
+        "name": "キリノ",
+        "charId": 13012
+      },
+      {
+        "name": "フブキ",
+        "charId": 16008
+      },
+      {
+        "name": "(그렇게 후부키 그리고 키리노와 약속을 한 뒤, 찾아온 발렌타인 데이 당일.)"
+      },
+      {
+        "name": "商店の主人"
+      },
+      {
+        "name": "メイドカフェの店長"
+      }
+    ]
+  },
+  "10009": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10009",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10009_Title_Video",
+    "videoPath": "Scenario/Event/10009_Title_Video",
+    "seList": [
+      "SE_Boom_01",
+      "SFX_Emoticon_Motion_Dot",
+      "SE_Gear_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/a/ac/BG_CityDowntown.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ワカモ",
+        "charId": 10033
+      }
+    ]
+  },
+  "10010": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10010",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10010_Title_Video",
+    "videoPath": "Scenario/Event/10010_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヒナタ",
+        "charId": 10036
+      }
+    ]
+  },
+  "10011": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10011",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10011_Title_Video",
+    "videoPath": "Scenario/Event/10011_Title_Video",
+    "seList": [
+      "SE_FootStep_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/4/4d/BG_CraftChamber.jpg"
+    ],
+    "participants": [
+      {
+        "name": "カホ",
+        "charId": 10065
+      },
+      {
+        "name": "ミチル",
+        "charId": 16009
+      }
+    ]
+  },
+  "10012": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10012",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10012_Title_Video",
+    "videoPath": "Scenario/Event/10012_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SE_Gear_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アヤネ",
+        "charId": 23005
+      },
+      {
+        "name": "セリカ",
+        "charId": 13008
+      }
+    ]
+  },
+  "10013": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10013",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10013_Title_Video",
+    "videoPath": "Scenario/Event/10013_Title_Video",
+    "seList": [
+      "SE_Boom_01",
+      "SE_Boom_02",
+      "SE_Rapid_01",
+      "SE_SandFootStep_03a",
+      "SE_SandFootStep_03b",
+      "SE_SandFootStep_03c"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/6/69/BG_BeachsideShop.jpg"
+    ],
+    "participants": [
+      {
+        "name": "シズコ",
+        "charId": 23006
+      }
+    ]
+  },
+  "10014": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10014",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10014_Title_Video",
+    "videoPath": "Scenario/Event/10014_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Sweat"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/0/01/BG_RailWayCrossing.jpg"
+    ],
+    "participants": [
+      {
+        "name": "カズサ",
+        "charId": 10049
+      }
+    ]
+  },
+  "10015": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10015",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10015_Title_Video",
+    "videoPath": "Scenario/Event/10015_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ノア",
+        "charId": 10052
+      }
+    ]
+  },
+  "10016": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10016",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10016_Title_Video",
+    "videoPath": "Scenario/Event/10016_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SE_Run_03"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "マイ"
+      },
+      {
+        "name": "シノン"
+      }
+    ]
+  },
+  "10017": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10017",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10017_Title_Video",
+    "videoPath": "Scenario/Event/10017_Title_Video",
+    "seList": [
+      "SE_Cartoon_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ミネ",
+        "charId": 10058
+      },
+      {
+        "name": "セリナ",
+        "charId": 26003
+      },
+      {
+        "name": "ハナエ",
+        "charId": 23002
+      }
+    ]
+  },
+  "10018": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10018",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10018_Title_Video",
+    "videoPath": "Scenario/Event/10018_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ジュンコ",
+        "charId": 13007
+      },
+      {
+        "name": "アカリ",
+        "charId": 13002
+      },
+      {
+        "name": "イズミ",
+        "charId": 10009
+      },
+      {
+        "name": "ハルナ",
+        "charId": 10002
+      }
+    ]
+  },
+  "10019": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10019",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10019_Title_Video",
+    "videoPath": "Scenario/Event/10019_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "トキ",
+        "charId": 10062
+      }
+    ]
+  },
+  "10024": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10024",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10024_Title_Video",
+    "videoPath": "Scenario/Event/10024_Title_Video",
+    "seList": [
+      "SE_FootStep_01",
+      "SE_FootStep_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/82/BG_ShanTeaHouse.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ルミ",
+        "charId": 10069
+      }
+    ]
+  },
+  "10025": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10025",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10025_Title_Video",
+    "videoPath": "Scenario/Event/10025_Title_Video",
+    "seList": [
+      "SE_Salute_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ミヤコ",
+        "charId": 10038
+      },
+      {
+        "name": "モエ",
+        "charId": 20018
+      },
+      {
+        "name": "サキ",
+        "charId": 20014
+      },
+      {
+        "name": "ミユ",
+        "charId": 10039
+      },
+      {
+        "name": "一同"
+      }
+    ]
+  },
+  "10026": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10026",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10026_Title_Video",
+    "videoPath": "Scenario/Event/10026_Title_Video",
+    "seList": [
+      "SE_Fall_06"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/8b/BG_CathedralRuins_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "サクラコ",
+        "charId": 10061
+      },
+      {
+        "name": "ウイ",
+        "charId": 10035
+      }
+    ]
+  },
+  "10027": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10027",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10027_Title_Video",
+    "videoPath": "Scenario/Event/10027_Title_Video",
+    "seList": [
+      "SE_DoorClose_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "メル",
+        "charId": 10075
+      }
+    ]
+  },
+  "10028": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10028",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10028_Title_Video",
+    "videoPath": "Scenario/Event/10028_Title_Video",
+    "seList": [
+      "SE_Earthquake_01",
+      "SE_Train_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "組織員B"
+      },
+      {
+        "name": "カスミ",
+        "charId": 10078
+      },
+      {
+        "name": "組織員A"
+      },
+      {
+        "name": "組織員C"
+      }
+    ]
+  },
+  "10029": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10029",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10029_Title_Video",
+    "videoPath": "Scenario/Event/10029_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "エイミ",
+        "charId": 10001
+      }
+    ]
+  },
+  "10030": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10030",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10030_Title_Video",
+    "videoPath": "Scenario/Event/10030_Title_Video",
+    "seList": [
+      "SE_BoomEffect_01",
+      "SE_Close_01",
+      "SE_Cartoon_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "チヒロ",
+        "charId": 20013
+      },
+      {
+        "name": "コタマ",
+        "charId": 26001
+      },
+      {
+        "name": "マキ",
+        "charId": 10007
+      },
+      {
+        "name": "ハレ",
+        "charId": 23003
+      },
+      {
+        "name": "一同"
+      }
+    ]
+  },
+  "10031": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10031",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10031_Title_Video",
+    "videoPath": "Scenario/Event/10031_Title_Video",
+    "seList": [
+      "SE_Gear_03",
+      "SE_Snap_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e7/BG_GehennaClubRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "イブキ",
+        "charId": 16014
+      },
+      {
+        "name": "チアキ",
+        "charId": 10107
+      },
+      {
+        "name": "サツキ",
+        "charId": 20040
+      },
+      {
+        "name": "イロハ",
+        "charId": 20016
+      }
+    ]
+  },
+  "10032": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10032",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10032_Title_Video",
+    "videoPath": "Scenario/Event/10032_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アル",
+        "charId": 10000
+      },
+      {
+        "name": "カヨコ",
+        "charId": 13005
+      },
+      {
+        "name": "ハルカ",
+        "charId": 16000
+      },
+      {
+        "name": "ムツキ",
+        "charId": 13006
+      }
+    ]
+  },
+  "10033": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10033",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10033_Title_Video",
+    "videoPath": "Scenario/Event/10033_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "チセ",
+        "charId": 13001
+      },
+      {
+        "name": "ニヤ",
+        "charId": 20046
+      }
+    ]
+  },
+  "10034": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10034",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10034_Title_Video",
+    "videoPath": "Scenario/Event/10034_Title_Video",
+    "seList": [
+      "SE_Wind_04",
+      "SE_Cherryblossom_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/2e/BG_CS_Event_23_1.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アイリ",
+        "charId": 23000
+      }
+    ]
+  },
+  "10035": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10035",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10035_Title_Video",
+    "videoPath": "Scenario/Event/10035_Title_Video",
+    "seList": [
+      "SE_Close_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "カンナ",
+        "charId": 20023
+      },
+      {
+        "name": "キリノ",
+        "charId": 13012
+      }
+    ]
+  },
+  "10036": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10036",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10036_Title_Video",
+    "videoPath": "Scenario/Event/10036_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヘルメット団幹部"
+      },
+      {
+        "name": "サオリ",
+        "charId": 10048
+      }
+    ]
+  },
+  "10037": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10037",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10037_Title_Video",
+    "videoPath": "Scenario/Event/10037_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "トモエ",
+        "charId": 16007
+      },
+      {
+        "name": "チェリノ",
+        "charId": 10017
+      }
+    ]
+  },
+  "10038": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10038",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10038_Title_Video",
+    "videoPath": "Scenario/Event/10038_Title_Video",
+    "seList": [
+      "SE_FootStep_07b",
+      "SE_FootStep_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "キサキ",
+        "charId": 20039
+      }
+    ]
+  },
+  "10039": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10039",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10039_Title_Video",
+    "videoPath": "Scenario/Event/10039_Title_Video",
+    "seList": [
+      "SE_FootStep_03d",
+      "SE_VehicleEngine_02",
+      "SE_Hit_07"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヘルメット団"
+      },
+      {
+        "name": "マリー",
+        "charId": 23008
+      }
+    ]
+  },
+  "10040": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10040",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10040_Title_Video",
+    "videoPath": "Scenario/Event/10040_Title_Video",
+    "seList": [
+      "SE_SlipperFootStep_01d",
+      "SE_HeartBeat_01",
+      "SE_SlipperFootStep_01b",
+      "SE_SlipperFootStep_01c",
+      "SE_SlipperFootStep_01a"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "コユキ",
+        "charId": 10063
+      }
+    ]
+  },
+  "10041": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10041",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10041_Title_Video",
+    "videoPath": "Scenario/Event/10041_Title_Video",
+    "seList": [
+      "SE_FootStep_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "セイア",
+        "charId": 10110
+      }
+    ]
+  },
+  "10042": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10042",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10042_Title_Video",
+    "videoPath": "Scenario/Event/10042_Title_Video",
+    "seList": [
+      "SE_Cook_01",
+      "SE_Taiko_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/3/38/BG_Kitchen.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ジュリ",
+        "charId": 26002
+      }
+    ]
+  },
+  "10043": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10043",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10043_Title_Video",
+    "videoPath": "Scenario/Event/10043_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Respond",
+      "SE_FootStep_03a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/b/bf/BG_LockerRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "解説者"
+      },
+      {
+        "name": "監督"
+      }
+    ]
+  },
+  "10044": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10044",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10044_Title_Video",
+    "videoPath": "Scenario/Event/10044_Title_Video",
+    "seList": [
+      "SE_VehicleEngine_06",
+      "SE_Rapid_03",
+      "SE_Boom_05"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/8c/BG_TrainFreight_Cabin_Ruin.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アオバ",
+        "charId": 16017
+      }
+    ]
+  },
+  "10045": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10045",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10045_Title_Video",
+    "videoPath": "Scenario/Event/10045_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ナグサ",
+        "charId": 10119
+      },
+      {
+        "name": "キキョウ",
+        "charId": 10083
+      }
+    ]
+  },
+  "10046": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10046",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10046_Title_Video",
+    "videoPath": "Scenario/Event/10046_Title_Video",
+    "seList": [
+      "SE_BoomEffect_01",
+      "SE_Cartoon_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "カスミ",
+        "charId": 10078
+      },
+      {
+        "name": "イチカ",
+        "charId": 10077
+      }
+    ]
+  },
+  "10047": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10047",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10047_Title_Video",
+    "videoPath": "Scenario/Event/10047_Title_Video",
+    "seList": [
+      "SE_Clothes_01"
+    ],
+    "keyframes": [],
+    "participants": []
+  },
+  "10048": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10048",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10048_Title_Video",
+    "videoPath": "Scenario/Event/10048_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ミヨ",
+        "charId": 10127
+      }
+    ]
+  },
+  "10049": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10049",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10049_Title_Video",
+    "videoPath": "Scenario/Event/10049_Title_Video",
+    "seList": [
+      "SE_Spotlight_01",
+      "SFX_Emoticon_Motion_Twinkle",
+      "SE_Close_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/eb/BG_Amusement.jpg"
+    ],
+    "participants": [
+      {
+        "name": "テルミットホワイト"
+      },
+      {
+        "name": "テルミットピンク"
+      },
+      {
+        "name": "テルミットホワイト&ピンク"
+      },
+      {
+        "name": "ラブ",
+        "charId": 16018
+      }
+    ]
+  },
+  "10050": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10050",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10050_Title_Video",
+    "videoPath": "Scenario/Event/10050_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SE_Run_03",
+      "SE_Run_04",
+      "SE_Cartoon_02",
+      "SE_SnowRun_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "タカネ",
+        "charId": 10131
+      },
+      {
+        "name": "ヤクモ",
+        "charId": 20052
+      }
+    ]
+  },
+  "10051": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10051",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10051_Title_Video",
+    "videoPath": "Scenario/Event/10051_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e5/BG_View_Sky.jpg",
+      "https://static.wikitide.net/bluearchivewiki/e/ea/BG_RamenYa.jpg"
+    ],
+    "participants": [
+      {
+        "name": "一同"
+      },
+      {
+        "name": "ニヤ",
+        "charId": 20046
+      }
+    ]
+  },
+  "10052": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10052",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10052_Title_Video",
+    "videoPath": "Scenario/Event/10052_Title_Video",
+    "seList": [
+      "SE_Answer_01",
+      "SE_Crowd_06a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/d/da/BG_ValkyrieStudentRoom2.jpg"
+    ],
+    "participants": [
+      {
+        "name": "コノカ",
+        "charId": 10137
+      },
+      {
+        "name": "アナウンサー"
+      },
+      {
+        "name": "@anonymous"
+      }
+    ]
+  },
+  "10053": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10053",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10053_Title_Video",
+    "videoPath": "Scenario/Event/10053_Title_Video",
+    "seList": [
+      "SE_Ring_03",
+      "SE_HangUp_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "カナエ"
+      }
+    ]
+  },
+  "10055": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10055",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10055_Title_Video",
+    "videoPath": "Scenario/Event/10055_Title_Video",
+    "seList": [
+      "SE_Fall_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "マコト",
+        "charId": 20033
+      },
+      {
+        "name": "(……모든 사건은 7일 전에 시작했다.)"
+      }
+    ]
+  },
+  "10056": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10056",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10056_Title_Video",
+    "videoPath": "Scenario/Event/10056_Title_Video",
+    "seList": [
+      "SE_FootStep_07a",
+      "SE_Clothes_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アミ"
+      },
+      {
+        "name": "ミナト"
+      }
+    ]
+  },
+  "10057": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10057",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10057_Title_Video",
+    "videoPath": "Scenario/Event/10057_Title_Video",
+    "seList": [
+      "SE_Wind_01",
+      "SFX_Emoticon_Motion_Question"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e5/BG_View_Sky.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ラナ",
+        "charId": 26017
+      }
+    ]
+  },
+  "10058": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10058",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10058_Title_Video",
+    "videoPath": "Scenario/Event/10058_Title_Video",
+    "seList": [
+      "SE_Button_01",
+      "SE_Mic_02",
+      "SE_Boom_02",
+      "SE_Mic_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "イロハ",
+        "charId": 20016
+      },
+      {
+        "name": "マコト",
+        "charId": 20033
+      },
+      {
+        "name": "エリナ",
+        "charId": 20062
+      },
+      {
+        "name": "アンナ",
+        "charId": 10151
+      }
+    ]
+  },
+  "11000": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11000",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (22000_MV_Video)",
+    "videoPath": "Scenario/Main/22000_MV_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ユズ",
+        "charId": 10018
+      },
+      {
+        "name": "アリス",
+        "charId": 10015
+      },
+      {
+        "name": "モモイ",
+        "charId": 13011
+      },
+      {
+        "name": "ミドリ",
+        "charId": 10016
+      },
+      {
+        "name": "(수많은 난관을 만나 부딪치고 깨지고 상처 입고 때로는 주저앉거나 울기도 하지만.)"
+      }
+    ]
+  },
+  "11001": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11001",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (104000_ED_Video)",
+    "videoPath": "Scenario/Main/104000_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11002": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11002",
+    "subKind": "pv",
+    "title": "メインストーリー PVムービー",
+    "description": "ストーリーPVアニメーション (104000_PV_Video)",
+    "videoPath": "Scenario/Main/104000_PV_Video",
+    "seList": [
+      "SE_SeaWave_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/20/BG_CS_S1Final_87.jpg"
+    ],
+    "participants": [
+      {
+        "name": "プラナ"
+      }
+    ]
+  },
+  "11003": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11003",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10031_MV_Video)",
+    "videoPath": "Scenario/Event/10031_MV_Video",
+    "seList": [
+      "SE_Clothes_01",
+      "SE_FootStep_06a",
+      "SE_FootStep_06b",
+      "SE_FootStep_06d",
+      "SE_Clothes_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/0/03/BG_CS_PV5_54.jpg",
+      "https://static.wikitide.net/bluearchivewiki/b/b8/BG_GehennaPartyRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "アコ",
+        "charId": 20008
+      },
+      {
+        "name": "イオリ",
+        "charId": 10006
+      },
+      {
+        "name": "チナツ",
+        "charId": 26000
+      },
+      {
+        "name": "チアキ",
+        "charId": 10107
+      }
+    ]
+  },
+  "11004": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11004",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10031_ED_Video)",
+    "videoPath": "Scenario/Event/10031_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11005": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11005",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10034_MV_Video)",
+    "videoPath": "Scenario/Event/10034_MV_Video",
+    "seList": [
+      "SE_Cherryblossom_01",
+      "SE_Bird_01",
+      "SE_Cherryblossom_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/21/BG_CS_PV5_07.jpg",
+      "https://static.wikitide.net/bluearchivewiki/2/24/BG_CS_PV5_57.jpg",
+      "https://static.wikitide.net/bluearchivewiki/1/12/BG_CS_PV5_56.jpg"
+    ],
+    "participants": []
+  },
+  "11006": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11006",
+    "subKind": "sc",
+    "title": "スペシャル戦闘・イベントカットシーン映像",
+    "description": "特別アニメーション演出 (13000_SC_Video)",
+    "videoPath": "Scenario/Main/13000_SC_Video",
+    "seList": [],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/2e/BG_CS_Abydos_49.jpg",
+      "https://static.wikitide.net/bluearchivewiki/5/51/BG_DesertRailWay_Ruin.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      }
+    ]
+  },
+  "11007": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11007",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (13000_MV_Video)",
+    "videoPath": "Scenario/Main/13000_MV_Video",
+    "seList": [],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e0/BG_CS_Abydos_77.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/9b/BG_DesertOasis_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ユメ"
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      }
+    ]
+  },
+  "11008": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11008",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (13000_ED_Video)",
+    "videoPath": "Scenario/Main/13000_ED_Video",
+    "seList": [
+      "SE_Radio_01",
+      "SFX_Emoticon_Motion_Respond",
+      "SE_Helicopter_01",
+      "SE_BinahRoar_01",
+      "SFX_Emoticon_Motion_Music"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/6/6b/BG_CS_Abydos_93.jpg",
+      "https://static.wikitide.net/bluearchivewiki/5/50/BG_BuildingBackStreet.jpg",
+      "https://static.wikitide.net/bluearchivewiki/8/8f/BG_CS_PV2_59.jpg"
+    ],
+    "participants": [
+      {
+        "name": "シロコ",
+        "charId": 10100
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      },
+      {
+        "name": "アヤネ",
+        "charId": 23005
+      },
+      {
+        "name": "セリカ",
+        "charId": 13008
+      },
+      {
+        "name": "ノノミ",
+        "charId": 13004
+      }
+    ]
+  },
+  "11009": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11009",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10036_MV_Video)",
+    "videoPath": "Scenario/Event/10036_MV_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Dot",
+      "SE_Crowd_02",
+      "SE_Cartoon_01",
+      "SFX_Emoticon_Motion_Exclaim"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アツコ",
+        "charId": 10042
+      },
+      {
+        "name": "司会者"
+      }
+    ]
+  },
+  "11010": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11010",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10039_MV_Video)",
+    "videoPath": "Scenario/Event/10039_MV_Video",
+    "seList": [
+      "SE_FootStep_01",
+      "SE_FootStep_02",
+      "SE_FootStep_05",
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/b/b7/BG_OperaHouseBackstage.jpg",
+      "https://static.wikitide.net/bluearchivewiki/e/ec/BG_TrinityWaterSideStreet_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "サクラコ",
+        "charId": 10061
+      },
+      {
+        "name": "ミネ",
+        "charId": 10058
+      },
+      {
+        "name": "マリー",
+        "charId": 23008
+      }
+    ]
+  },
+  "11011": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11011",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (90002000_ED_Video)",
+    "videoPath": "Scenario/Event/90002000_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11012": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11012",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (90002000_ED_Video_1)",
+    "videoPath": "Scenario/Event/90002000_ED_Video_1",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11013": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11013",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (90100000_ED_Video)",
+    "videoPath": "Scenario/Event/90100000_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11014": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11014",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (212000_MV_Video)",
+    "videoPath": "Scenario/Main/212000_MV_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11044": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11044",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10044_ED_Video)",
+    "videoPath": "Scenario/Event/10044_ED_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Respond",
+      "SFX_Emoticon_Motion_Chat",
+      "SFX_Emoticon_Motion_Music",
+      "SFX_Emoticon_Motion_Upset"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アオバ",
+        "charId": 16017
+      },
+      {
+        "name": "ヒカリ",
+        "charId": 10117
+      },
+      {
+        "name": "ノゾミ",
+        "charId": 10118
+      }
+    ]
+  },
+  "11046": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11046",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10046_ED_Video)",
+    "videoPath": "Scenario/Event/10046_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11049": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11049",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10049_ED_Video)",
+    "videoPath": "Scenario/Event/10049_ED_Video",
+    "seList": [
+      "SE_FireWorks_03b",
+      "SE_FireWorks_02",
+      "SE_Boom_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/c/c0/BG_View_Sky2_Night.jpg",
+      "https://static.wikitide.net/bluearchivewiki/d/d9/BG_ThemeparkPlaza_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "スズミ",
+        "charId": 16003
+      },
+      {
+        "name": "ラブ",
+        "charId": 16018
+      }
+    ]
+  },
+  "11055": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11055",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10055_ED_Video)",
+    "videoPath": "Scenario/Event/10055_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11058": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11058",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (11058_ED_Video)",
+    "videoPath": "Scenario/Event/11058_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "11059": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11059",
+    "subKind": "sc",
+    "title": "スペシャル戦闘・イベントカットシーン映像",
+    "description": "特別アニメーション演出 (11058_SC_Video)",
+    "videoPath": "Scenario/Event/11058_SC_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "22250::11000": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11000",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (22000_MV_Video)",
+    "videoPath": "Scenario/Main/22000_MV_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ユズ",
+        "charId": 10018
+      },
+      {
+        "name": "アリス",
+        "charId": 10015
+      },
+      {
+        "name": "モモイ",
+        "charId": 13011
+      },
+      {
+        "name": "ミドリ",
+        "charId": 10016
+      },
+      {
+        "name": "(수많은 난관을 만나 부딪치고 깨지고 상처 입고 때로는 주저앉거나 울기도 하지만.)"
+      }
+    ]
+  },
+  "104071::11001": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11001",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (104000_ED_Video)",
+    "videoPath": "Scenario/Main/104000_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "104120::11002": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11002",
+    "subKind": "pv",
+    "title": "メインストーリー PVムービー",
+    "description": "ストーリーPVアニメーション (104000_PV_Video)",
+    "videoPath": "Scenario/Main/104000_PV_Video",
+    "seList": [
+      "SE_SeaWave_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/20/BG_CS_S1Final_87.jpg"
+    ],
+    "participants": [
+      {
+        "name": "プラナ"
+      }
+    ]
+  },
+  "13280::ScCutScene/ScCutScene_13000_01": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_01",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：ホシノ vs ヒナ 激戦（前半）",
+    "description": "列車制御室・砂漠での小鳥遊ホシノと空崎ヒナの直接対決カットシーン",
+    "seList": [
+      "SE_Fall_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/28/BG_TrainControlRoomBack.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/99/BG_TrainControlRoomFront_Ruin.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      },
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_13000_01": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_01",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：ホシノ vs ヒナ 激戦（前半）",
+    "description": "列車制御室・砂漠での小鳥遊ホシノと空崎ヒナの直接対決カットシーン",
+    "seList": [
+      "SE_Fall_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/28/BG_TrainControlRoomBack.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/99/BG_TrainControlRoomFront_Ruin.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      },
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      }
+    ]
+  },
+  "13280::ScCutScene/ScCutScene_13000_02": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_02",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：ホシノ vs ヒナ 激戦（後半）",
+    "description": "盾を構え応戦するホシノと圧倒的火力を放つヒナのリアルタイムSD戦闘演出",
+    "seList": [
+      "SE_Run_05",
+      "SE_Henshin_01",
+      "SE_Reload_03",
+      "SE_Subway_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/28/BG_TrainControlRoomBack.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/99/BG_TrainControlRoomFront_Ruin.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/9a/BG_TrainCabin_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      },
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_13000_02": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_02",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：ホシノ vs ヒナ 激戦（後半）",
+    "description": "盾を構え応戦するホシノと圧倒的火力を放つヒナのリアルタイムSD戦闘演出",
+    "seList": [
+      "SE_Run_05",
+      "SE_Henshin_01",
+      "SE_Reload_03",
+      "SE_Subway_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/28/BG_TrainControlRoomBack.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/99/BG_TrainControlRoomFront_Ruin.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/9a/BG_TrainCabin_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      },
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      }
+    ]
+  },
+  "13290::ScCutScene/ScCutScene_13000_03": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_03",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：対策委員会 突破戦",
+    "description": "アビドス対策委員会による包囲網突破のSD戦闘カットシーン",
+    "seList": [
+      "SE_Tampe_02",
+      "SE_BoomEffect_01",
+      "SE_Boom_03_b",
+      "SE_Boom_03_c",
+      "SE_Run_05",
+      "SE_FootStep_07a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/d/d1/BG_CS_Abydos_48_3.jpg",
+      "https://static.wikitide.net/bluearchivewiki/a/ae/BG_CS_Abydos_48_2.jpg",
+      "https://static.wikitide.net/bluearchivewiki/0/08/BG_TrainCabin_Ruin2.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_13000_03": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_03",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：対策委員会 突破戦",
+    "description": "アビドス対策委員会による包囲網突破のSD戦闘カットシーン",
+    "seList": [
+      "SE_Tampe_02",
+      "SE_BoomEffect_01",
+      "SE_Boom_03_b",
+      "SE_Boom_03_c",
+      "SE_Run_05",
+      "SE_FootStep_07a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/d/d1/BG_CS_Abydos_48_3.jpg",
+      "https://static.wikitide.net/bluearchivewiki/a/ae/BG_CS_Abydos_48_2.jpg",
+      "https://static.wikitide.net/bluearchivewiki/0/08/BG_TrainCabin_Ruin2.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      }
+    ]
+  },
+  "13290::11006": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11006",
+    "subKind": "sc",
+    "title": "スペシャル戦闘・イベントカットシーン映像",
+    "description": "特別アニメーション演出 (13000_SC_Video)",
+    "videoPath": "Scenario/Main/13000_SC_Video",
+    "seList": [],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/2e/BG_CS_Abydos_49.jpg",
+      "https://static.wikitide.net/bluearchivewiki/5/51/BG_DesertRailWay_Ruin.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      }
+    ]
+  },
+  "13320::ScCutScene/ScCutScene_13000_04": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_04",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：アビドス決戦（１）",
+    "description": "対策委員会メンバー総力戦のSDモーション演出",
+    "seList": [
+      "SE_BoomEffect_01a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/4/49/BG_CS_Abydos_59.jpg",
+      "https://static.wikitide.net/bluearchivewiki/6/6e/BG_CS_Abydos_60.jpg"
+    ],
+    "participants": [
+      {
+        "name": "セリカ",
+        "charId": 13008
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_13000_04": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_04",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：アビドス決戦（１）",
+    "description": "対策委員会メンバー総力戦のSDモーション演出",
+    "seList": [
+      "SE_BoomEffect_01a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/4/49/BG_CS_Abydos_59.jpg",
+      "https://static.wikitide.net/bluearchivewiki/6/6e/BG_CS_Abydos_60.jpg"
+    ],
+    "participants": [
+      {
+        "name": "セリカ",
+        "charId": 13008
+      }
+    ]
+  },
+  "13330::ScCutScene/ScCutScene_13000_05": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_05",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：アビドス決戦（２）",
+    "description": "クライマックス戦闘のSDモーション演出",
+    "seList": [
+      "SE_Close_01",
+      "SE_BoomEffect_01b"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/4/4e/BG_Black_Effect3.jpg",
+      "https://static.wikitide.net/bluearchivewiki/2/28/BG_CS_Abydos_61.jpg"
+    ],
+    "participants": [
+      {
+        "name": "プラナ"
+      },
+      {
+        "name": "地下生活者"
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_13000_05": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_13000_05",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：アビドス決戦（２）",
+    "description": "クライマックス戦闘のSDモーション演出",
+    "seList": [
+      "SE_Close_01",
+      "SE_BoomEffect_01b"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/4/4e/BG_Black_Effect3.jpg",
+      "https://static.wikitide.net/bluearchivewiki/2/28/BG_CS_Abydos_61.jpg"
+    ],
+    "participants": [
+      {
+        "name": "プラナ"
+      },
+      {
+        "name": "地下生活者"
+      }
+    ]
+  },
+  "13380::11007": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11007",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (13000_MV_Video)",
+    "videoPath": "Scenario/Main/13000_MV_Video",
+    "seList": [],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e0/BG_CS_Abydos_77.jpg",
+      "https://static.wikitide.net/bluearchivewiki/9/9b/BG_DesertOasis_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ユメ"
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      }
+    ]
+  },
+  "13430::11008": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11008",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (13000_ED_Video)",
+    "videoPath": "Scenario/Main/13000_ED_Video",
+    "seList": [
+      "SE_Radio_01",
+      "SFX_Emoticon_Motion_Respond",
+      "SE_Helicopter_01",
+      "SE_BinahRoar_01",
+      "SFX_Emoticon_Motion_Music"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/6/6b/BG_CS_Abydos_93.jpg",
+      "https://static.wikitide.net/bluearchivewiki/5/50/BG_BuildingBackStreet.jpg",
+      "https://static.wikitide.net/bluearchivewiki/8/8f/BG_CS_PV2_59.jpg"
+    ],
+    "participants": [
+      {
+        "name": "シロコ",
+        "charId": 10100
+      },
+      {
+        "name": "ホシノ",
+        "charId": 10005
+      },
+      {
+        "name": "アヤネ",
+        "charId": 23005
+      },
+      {
+        "name": "セリカ",
+        "charId": 13008
+      },
+      {
+        "name": "ノノミ",
+        "charId": 13004
+      }
+    ]
+  },
+  "52270::ScCutScene/ScCutScene_52000_01": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_52000_01",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：百花繚乱 決戦（１）",
+    "description": "百花繚乱紛争調停委員会によるSDモーション戦闘カットシーン",
+    "seList": [
+      "SE_Reload_02",
+      "SE_Ricochet_02",
+      "SE_DanceFootStep_01b"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/86/BG_HyakkiyakoLookOut_Sunset.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アヤメ"
+      },
+      {
+        "name": "ナグサ",
+        "charId": 10119
+      },
+      {
+        "name": "レンゲ",
+        "charId": 10082
+      },
+      {
+        "name": "ユカリ",
+        "charId": 10081
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_52000_01": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_52000_01",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：百花繚乱 決戦（１）",
+    "description": "百花繚乱紛争調停委員会によるSDモーション戦闘カットシーン",
+    "seList": [
+      "SE_Reload_02",
+      "SE_Ricochet_02",
+      "SE_DanceFootStep_01b"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/86/BG_HyakkiyakoLookOut_Sunset.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アヤメ"
+      },
+      {
+        "name": "ナグサ",
+        "charId": 10119
+      },
+      {
+        "name": "レンゲ",
+        "charId": 10082
+      },
+      {
+        "name": "ユカリ",
+        "charId": 10081
+      }
+    ]
+  },
+  "52270::ScCutScene/ScCutScene_52000_03": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_52000_03",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：百花繚乱 決戦（２）",
+    "description": "百花繚乱クライマックスのSDモーション戦闘カットシーン",
+    "seList": [
+      "SE_FootStep_04a",
+      "SE_FootStep_04b",
+      "SE_Tampe_01",
+      "SE_Shot_02",
+      "SE_Fall_03"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/86/BG_HyakkiyakoLookOut_Sunset.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アヤメ"
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_52000_03": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_52000_03",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：百花繚乱 決戦（２）",
+    "description": "百花繚乱クライマックスのSDモーション戦闘カットシーン",
+    "seList": [
+      "SE_FootStep_04a",
+      "SE_FootStep_04b",
+      "SE_Tampe_01",
+      "SE_Shot_02",
+      "SE_Fall_03"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/86/BG_HyakkiyakoLookOut_Sunset.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アヤメ"
+      }
+    ]
+  },
+  "212161::11014": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11014",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (212000_MV_Video)",
+    "videoPath": "Scenario/Main/212000_MV_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "10000005::10000": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10000",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10000_Title_Video",
+    "videoPath": "Scenario/Event/10000_Title_Video",
+    "seList": [
+      "SE_HangUp_02",
+      "SE_Answer_01",
+      "SE_Crowd_02",
+      "SE_Run_02",
+      "SE_Cartoon_01",
+      "SE_Fall_03"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/5/5e/BG_HyakkiyakoFestivalRoad.jpg"
+    ],
+    "participants": [
+      {
+        "name": "띠링."
+      },
+      {
+        "name": "(그때 한 통의 사진이 도착했다.)"
+      },
+      {
+        "name": "シズコ",
+        "charId": 23006
+      },
+      {
+        "name": "イズナ",
+        "charId": 10014
+      }
+    ]
+  },
+  "10001005::10001": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10001",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10001_Title_Video",
+    "videoPath": "Scenario/Event/10001_Title_Video",
+    "seList": [
+      "SE_FootStep_03a",
+      "SE_FootStep_03b"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "チェリノ",
+        "charId": 10017
+      },
+      {
+        "name": "トモエ",
+        "charId": 16007
+      }
+    ]
+  },
+  "10002005::10002": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10002",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10002_Title_Video",
+    "videoPath": "Scenario/Event/10002_Title_Video",
+    "seList": [
+      "SE_Close_01",
+      "SE_Typing_03",
+      "SE_DoorOpen_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/0/04/BG_TrinityClubRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ツルギ",
+        "charId": 10013
+      },
+      {
+        "name": "ヒフミ",
+        "charId": 10003
+      },
+      {
+        "name": "アズサ",
+        "charId": 10019
+      },
+      {
+        "name": "マシロ",
+        "charId": 20003
+      }
+    ]
+  },
+  "10003005::10003": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10003",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10003_Title_Video",
+    "videoPath": "Scenario/Event/10003_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "イオリ",
+        "charId": 10006
+      },
+      {
+        "name": "チナツ",
+        "charId": 26000
+      },
+      {
+        "name": "アコ",
+        "charId": 20008
+      },
+      {
+        "name": "(그렇게 이번 선도부의 하계 합숙 훈련 장소는 여름의 해변으로 결정되었다.)"
+      }
+    ]
+  },
+  "10004005::10004": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10004",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10004_Title_Video",
+    "videoPath": "Scenario/Event/10004_Title_Video",
+    "seList": [
+      "SE_Equip_01",
+      "SE_Boom_02",
+      "SE_Cartoon_01",
+      "SFX_Emoticon_Motion_Respond"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "シュン",
+        "charId": 10011
+      },
+      {
+        "name": "猫田"
+      },
+      {
+        "name": "梅花園の園児H"
+      },
+      {
+        "name": "梅花園の園児I"
+      }
+    ]
+  },
+  "10005005::10005": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10005",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10005_Title_Video",
+    "videoPath": "Scenario/Event/10005_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ネル",
+        "charId": 10008
+      }
+    ]
+  },
+  "10007005::10006": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10006",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10006_Title_Video",
+    "videoPath": "Scenario/Event/10006_Title_Video",
+    "seList": [
+      "SE_Run_03"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "メグ",
+        "charId": 10060
+      },
+      {
+        "name": "ノドカ",
+        "charId": 26006
+      },
+      {
+        "name": "シグレ",
+        "charId": 10055
+      }
+    ]
+  },
+  "10008005::10007": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10007",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10007_Title_Video",
+    "videoPath": "Scenario/Event/10007_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アル",
+        "charId": 10000
+      },
+      {
+        "name": "ハルカ",
+        "charId": 16000
+      },
+      {
+        "name": "カヨコ",
+        "charId": 13005
+      },
+      {
+        "name": "ムツキ",
+        "charId": 13006
+      }
+    ]
+  },
+  "10009000::10008": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10008",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10008_Title_Video",
+    "videoPath": "Scenario/Event/10008_Title_Video",
+    "seList": [
+      "SE_Crowd_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/1/11/BG_ShoppingDistrict.jpg"
+    ],
+    "participants": [
+      {
+        "name": "キリノ",
+        "charId": 13012
+      },
+      {
+        "name": "フブキ",
+        "charId": 16008
+      },
+      {
+        "name": "(그렇게 후부키 그리고 키리노와 약속을 한 뒤, 찾아온 발렌타인 데이 당일.)"
+      },
+      {
+        "name": "商店の主人"
+      },
+      {
+        "name": "メイドカフェの店長"
+      }
+    ]
+  },
+  "10009010::10009": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10009",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10009_Title_Video",
+    "videoPath": "Scenario/Event/10009_Title_Video",
+    "seList": [
+      "SE_Boom_01",
+      "SFX_Emoticon_Motion_Dot",
+      "SE_Gear_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/a/ac/BG_CityDowntown.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ワカモ",
+        "charId": 10033
+      }
+    ]
+  },
+  "10010005::10010": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10010",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10010_Title_Video",
+    "videoPath": "Scenario/Event/10010_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヒナタ",
+        "charId": 10036
+      }
+    ]
+  },
+  "10011005::10011": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10011",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10011_Title_Video",
+    "videoPath": "Scenario/Event/10011_Title_Video",
+    "seList": [
+      "SE_FootStep_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/4/4d/BG_CraftChamber.jpg"
+    ],
+    "participants": [
+      {
+        "name": "カホ",
+        "charId": 10065
+      },
+      {
+        "name": "ミチル",
+        "charId": 16009
+      }
+    ]
+  },
+  "10012005::10012": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10012",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10012_Title_Video",
+    "videoPath": "Scenario/Event/10012_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SE_Gear_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アヤネ",
+        "charId": 23005
+      },
+      {
+        "name": "セリカ",
+        "charId": 13008
+      }
+    ]
+  },
+  "10013005::10013": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10013",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10013_Title_Video",
+    "videoPath": "Scenario/Event/10013_Title_Video",
+    "seList": [
+      "SE_Boom_01",
+      "SE_Boom_02",
+      "SE_Rapid_01",
+      "SE_SandFootStep_03a",
+      "SE_SandFootStep_03b",
+      "SE_SandFootStep_03c"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/6/69/BG_BeachsideShop.jpg"
+    ],
+    "participants": [
+      {
+        "name": "シズコ",
+        "charId": 23006
+      }
+    ]
+  },
+  "10014005::10014": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10014",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10014_Title_Video",
+    "videoPath": "Scenario/Event/10014_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Sweat"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/0/01/BG_RailWayCrossing.jpg"
+    ],
+    "participants": [
+      {
+        "name": "カズサ",
+        "charId": 10049
+      }
+    ]
+  },
+  "10015005::10015": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10015",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10015_Title_Video",
+    "videoPath": "Scenario/Event/10015_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ノア",
+        "charId": 10052
+      }
+    ]
+  },
+  "10016005::10016": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10016",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10016_Title_Video",
+    "videoPath": "Scenario/Event/10016_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SE_Run_03"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "マイ"
+      },
+      {
+        "name": "シノン"
+      }
+    ]
+  },
+  "10017005::10017": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10017",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10017_Title_Video",
+    "videoPath": "Scenario/Event/10017_Title_Video",
+    "seList": [
+      "SE_Cartoon_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ミネ",
+        "charId": 10058
+      },
+      {
+        "name": "セリナ",
+        "charId": 26003
+      },
+      {
+        "name": "ハナエ",
+        "charId": 23002
+      }
+    ]
+  },
+  "10018005::10018": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10018",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10018_Title_Video",
+    "videoPath": "Scenario/Event/10018_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ジュンコ",
+        "charId": 13007
+      },
+      {
+        "name": "アカリ",
+        "charId": 13002
+      },
+      {
+        "name": "イズミ",
+        "charId": 10009
+      },
+      {
+        "name": "ハルナ",
+        "charId": 10002
+      }
+    ]
+  },
+  "10023005::10019": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10019",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10019_Title_Video",
+    "videoPath": "Scenario/Event/10019_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "トキ",
+        "charId": 10062
+      }
+    ]
+  },
+  "10024005::10024": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10024",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10024_Title_Video",
+    "videoPath": "Scenario/Event/10024_Title_Video",
+    "seList": [
+      "SE_FootStep_01",
+      "SE_FootStep_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/82/BG_ShanTeaHouse.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ルミ",
+        "charId": 10069
+      }
+    ]
+  },
+  "10052153::ScCutScene/ScCutScene_90002000_01": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_90002000_01",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：特殊作戦 カットシーン（１）",
+    "description": "特殊作戦フィールドのリアルタイムSD演出",
+    "seList": [
+      "SE_YesodRoar_01",
+      "SFX_Emoticon_Motion_Upset"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/a/ac/BG_CS_PV6_60.jpg",
+      "https://static.wikitide.net/bluearchivewiki/5/51/BG_CS_PV6_70.jpg",
+      "https://static.wikitide.net/bluearchivewiki/e/e0/BG_IronContinentAlter.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ユズ",
+        "charId": 10018
+      },
+      {
+        "name": "ミドリ",
+        "charId": 10016
+      },
+      {
+        "name": "モモイ",
+        "charId": 13011
+      },
+      {
+        "name": "リオ",
+        "charId": 20041
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_90002000_01": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_90002000_01",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：特殊作戦 カットシーン（１）",
+    "description": "特殊作戦フィールドのリアルタイムSD演出",
+    "seList": [
+      "SE_YesodRoar_01",
+      "SFX_Emoticon_Motion_Upset"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/a/ac/BG_CS_PV6_60.jpg",
+      "https://static.wikitide.net/bluearchivewiki/5/51/BG_CS_PV6_70.jpg",
+      "https://static.wikitide.net/bluearchivewiki/e/e0/BG_IronContinentAlter.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ユズ",
+        "charId": 10018
+      },
+      {
+        "name": "ミドリ",
+        "charId": 10016
+      },
+      {
+        "name": "モモイ",
+        "charId": 13011
+      },
+      {
+        "name": "リオ",
+        "charId": 20041
+      }
+    ]
+  },
+  "10052155::ScCutScene/ScCutScene_90002000_02": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_90002000_02",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：特殊作戦 カットシーン（２）",
+    "description": "特殊作戦クライマックスのリアルタイムSD演出",
+    "seList": [
+      "SE_Glitch_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e0/BG_IronContinentAlter.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ソフ"
+      },
+      {
+        "name": "オウル"
+      },
+      {
+        "name": "ヒマリ",
+        "charId": 20020
+      }
+    ]
+  },
+  "ScCutScene/ScCutScene_90002000_02": {
+    "cutsceneKind": "timeline",
+    "cutsceneId": "ScCutScene/ScCutScene_90002000_02",
+    "subKind": "battle_sd",
+    "title": "SDバトル演出：特殊作戦 カットシーン（２）",
+    "description": "特殊作戦クライマックスのリアルタイムSD演出",
+    "seList": [
+      "SE_Glitch_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e0/BG_IronContinentAlter.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ソフ"
+      },
+      {
+        "name": "オウル"
+      },
+      {
+        "name": "ヒマリ",
+        "charId": 20020
+      }
+    ]
+  },
+  "90002241::11011": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11011",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (90002000_ED_Video)",
+    "videoPath": "Scenario/Event/90002000_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "90002242::11012": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11012",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (90002000_ED_Video_1)",
+    "videoPath": "Scenario/Event/90002000_ED_Video_1",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "90100111::11013": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11013",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (90100000_ED_Video)",
+    "videoPath": "Scenario/Event/90100000_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "10025005::10025": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10025",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10025_Title_Video",
+    "videoPath": "Scenario/Event/10025_Title_Video",
+    "seList": [
+      "SE_Salute_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ミヤコ",
+        "charId": 10038
+      },
+      {
+        "name": "モエ",
+        "charId": 20018
+      },
+      {
+        "name": "サキ",
+        "charId": 20014
+      },
+      {
+        "name": "ミユ",
+        "charId": 10039
+      },
+      {
+        "name": "一同"
+      }
+    ]
+  },
+  "10026005::10026": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10026",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10026_Title_Video",
+    "videoPath": "Scenario/Event/10026_Title_Video",
+    "seList": [
+      "SE_Fall_06"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/8b/BG_CathedralRuins_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "サクラコ",
+        "charId": 10061
+      },
+      {
+        "name": "ウイ",
+        "charId": 10035
+      }
+    ]
+  },
+  "10027005::10027": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10027",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10027_Title_Video",
+    "videoPath": "Scenario/Event/10027_Title_Video",
+    "seList": [
+      "SE_DoorClose_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "メル",
+        "charId": 10075
+      }
+    ]
+  },
+  "10028005::10028": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10028",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10028_Title_Video",
+    "videoPath": "Scenario/Event/10028_Title_Video",
+    "seList": [
+      "SE_Earthquake_01",
+      "SE_Train_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "組織員B"
+      },
+      {
+        "name": "カスミ",
+        "charId": 10078
+      },
+      {
+        "name": "組織員A"
+      },
+      {
+        "name": "組織員C"
+      }
+    ]
+  },
+  "10029005::10029": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10029",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10029_Title_Video",
+    "videoPath": "Scenario/Event/10029_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "エイミ",
+        "charId": 10001
+      }
+    ]
+  },
+  "10030005::10030": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10030",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10030_Title_Video",
+    "videoPath": "Scenario/Event/10030_Title_Video",
+    "seList": [
+      "SE_BoomEffect_01",
+      "SE_Close_01",
+      "SE_Cartoon_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "チヒロ",
+        "charId": 20013
+      },
+      {
+        "name": "コタマ",
+        "charId": 26001
+      },
+      {
+        "name": "マキ",
+        "charId": 10007
+      },
+      {
+        "name": "ハレ",
+        "charId": 23003
+      },
+      {
+        "name": "一同"
+      }
+    ]
+  },
+  "10031005::10031": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10031",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10031_Title_Video",
+    "videoPath": "Scenario/Event/10031_Title_Video",
+    "seList": [
+      "SE_Gear_03",
+      "SE_Snap_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e7/BG_GehennaClubRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "イブキ",
+        "charId": 16014
+      },
+      {
+        "name": "チアキ",
+        "charId": 10107
+      },
+      {
+        "name": "サツキ",
+        "charId": 20040
+      },
+      {
+        "name": "イロハ",
+        "charId": 20016
+      }
+    ]
+  },
+  "10031080::11003": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11003",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10031_MV_Video)",
+    "videoPath": "Scenario/Event/10031_MV_Video",
+    "seList": [
+      "SE_Clothes_01",
+      "SE_FootStep_06a",
+      "SE_FootStep_06b",
+      "SE_FootStep_06d",
+      "SE_Clothes_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/0/03/BG_CS_PV5_54.jpg",
+      "https://static.wikitide.net/bluearchivewiki/b/b8/BG_GehennaPartyRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ヒナ",
+        "charId": 10004
+      },
+      {
+        "name": "アコ",
+        "charId": 20008
+      },
+      {
+        "name": "イオリ",
+        "charId": 10006
+      },
+      {
+        "name": "チナツ",
+        "charId": 26000
+      },
+      {
+        "name": "チアキ",
+        "charId": 10107
+      }
+    ]
+  },
+  "10031081::11004": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11004",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10031_ED_Video)",
+    "videoPath": "Scenario/Event/10031_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "10032005::10032": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10032",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10032_Title_Video",
+    "videoPath": "Scenario/Event/10032_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アル",
+        "charId": 10000
+      },
+      {
+        "name": "カヨコ",
+        "charId": 13005
+      },
+      {
+        "name": "ハルカ",
+        "charId": 16000
+      },
+      {
+        "name": "ムツキ",
+        "charId": 13006
+      }
+    ]
+  },
+  "10033005::10033": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10033",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10033_Title_Video",
+    "videoPath": "Scenario/Event/10033_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "チセ",
+        "charId": 13001
+      },
+      {
+        "name": "ニヤ",
+        "charId": 20046
+      }
+    ]
+  },
+  "10034005::10034": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10034",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10034_Title_Video",
+    "videoPath": "Scenario/Event/10034_Title_Video",
+    "seList": [
+      "SE_Wind_04",
+      "SE_Cherryblossom_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/2e/BG_CS_Event_23_1.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アイリ",
+        "charId": 23000
+      }
+    ]
+  },
+  "10034081::11005": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11005",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10034_MV_Video)",
+    "videoPath": "Scenario/Event/10034_MV_Video",
+    "seList": [
+      "SE_Cherryblossom_01",
+      "SE_Bird_01",
+      "SE_Cherryblossom_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/2/21/BG_CS_PV5_07.jpg",
+      "https://static.wikitide.net/bluearchivewiki/2/24/BG_CS_PV5_57.jpg",
+      "https://static.wikitide.net/bluearchivewiki/1/12/BG_CS_PV5_56.jpg"
+    ],
+    "participants": []
+  },
+  "10035005::10035": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10035",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10035_Title_Video",
+    "videoPath": "Scenario/Event/10035_Title_Video",
+    "seList": [
+      "SE_Close_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "カンナ",
+        "charId": 20023
+      },
+      {
+        "name": "キリノ",
+        "charId": 13012
+      }
+    ]
+  },
+  "10036005::10036": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10036",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10036_Title_Video",
+    "videoPath": "Scenario/Event/10036_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヘルメット団幹部"
+      },
+      {
+        "name": "サオリ",
+        "charId": 10048
+      }
+    ]
+  },
+  "10036100::11009": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11009",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10036_MV_Video)",
+    "videoPath": "Scenario/Event/10036_MV_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Dot",
+      "SE_Crowd_02",
+      "SE_Cartoon_01",
+      "SFX_Emoticon_Motion_Exclaim"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アツコ",
+        "charId": 10042
+      },
+      {
+        "name": "司会者"
+      }
+    ]
+  },
+  "10037005::10037": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10037",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10037_Title_Video",
+    "videoPath": "Scenario/Event/10037_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "トモエ",
+        "charId": 16007
+      },
+      {
+        "name": "チェリノ",
+        "charId": 10017
+      }
+    ]
+  },
+  "10038005::10038": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10038",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10038_Title_Video",
+    "videoPath": "Scenario/Event/10038_Title_Video",
+    "seList": [
+      "SE_FootStep_07b",
+      "SE_FootStep_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "キサキ",
+        "charId": 20039
+      }
+    ]
+  },
+  "10039005::10039": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10039",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10039_Title_Video",
+    "videoPath": "Scenario/Event/10039_Title_Video",
+    "seList": [
+      "SE_FootStep_03d",
+      "SE_VehicleEngine_02",
+      "SE_Hit_07"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ヘルメット団"
+      },
+      {
+        "name": "マリー",
+        "charId": 23008
+      }
+    ]
+  },
+  "10039080::11010": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11010",
+    "subKind": "mv",
+    "title": "クライマックス挿入歌ムービー (MV)",
+    "description": "ボーカル楽曲・スペシャルアニメーション演出 (10039_MV_Video)",
+    "videoPath": "Scenario/Event/10039_MV_Video",
+    "seList": [
+      "SE_FootStep_01",
+      "SE_FootStep_02",
+      "SE_FootStep_05",
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/b/b7/BG_OperaHouseBackstage.jpg",
+      "https://static.wikitide.net/bluearchivewiki/e/ec/BG_TrinityWaterSideStreet_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "サクラコ",
+        "charId": 10061
+      },
+      {
+        "name": "ミネ",
+        "charId": 10058
+      },
+      {
+        "name": "マリー",
+        "charId": 23008
+      }
+    ]
+  },
+  "10040005::10040": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10040",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10040_Title_Video",
+    "videoPath": "Scenario/Event/10040_Title_Video",
+    "seList": [
+      "SE_SlipperFootStep_01d",
+      "SE_HeartBeat_01",
+      "SE_SlipperFootStep_01b",
+      "SE_SlipperFootStep_01c",
+      "SE_SlipperFootStep_01a"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "コユキ",
+        "charId": 10063
+      }
+    ]
+  },
+  "10041005::10041": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10041",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10041_Title_Video",
+    "videoPath": "Scenario/Event/10041_Title_Video",
+    "seList": [
+      "SE_FootStep_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "セイア",
+        "charId": 10110
+      }
+    ]
+  },
+  "10042005::10042": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10042",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10042_Title_Video",
+    "videoPath": "Scenario/Event/10042_Title_Video",
+    "seList": [
+      "SE_Cook_01",
+      "SE_Taiko_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/3/38/BG_Kitchen.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ジュリ",
+        "charId": 26002
+      }
+    ]
+  },
+  "10043005::10043": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10043",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10043_Title_Video",
+    "videoPath": "Scenario/Event/10043_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Respond",
+      "SE_FootStep_03a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/b/bf/BG_LockerRoom.jpg"
+    ],
+    "participants": [
+      {
+        "name": "解説者"
+      },
+      {
+        "name": "監督"
+      }
+    ]
+  },
+  "10044005::10044": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10044",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10044_Title_Video",
+    "videoPath": "Scenario/Event/10044_Title_Video",
+    "seList": [
+      "SE_VehicleEngine_06",
+      "SE_Rapid_03",
+      "SE_Boom_05"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/8/8c/BG_TrainFreight_Cabin_Ruin.jpg"
+    ],
+    "participants": [
+      {
+        "name": "アオバ",
+        "charId": 16017
+      }
+    ]
+  },
+  "10044100::11044": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11044",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10044_ED_Video)",
+    "videoPath": "Scenario/Event/10044_ED_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Respond",
+      "SFX_Emoticon_Motion_Chat",
+      "SFX_Emoticon_Motion_Music",
+      "SFX_Emoticon_Motion_Upset"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アオバ",
+        "charId": 16017
+      },
+      {
+        "name": "ヒカリ",
+        "charId": 10117
+      },
+      {
+        "name": "ノゾミ",
+        "charId": 10118
+      }
+    ]
+  },
+  "10045005::10045": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10045",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10045_Title_Video",
+    "videoPath": "Scenario/Event/10045_Title_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ナグサ",
+        "charId": 10119
+      },
+      {
+        "name": "キキョウ",
+        "charId": 10083
+      }
+    ]
+  },
+  "10046005::10046": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10046",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10046_Title_Video",
+    "videoPath": "Scenario/Event/10046_Title_Video",
+    "seList": [
+      "SE_BoomEffect_01",
+      "SE_Cartoon_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "カスミ",
+        "charId": 10078
+      },
+      {
+        "name": "イチカ",
+        "charId": 10077
+      }
+    ]
+  },
+  "10046085::11046": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11046",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10046_ED_Video)",
+    "videoPath": "Scenario/Event/10046_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "10047005::10047": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10047",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10047_Title_Video",
+    "videoPath": "Scenario/Event/10047_Title_Video",
+    "seList": [
+      "SE_Clothes_01"
+    ],
+    "keyframes": [],
+    "participants": []
+  },
+  "10048005::10048": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10048",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10048_Title_Video",
+    "videoPath": "Scenario/Event/10048_Title_Video",
+    "seList": [
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "ミヨ",
+        "charId": 10127
+      }
+    ]
+  },
+  "10049005::10049": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10049",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10049_Title_Video",
+    "videoPath": "Scenario/Event/10049_Title_Video",
+    "seList": [
+      "SE_Spotlight_01",
+      "SFX_Emoticon_Motion_Twinkle",
+      "SE_Close_01"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/eb/BG_Amusement.jpg"
+    ],
+    "participants": [
+      {
+        "name": "テルミットホワイト"
+      },
+      {
+        "name": "テルミットピンク"
+      },
+      {
+        "name": "テルミットホワイト&ピンク"
+      },
+      {
+        "name": "ラブ",
+        "charId": 16018
+      }
+    ]
+  },
+  "10049100::11049": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11049",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10049_ED_Video)",
+    "videoPath": "Scenario/Event/10049_ED_Video",
+    "seList": [
+      "SE_FireWorks_03b",
+      "SE_FireWorks_02",
+      "SE_Boom_02"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/c/c0/BG_View_Sky2_Night.jpg",
+      "https://static.wikitide.net/bluearchivewiki/d/d9/BG_ThemeparkPlaza_Night.jpg"
+    ],
+    "participants": [
+      {
+        "name": "スズミ",
+        "charId": 16003
+      },
+      {
+        "name": "ラブ",
+        "charId": 16018
+      }
+    ]
+  },
+  "10050005::10050": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10050",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10050_Title_Video",
+    "videoPath": "Scenario/Event/10050_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SE_Run_03",
+      "SE_Run_04",
+      "SE_Cartoon_02",
+      "SE_SnowRun_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "タカネ",
+        "charId": 10131
+      },
+      {
+        "name": "ヤクモ",
+        "charId": 20052
+      }
+    ]
+  },
+  "10051005::10051": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10051",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10051_Title_Video",
+    "videoPath": "Scenario/Event/10051_Title_Video",
+    "seList": [
+      "SE_Cartoon_01",
+      "SFX_Emoticon_Motion_Dot"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e5/BG_View_Sky.jpg",
+      "https://static.wikitide.net/bluearchivewiki/e/ea/BG_RamenYa.jpg"
+    ],
+    "participants": [
+      {
+        "name": "一同"
+      },
+      {
+        "name": "ニヤ",
+        "charId": 20046
+      }
+    ]
+  },
+  "10053005::10052": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10052",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10052_Title_Video",
+    "videoPath": "Scenario/Event/10052_Title_Video",
+    "seList": [
+      "SE_Answer_01",
+      "SE_Crowd_06a"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/d/da/BG_ValkyrieStudentRoom2.jpg"
+    ],
+    "participants": [
+      {
+        "name": "コノカ",
+        "charId": 10137
+      },
+      {
+        "name": "アナウンサー"
+      },
+      {
+        "name": "@anonymous"
+      }
+    ]
+  },
+  "10054005::10053": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10053",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10053_Title_Video",
+    "videoPath": "Scenario/Event/10053_Title_Video",
+    "seList": [
+      "SE_Ring_03",
+      "SE_HangUp_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "カナエ"
+      }
+    ]
+  },
+  "10055005::10055": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10055",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10055_Title_Video",
+    "videoPath": "Scenario/Event/10055_Title_Video",
+    "seList": [
+      "SE_Fall_02"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "マコト",
+        "charId": 20033
+      },
+      {
+        "name": "(……모든 사건은 7일 전에 시작했다.)"
+      }
+    ]
+  },
+  "10055095::11055": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11055",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (10055_ED_Video)",
+    "videoPath": "Scenario/Event/10055_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "10056005::10056": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10056",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10056_Title_Video",
+    "videoPath": "Scenario/Event/10056_Title_Video",
+    "seList": [
+      "SE_FootStep_07a",
+      "SE_Clothes_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "アミ"
+      },
+      {
+        "name": "ミナト"
+      }
+    ]
+  },
+  "10057005::10057": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10057",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10057_Title_Video",
+    "videoPath": "Scenario/Event/10057_Title_Video",
+    "seList": [
+      "SE_Wind_01",
+      "SFX_Emoticon_Motion_Question"
+    ],
+    "keyframes": [
+      "https://static.wikitide.net/bluearchivewiki/e/e5/BG_View_Sky.jpg"
+    ],
+    "participants": [
+      {
+        "name": "ラナ",
+        "charId": 26017
+      }
+    ]
+  },
+  "10058005::10058": {
+    "cutsceneKind": "video",
+    "cutsceneId": "10058",
+    "subKind": "pv",
+    "title": "オープニング / イベントPV演出",
+    "description": "映像アセット: Scenario/Event/10058_Title_Video",
+    "videoPath": "Scenario/Event/10058_Title_Video",
+    "seList": [
+      "SE_Button_01",
+      "SE_Mic_02",
+      "SE_Boom_02",
+      "SE_Mic_01"
+    ],
+    "keyframes": [],
+    "participants": [
+      {
+        "name": "イロハ",
+        "charId": 20016
+      },
+      {
+        "name": "マコト",
+        "charId": 20033
+      },
+      {
+        "name": "エリナ",
+        "charId": 20062
+      },
+      {
+        "name": "アンナ",
+        "charId": 10151
+      }
+    ]
+  },
+  "10058105::11059": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11059",
+    "subKind": "sc",
+    "title": "スペシャル戦闘・イベントカットシーン映像",
+    "description": "特別アニメーション演出 (11058_SC_Video)",
+    "videoPath": "Scenario/Event/11058_SC_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  },
+  "10058155::11058": {
+    "cutsceneKind": "video",
+    "cutsceneId": "11058",
+    "subKind": "ed",
+    "title": "エンディングムービー (ED)",
+    "description": "エンディングスタッフロール＆特別演出 (11058_ED_Video)",
+    "videoPath": "Scenario/Event/11058_ED_Video",
+    "seList": [],
+    "keyframes": [],
+    "participants": []
+  }
+}

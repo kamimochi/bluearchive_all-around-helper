@@ -1,0 +1,1756 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  BarChart3,
+  CalendarCheck,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  LayoutGrid,
+  Plus,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { ScheduleCategory, ScheduleItem } from "@/types/schedule";
+import { ScheduleCoverImage } from "@/components/schedule/ScheduleCoverImage";
+import { getFastThumbUrl } from "@/lib/wikiImageUrl";
+import { includesHiragana } from "@/lib/searchQueryParser";
+import {
+  formatJstDate,
+  formatJstDateTime,
+  formatRemainingBadge,
+  getGachaKindBadge,
+  getItemBarStyle,
+  getJstParts,
+  getScheduleHeadline,
+  getSchedulePrimaryImage,
+  getStudentIconUrl,
+  SCHEDULE_CATEGORY_META,
+  SCHEDULE_CATEGORY_ORDER,
+  toJstDateKey,
+} from "@/lib/scheduleHelpers";
+
+interface ScheduleCalendarViewProps {
+  items: ScheduleItem[];
+  onOpenEventArchive?: (eventSchaleId: number) => void;
+  onQuickAddMemo?: (dateKey: string) => void;
+  timelineOnly?: boolean;
+}
+
+type ViewSubMode = "gantt" | "cards";
+
+type MonthBand =
+  | {
+      key: string;
+      anchorStart: number;
+      kind: "event_group";
+      event: ScheduleItem;
+      waves: ScheduleItem[][];
+      totalGachas: number;
+    }
+  | {
+      key: string;
+      anchorStart: number;
+      kind: "standalone_gacha";
+      gachas: ScheduleItem[];
+    }
+  | {
+      key: string;
+      anchorStart: number;
+      kind: "misc_row";
+      items: ScheduleItem[];
+    };
+
+const WINDOW_DAYS = 30;
+
+function getJstDayStartUnix(unixSec: number): number {
+  const p = getJstParts(unixSec);
+  const key = `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+  return Math.floor(Date.parse(`${key}T00:00:00+09:00`) / 1000);
+}
+
+function isTacticalChallengeItem(item: ScheduleItem): boolean {
+  return item.category === "tactical_challenge" || /戦術対抗戦/.test(item.title);
+}
+
+function isStoryAdditionItem(item: ScheduleItem): boolean {
+  return Boolean(
+    item.isPermanentAddition &&
+      /ストーリー|ミニ|グループ|メイン|サイド/.test(item.additionKind || item.title)
+  );
+}
+
+function getScheduleCategoryTier(item: ScheduleItem): { tier: number; subRank: number } {
+  if (item.category === "custom") return { tier: 10, subRank: 0 };
+  if (item.category === "external") return { tier: 10, subRank: 1 };
+  if (item.isPermanentAddition) {
+    return { tier: 2, subRank: isStoryAdditionItem(item) ? 0 : 1 };
+  }
+  if (item.category === "event") return { tier: 0, subRank: 0 };
+  if (item.category === "gacha") return { tier: 1, subRank: 0 };
+  if (item.category === "total_assault") return { tier: 4, subRank: 0 };
+  if (item.category === "grand_assault") return { tier: 5, subRank: 0 };
+  if (item.category === "jfd") return { tier: 6, subRank: 0 };
+  if (item.category === "limit_break") return { tier: 7, subRank: 0 };
+  if (isTacticalChallengeItem(item)) return { tier: 8, subRank: 0 };
+  return { tier: 10, subRank: 1 };
+}
+
+/** Groups a year's non-permanent schedules into month bands where Events align cleanly with their Pickup Gachas and follow unified priority rules across all years. */
+function buildMonthlyCardBands(
+  filteredItems: ScheduleItem[],
+  year: number
+): [string, MonthBand[]][] {
+  const timed = filteredItems.filter((i) => !i.isPermanentPool);
+  const allEvents = timed
+    .filter((i) => i.category === "event" && !i.isPermanentAddition)
+    .sort((a, b) => b.startAt - a.startAt);
+
+  // Link every timed gacha to its matching Event instance (handling orig vs rerun distinctly by date proximity)
+  const linkedByEventId = new Map<string, ScheduleItem[]>();
+  const linkedGachaIds = new Set<string>();
+
+  for (const g of timed) {
+    if (g.category !== "gacha" || !g.eventSchaleId) continue;
+    const candidates = allEvents.filter(
+      (ev) =>
+        ev.eventSchaleId === g.eventSchaleId &&
+        g.startAt >= ev.startAt - 2 * 86400 &&
+        g.endAt <= ev.endAt + 3 * 86400
+    );
+    const chosen =
+      candidates.sort(
+        (a, b) => Math.abs(a.startAt - g.startAt) - Math.abs(b.startAt - g.startAt)
+      )[0] ||
+      allEvents.find(
+        (ev) =>
+          ev.eventSchaleId === g.eventSchaleId &&
+          Math.abs(ev.startAt - g.startAt) <= 18 * 86400
+      );
+    if (chosen) {
+      const list = linkedByEventId.get(chosen.id) || [];
+      list.push(g);
+      linkedByEventId.set(chosen.id, list);
+      linkedGachaIds.add(g.id);
+    }
+  }
+
+  const rawEntries: {
+    month: number;
+    anchorStart: number;
+    priorityTier: number;
+    subRank: number;
+    orderWeight: number;
+    band: MonthBand;
+  }[] = [];
+
+  for (const ev of allEvents) {
+    const p = getJstParts(ev.startAt);
+    if (p.year !== year) continue;
+    const gachas = (linkedByEventId.get(ev.id) || [])
+      .slice()
+      .sort((a, b) => a.startAt - b.startAt || a.id.localeCompare(b.id));
+
+    // Split linked gachas into start-date waves (e.g. Week 1 vs Week 2 banners)
+    const waves: ScheduleItem[][] = [];
+    for (const g of gachas) {
+      const lastWave = waves[waves.length - 1];
+      if (lastWave && Math.abs(g.startAt - lastWave[0].startAt) <= 36 * 3600) {
+        lastWave.push(g);
+      } else {
+        waves.push([g]);
+      }
+    }
+
+    rawEntries.push({
+      month: p.month,
+      anchorStart: ev.startAt,
+      priorityTier: 0,
+      subRank: 0,
+      orderWeight: 0,
+      band: {
+        key: `evband-${ev.id}`,
+        anchorStart: ev.startAt,
+        kind: "event_group",
+        event: ev,
+        waves,
+        totalGachas: gachas.length,
+      },
+    });
+  }
+
+  // Group standalone (non-event / void-period) gachas starting in `year` by simultaneous pickup date
+  const standaloneGachas = timed
+    .filter(
+      (i) =>
+        i.category === "gacha" &&
+        !linkedGachaIds.has(i.id) &&
+        getJstParts(i.startAt).year === year
+    )
+    .sort((a, b) => b.startAt - a.startAt || a.id.localeCompare(b.id));
+
+  let curStandalone: ScheduleItem[] = [];
+  const flushStandalone = () => {
+    if (!curStandalone.length) return;
+    const ordered = curStandalone.slice().reverse(); // oldest/first id left-to-right within same wave
+    const p = getJstParts(ordered[0].startAt);
+    rawEntries.push({
+      month: p.month,
+      anchorStart: ordered[0].startAt,
+      priorityTier: 1,
+      subRank: 0,
+      orderWeight: 1,
+      band: {
+        key: `sg-${ordered[0].id}`,
+        anchorStart: ordered[0].startAt,
+        kind: "standalone_gacha",
+        gachas: ordered,
+      },
+    });
+    curStandalone = [];
+  };
+  for (const g of standaloneGachas) {
+    if (
+      curStandalone.length &&
+      Math.abs(curStandalone[0].startAt - g.startAt) <= 36 * 3600 &&
+      getJstParts(curStandalone[0].startAt).month === getJstParts(g.startAt).month
+    ) {
+      curStandalone.push(g);
+    } else {
+      flushStandalone();
+      curStandalone = [g];
+    }
+  }
+  flushStandalone();
+
+  // Remaining items (Story additions, Total Assault, Grand Assault, JFD, Limit Break, Tactical Challenge, External, Custom) in `year`
+  const miscItems = timed
+    .filter(
+      (i) =>
+        ((i.category !== "event" && i.category !== "gacha") ||
+          Boolean(i.isPermanentAddition)) &&
+        getJstParts(i.startAt).year === year
+    )
+    .sort((a, b) => b.startAt - a.startAt || a.id.localeCompare(b.id));
+
+  for (const m of miscItems) {
+    const p = getJstParts(m.startAt);
+    const { tier, subRank } = getScheduleCategoryTier(m);
+    rawEntries.push({
+      month: p.month,
+      anchorStart: m.startAt,
+      priorityTier: tier,
+      subRank,
+      orderWeight: 2,
+      band: {
+        key: `misc-${m.id}`,
+        anchorStart: m.startAt,
+        kind: "misc_row",
+        items: [m],
+      },
+    });
+  }
+
+  // Group into months (12 -> 1), applying unified priority rule inside every past/present/future month
+  const byMonth = new Map<number, typeof rawEntries>();
+  for (const e of rawEntries) {
+    const arr = byMonth.get(e.month) || [];
+    arr.push(e);
+    byMonth.set(e.month, arr);
+  }
+
+  const monthsSorted = [...byMonth.keys()].sort((a, b) => b - a);
+  return monthsSorted.map((monthNum) => {
+    const entries = (byMonth.get(monthNum) || []).sort(
+      (a, b) =>
+        a.priorityTier - b.priorityTier ||
+        a.subRank - b.subRank ||
+        b.anchorStart - a.anchorStart ||
+        a.orderWeight - b.orderWeight
+    );
+    const merged: MonthBand[] = [];
+    for (const ent of entries) {
+      const prev = merged[merged.length - 1];
+      if (ent.band.kind === "misc_row" && prev && prev.kind === "misc_row") {
+        prev.items.push(...ent.band.items);
+      } else {
+        merged.push(ent.band);
+      }
+    }
+    return [`${year}年 ${monthNum}月`, merged];
+  });
+}
+
+export default function ScheduleCalendarView({
+  items,
+  onOpenEventArchive,
+  onQuickAddMemo,
+  timelineOnly = false,
+}: ScheduleCalendarViewProps) {
+  const nowUnix = Math.floor(Date.now() / 1000);
+  const todayParts = getJstParts(nowUnix);
+  const todayKey = toJstDateKey(nowUnix);
+
+  const [subMode, setSubMode] = useState<ViewSubMode>("gantt");
+  const [windowOffsetDays, setWindowOffsetDays] = useState<number>(0);
+  const [selectedItem, setSelectedItem] = useState<ScheduleItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [timelineYear, setTimelineYear] = useState<number>(todayParts.year);
+
+  const [enabledCategories, setEnabledCategories] = useState<
+    Record<ScheduleCategory, boolean>
+  >(() => ({
+    event: true,
+    gacha: true,
+    total_assault: true,
+    grand_assault: true,
+    jfd: true,
+    limit_break: true,
+    tactical_challenge: true,
+    custom: true,
+    external: false,
+  }));
+
+  const toggleCategory = (cat: ScheduleCategory) => {
+    setEnabledCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
+
+  const setPreset = (mode: "ingame" | "main_only") => {
+    if (mode === "main_only") {
+      setEnabledCategories({
+        event: true,
+        gacha: true,
+        total_assault: false,
+        grand_assault: false,
+        jfd: false,
+        limit_break: false,
+        tactical_challenge: false,
+        custom: true,
+        external: false,
+      });
+    } else {
+      setEnabledCategories({
+        event: true,
+        gacha: true,
+        total_assault: true,
+        grand_assault: true,
+        jfd: true,
+        limit_break: true,
+        tactical_challenge: true,
+        custom: true,
+        external: false,
+      });
+    }
+  };
+
+  const hasTacticalChallengeItems = useMemo(
+    () =>
+      items.some(
+        (i) => i.category === "tactical_challenge" || /戦術対抗戦/.test(i.title)
+      ),
+    [items]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim();
+    return items.filter((item) => {
+      if (!enabledCategories[item.category]) return false;
+      if (!q) return true;
+      const studentNames = (item.students || []).map((s) => s.name).join(" ");
+      return includesHiragana(
+        `${item.title} ${item.subTitle || ""} ${item.bossName || ""} ${studentNames} ${item.notes || ""}`,
+        q
+      );
+    });
+  }, [items, enabledCategories, searchQuery]);
+
+  // Spotlight visual cards: active limited-time + imminent upcoming (excluding 2099 permanent pools)
+  const spotlightItems = useMemo(() => {
+    const timed = items.filter(
+      (i) => !i.isPermanentPool && i.category !== "external"
+    );
+    const live = timed.filter((i) => i.startAt <= nowUnix && i.endAt >= nowUnix);
+    const soon = timed
+      .filter((i) => i.startAt > nowUnix && i.startAt <= nowUnix + 14 * 86400)
+      .sort((a, b) => a.startAt - b.startAt);
+    const catWeight: Record<ScheduleCategory, number> = {
+      event: 0,
+      gacha: 1,
+      total_assault: 2,
+      grand_assault: 3,
+      jfd: 4,
+      limit_break: 5,
+      tactical_challenge: 6,
+      custom: 7,
+      external: 8,
+    };
+    live.sort((a, b) => catWeight[a.category] - catWeight[b.category] || a.endAt - b.endAt);
+    return [...live, ...soon].slice(0, 6);
+  }, [items, nowUnix]);
+
+  // Rolling 30-day Gantt window (Default: column index 4 [5th from left] = Today)
+  const todayDayStartUnix = getJstDayStartUnix(nowUnix);
+  const windowStartUnix = todayDayStartUnix + (windowOffsetDays - 4) * 86400;
+  const windowEndUnix = windowStartUnix + WINDOW_DAYS * 86400 - 1;
+
+  const windowDays = useMemo(() => {
+    return Array.from({ length: WINDOW_DAYS }, (_, i) => {
+      const dayUnix = windowStartUnix + i * 86400;
+      const parts = getJstParts(dayUnix);
+      const wd = new Date(
+        Date.UTC(parts.year, parts.month - 1, parts.day)
+      ).getUTCDay();
+      return {
+        index: i,
+        dayUnix,
+        year: parts.year,
+        month: parts.month,
+        day: parts.day,
+        wd,
+        isToday: dayUnix === todayDayStartUnix,
+      };
+    });
+  }, [windowStartUnix, todayDayStartUnix]);
+
+  const { ganttRows, permLinkedGachaIds, eventLinkedGachaIds } = useMemo(() => {
+    const visible = filteredItems.filter((item) => {
+      if (item.isPermanentPool) return false;
+      const startDayUnix = getJstDayStartUnix(item.startAt);
+      if (item.isPermanentAddition) {
+        return startDayUnix >= windowStartUnix && startDayUnix <= windowEndUnix;
+      }
+      const endDayUnix = getJstDayStartUnix(item.endAt);
+      return endDayUnix >= windowStartUnix && startDayUnix <= windowEndUnix;
+    });
+
+    const sortByStart = (a: ScheduleItem, b: ScheduleItem) =>
+      getJstDayStartUnix(a.startAt) - getJstDayStartUnix(b.startAt) ||
+      a.id.localeCompare(b.id);
+
+    const viewingCurrentWindow =
+      todayDayStartUnix >= windowStartUnix && todayDayStartUnix <= windowEndUnix;
+    const anchorRefUnix = viewingCurrentWindow
+      ? nowUnix
+      : windowStartUnix + 4 * 86400 + 12 * 3600;
+    const getStatusRank = (item: ScheduleItem): number => {
+      if (item.isPermanentAddition) {
+        return item.startAt <= anchorRefUnix ? 0 : 1;
+      }
+      if (item.startAt <= anchorRefUnix && item.endAt >= anchorRefUnix) return 0;
+      if (item.startAt > anchorRefUnix) return 1;
+      return 2;
+    };
+
+    const timedEvents = visible
+      .filter((i) => i.category === "event" && !i.isPermanentAddition)
+      .sort(sortByStart);
+    const gachas = visible.filter((i) => i.category === "gacha").sort(sortByStart);
+    const permEvents = visible
+      .filter((i) => i.isPermanentAddition && i.additionKind === "イベント常設化")
+      .sort(sortByStart);
+    const otherPerms = visible
+      .filter((i) => i.isPermanentAddition && i.additionKind !== "イベント常設化")
+      .sort(sortByStart);
+    const otherTimed = visible
+      .filter(
+        (i) =>
+          !i.isPermanentAddition &&
+          i.category !== "event" &&
+          i.category !== "gacha"
+      )
+      .sort(sortByStart);
+
+    const consumedGachas = new Set<string>();
+    const consumedPerms = new Set<string>();
+    const permGachaSet = new Set<string>();
+    const eventGachaSet = new Set<string>();
+
+    // イベント常設化と同日開始のピックアップを紐付ける
+    const permLinkedGachasMap = new Map<string, ScheduleItem[]>();
+    const pickupLinkedPermEvents: ScheduleItem[] = [];
+    const standalonePermEvents: ScheduleItem[] = [];
+
+    for (const permEv of permEvents) {
+      const permDay = getJstDayStartUnix(permEv.startAt);
+      const sameDayGachas = gachas.filter(
+        (g) => !consumedGachas.has(g.id) && getJstDayStartUnix(g.startAt) === permDay
+      );
+      if (sameDayGachas.length > 0) {
+        pickupLinkedPermEvents.push(permEv);
+        permLinkedGachasMap.set(permEv.id, sameDayGachas);
+        for (const g of sameDayGachas) {
+          consumedGachas.add(g.id);
+          permGachaSet.add(g.id);
+        }
+      } else {
+        standalonePermEvents.push(permEv);
+      }
+    }
+
+    const groups: {
+      tier: number;
+      statusRank: number;
+      subRank: number;
+      anchorDay: number;
+      key: string;
+      rows: ScheduleItem[];
+    }[] = [];
+
+    // 1. 最上位: 現在開催中のストーリーイベント＋付随ピックアップ＆期間内常設化
+    for (const ev of timedEvents) {
+      const evStartDay = getJstDayStartUnix(ev.startAt);
+      const evEndDay = getJstDayStartUnix(ev.endAt);
+      const rows: ScheduleItem[] = [ev];
+
+      const startGachas = gachas.filter((g) => {
+        if (consumedGachas.has(g.id)) return false;
+        const gDay = getJstDayStartUnix(g.startAt);
+        return (
+          gDay === evStartDay ||
+          (g.eventSchaleId &&
+            ev.eventSchaleId &&
+            g.eventSchaleId === ev.eventSchaleId &&
+            gDay <= evEndDay)
+        );
+      });
+      for (const g of startGachas) {
+        consumedGachas.add(g.id);
+        eventGachaSet.add(g.id);
+        rows.push(g);
+      }
+
+      const enclosedPerms = pickupLinkedPermEvents.filter((p) => {
+        if (consumedPerms.has(p.id)) return false;
+        const pDay = getJstDayStartUnix(p.startAt);
+        return pDay >= evStartDay && pDay <= evEndDay;
+      });
+      for (const p of enclosedPerms) {
+        consumedPerms.add(p.id);
+        rows.push(p);
+        for (const pg of permLinkedGachasMap.get(p.id) || []) {
+          rows.push(pg);
+        }
+      }
+
+      const midGachas = gachas.filter((g) => {
+        if (consumedGachas.has(g.id)) return false;
+        const gDay = getJstDayStartUnix(g.startAt);
+        return gDay > evStartDay && gDay <= evEndDay;
+      });
+      for (const g of midGachas) {
+        consumedGachas.add(g.id);
+        eventGachaSet.add(g.id);
+        rows.push(g);
+      }
+
+      const evStatus = getStatusRank(ev);
+      const tier = !viewingCurrentWindow ? 0 : evStatus === 0 ? 0 : 9;
+      groups.push({
+        tier,
+        statusRank: evStatus,
+        subRank: 0,
+        anchorDay: evStartDay,
+        key: ev.id,
+        rows,
+      });
+    }
+
+    // 2. イベント外の常設化＋同日PU
+    for (const p of pickupLinkedPermEvents) {
+      if (consumedPerms.has(p.id)) continue;
+      consumedPerms.add(p.id);
+      const linkedGachas = permLinkedGachasMap.get(p.id) || [];
+      const rows: ScheduleItem[] = [p, ...linkedGachas];
+      const hasLiveGacha = linkedGachas.some((g) => getStatusRank(g) === 0);
+      const hasUpcomingGacha = linkedGachas.some((g) => getStatusRank(g) === 1);
+      const st = hasLiveGacha ? 0 : hasUpcomingGacha ? 1 : getStatusRank(p);
+      const tier = !viewingCurrentWindow ? 1 : st === 0 ? 1 : 9;
+      groups.push({
+        tier,
+        statusRank: st,
+        subRank: 0,
+        anchorDay: getJstDayStartUnix(p.startAt),
+        key: p.id,
+        rows,
+      });
+    }
+
+    // 3. イベントに紐付かないピックアップ
+    for (const g of gachas) {
+      if (consumedGachas.has(g.id)) continue;
+      const st = getStatusRank(g);
+      const tier = !viewingCurrentWindow ? 1 : st === 0 ? 1 : 9;
+      groups.push({
+        tier,
+        statusRank: st,
+        subRank: 1,
+        anchorDay: getJstDayStartUnix(g.startAt),
+        key: g.id,
+        rows: [g],
+      });
+    }
+
+    // 4. ストーリー追加（ミニ・グループ・メイン等すべて）＋単独イベント常設化
+    for (const perm of [...otherPerms, ...standalonePermEvents]) {
+      const anchorDay = getJstDayStartUnix(perm.startAt);
+      const st = getStatusRank(perm);
+      if (perm.category === "custom" || perm.category === "external") {
+        groups.push({
+          tier: 10,
+          statusRank: st,
+          subRank: perm.category === "custom" ? 0 : 1,
+          anchorDay,
+          key: perm.id,
+          rows: [perm],
+        });
+      } else {
+        groups.push({
+          tier: 2,
+          statusRank: st,
+          subRank: isStoryAdditionItem(perm) ? 0 : 1,
+          anchorDay,
+          key: perm.id,
+          rows: [perm],
+        });
+      }
+    }
+
+    // 5. 総力戦 -> 大決戦 -> 合同火力演習 -> 制約解除決戦 -> 戦術対抗戦 -> その他・備考情報
+    for (const item of otherTimed) {
+      const st = getStatusRank(item);
+      let tier = 10;
+      let subRank = 0;
+
+      if (item.category === "total_assault") {
+        tier = 4;
+      } else if (item.category === "grand_assault") {
+        tier = 5;
+      } else if (item.category === "jfd") {
+        tier = 6;
+      } else if (item.category === "limit_break") {
+        tier = 7;
+      } else if (isTacticalChallengeItem(item)) {
+        tier = 8;
+      } else if (item.category === "custom") {
+        tier = 10;
+        subRank = 0;
+      } else {
+        tier = 10;
+        subRank = 1;
+      }
+
+      groups.push({
+        tier,
+        // Keep active raids at the top of each category tier, then chronological by start date
+        statusRank: tier >= 4 && tier <= 8 ? (st === 0 ? 0 : 1) : st,
+        subRank,
+        anchorDay: getJstDayStartUnix(item.startAt),
+        key: item.id,
+        rows: [item],
+      });
+    }
+
+    groups.sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        a.statusRank - b.statusRank ||
+        a.subRank - b.subRank ||
+        a.anchorDay - b.anchorDay ||
+        a.key.localeCompare(b.key)
+    );
+
+    const orderedRows = groups.flatMap((g) => g.rows);
+
+    return {
+      ganttRows: orderedRows,
+      permLinkedGachaIds: permGachaSet,
+      eventLinkedGachaIds: eventGachaSet,
+    };
+  }, [filteredItems, windowStartUnix, windowEndUnix, todayDayStartUnix, nowUnix]);
+
+  const monthlyCardGroups = useMemo(
+    () => buildMonthlyCardBands(filteredItems, timelineYear),
+    [filteredItems, timelineYear]
+  );
+
+  const externalCount = useMemo(
+    () => items.filter((i) => i.category === "external").length,
+    [items]
+  );
+
+  const availableYears = [2021, 2022, 2023, 2024, 2025, 2026, 2027];
+  const todayColIndex = windowDays.findIndex((d) => d.isToday);
+  const showTodayLine = todayColIndex >= 0 && todayColIndex < WINDOW_DAYS;
+  const todayCenterPct = showTodayLine
+    ? ((todayColIndex + 0.5) / WINDOW_DAYS) * 100
+    : 0;
+
+  return (
+    <div className="space-y-4">
+      {/* 1. 開催中＆近日予定 ビジュアルカード */}
+      {!timelineOnly && spotlightItems.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-xs sm:text-sm font-black text-[#153e75] flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              開催中・まもなく開始のスケジュール
+            </h2>
+            {onQuickAddMemo && (
+              <button
+                type="button"
+                onClick={() => onQuickAddMemo(todayKey)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 text-[#0284c7] border border-sky-200 text-[11px] font-bold shadow-2xs transition cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+                マイ予定を追加
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {spotlightItems.map((item) => {
+              const meta = SCHEDULE_CATEGORY_META[item.category];
+              const rem = formatRemainingBadge(item.startAt, item.endAt, nowUnix);
+              const imgUrl = getSchedulePrimaryImage(item);
+              const headline = getScheduleHeadline(item);
+              const isSelected = selectedItem?.id === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedItem(isSelected ? null : item)}
+                  className={`group text-left bg-white rounded-2xl border overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col cursor-pointer ${
+                    isSelected
+                      ? "border-[#00aeef] ring-2 ring-sky-200"
+                      : "border-sky-100 hover:border-sky-300"
+                  }`}
+                >
+                  {/* Picture header */}
+                  <div className="relative h-24 w-full bg-gradient-to-r from-sky-100 to-blue-50 overflow-hidden">
+                    {imgUrl ? (
+                      <ScheduleCoverImage
+                        item={item}
+                        imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        logoPaddingClass="p-1.5"
+                        alt={headline}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-sky-400 text-xs font-bold">
+                        {meta.label}
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
+                    <div className="absolute top-2 left-2 flex items-center gap-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-bold bg-white/95 ${
+                          item.isPermanentAddition
+                            ? "text-emerald-700"
+                            : meta.pillText
+                        } border-white`}
+                      >
+                        {item.isPermanentAddition
+                          ? item.additionKind || "常設追加"
+                          : meta.shortLabel}
+                      </span>
+                    </div>
+                    <span
+                      className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-black shadow-2xs ${
+                        rem.tone === "live"
+                          ? "bg-emerald-500 text-white"
+                          : "bg-sky-600 text-white"
+                      }`}
+                    >
+                      {rem.label}
+                    </span>
+                  </div>
+
+                  {/* Compact identity strip */}
+                  <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+                    {item.students && item.students.length > 0 && (
+                      <div className="flex items-center -space-x-1.5 shrink-0">
+                        {item.students.slice(0, 3).map((st) => (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            key={st.id}
+                            src={getStudentIconUrl(st.id)}
+                            alt={st.name}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-8 h-8 rounded-full object-cover border-2 border-white bg-sky-50 shadow-2xs"
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs sm:text-sm font-black text-slate-800 truncate">
+                        {headline}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {item.isPermanentAddition ? (
+                          <span className="text-emerald-600 font-bold">
+                            📌 {formatJstDate(item.startAt).slice(5)} 11:00〜 常設・追加！
+                          </span>
+                        ) : (
+                          <>
+                            {formatJstDate(item.startAt).slice(5)} 〜{" "}
+                            {formatJstDate(item.endAt).slice(5)}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 2. コントロール＆フィルタバー（白＋澄んだスカイブルー） */}
+      {!timelineOnly && (
+      <section className="bg-white rounded-2xl border border-sky-200/80 p-3 sm:p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Sub-mode switcher: Gantt (default!) | Monthly Cards */}
+          <div className="inline-flex bg-sky-50/90 border border-sky-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setSubMode("gantt")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                subMode === "gantt"
+                  ? "bg-white text-[#0284c7] shadow-2xs ring-1 ring-sky-200/80"
+                  : "text-slate-600 hover:text-sky-800"
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-[#00aeef]" />
+              タイムライン帯
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubMode("cards")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                subMode === "cards"
+                  ? "bg-white text-[#0284c7] shadow-2xs ring-1 ring-sky-200/80"
+                  : "text-slate-600 hover:text-sky-800"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-[#00aeef]" />
+              月別カード
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <div className="relative flex-1 sm:w-56">
+              <Search className="w-3.5 h-3.5 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="イベント・生徒・ボスで絞込..."
+                className="w-full pl-8 pr-7 py-1.5 rounded-full bg-sky-50/60 border border-sky-200/80 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00aeef]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPreset("main_only")}
+              className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200/70 text-[11px] font-bold text-sky-800 cursor-pointer"
+            >
+              イベ＆ガチャのみ
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset("ingame")}
+              className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200/70 text-[11px] font-bold text-sky-800 cursor-pointer"
+            >
+              ゲーム内すべて
+            </button>
+          </div>
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-sky-100">
+          {SCHEDULE_CATEGORY_ORDER.map((cat) => {
+            if (cat === "tactical_challenge" && !hasTacticalChallengeItems) {
+              return null;
+            }
+            const meta = SCHEDULE_CATEGORY_META[cat];
+            const active = enabledCategories[cat];
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => toggleCategory(cat)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  active
+                    ? `${meta.pillBg} ${meta.pillText}`
+                    : "bg-white border-slate-200 text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${active ? meta.dotColor : "bg-slate-300"}`}
+                />
+                <span>{meta.shortLabel}</span>
+                {cat === "external" && (
+                  <span className="text-[10px] opacity-75">
+                    {active ? "ON" : `(${externalCount})`}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      )}
+
+      {/* 3. Selected Item Detail Drawer (when user clicks any card/bar) */}
+      {selectedItem && (
+        <section className="bg-white rounded-2xl border border-[#00aeef]/50 p-4 shadow-sm flex flex-col sm:flex-row gap-4 items-start relative">
+          <button
+            type="button"
+            onClick={() => setSelectedItem(null)}
+            className="absolute top-3 right-3 p-1 rounded-full bg-sky-50 text-slate-500 hover:text-slate-800 cursor-pointer"
+            title="閉じる"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          {getSchedulePrimaryImage(selectedItem) && (
+            <div className="relative w-full sm:w-56 h-28 rounded-xl overflow-hidden bg-sky-50 border border-sky-100 shrink-0">
+              <ScheduleCoverImage
+                item={selectedItem}
+                imgClassName="w-full h-full object-cover"
+                logoPaddingClass="p-2"
+                alt={selectedItem.title}
+              />
+            </div>
+          )}
+
+          <div className="flex-1 min-w-0 space-y-2 pr-6">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                  SCHEDULE_CATEGORY_META[selectedItem.category].pillBg
+                } ${SCHEDULE_CATEGORY_META[selectedItem.category].pillText}`}
+              >
+                {SCHEDULE_CATEGORY_META[selectedItem.category].label}
+              </span>
+              {selectedItem.category === "gacha" && (
+                <span
+                  className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                    getGachaKindBadge(
+                      selectedItem.gachaKind,
+                      selectedItem.isRerun
+                    ).className
+                  }`}
+                >
+                  {
+                    getGachaKindBadge(
+                      selectedItem.gachaKind,
+                      selectedItem.isRerun
+                    ).label
+                  }
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-700">
+                <Clock className="w-3.5 h-3.5" />
+                {selectedItem.isPermanentAddition
+                  ? `📌 ${formatJstDateTime(selectedItem.startAt)} 〜 常設解禁（この日から常時追加）`
+                  : `${formatJstDateTime(selectedItem.startAt)} 〜 ${formatJstDateTime(
+                      selectedItem.endAt
+                    )}`}
+              </span>
+              {selectedItem.isPermanentAddition && (
+                <span className="px-2 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-black">
+                  {selectedItem.additionKind || "常設追加"}
+                </span>
+              )}
+            </div>
+
+            <h3 className="text-sm sm:text-base font-black text-slate-800">
+              {getScheduleHeadline(selectedItem)}
+            </h3>
+            {selectedItem.title !== getScheduleHeadline(selectedItem) && (
+              <p className="text-xs text-slate-500">バナー名: {selectedItem.title}</p>
+            )}
+            {selectedItem.subTitle &&
+              selectedItem.category !== "gacha" && (
+                <p className="text-xs text-slate-600">{selectedItem.subTitle}</p>
+              )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {selectedItem.students?.map((st) => (
+                <Link
+                  key={st.id}
+                  href={`/students?id=${st.id}`}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-xs font-bold text-sky-900 transition"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getStudentIconUrl(st.id)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 rounded-full object-cover bg-white"
+                  />
+                  <span>{st.name}のデータベースへ</span>
+                </Link>
+              ))}
+              {selectedItem.eventSchaleId && onOpenEventArchive && (
+                <button
+                  type="button"
+                  onClick={() => onOpenEventArchive(selectedItem.eventSchaleId!)}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-bold transition cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  ストーリー詳細を見る
+                </button>
+              )}
+              {selectedItem.linkUrl && (
+                <a
+                  href={selectedItem.linkUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 hover:underline"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  リンクを開く
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 4. メイン表示エリア */}
+      {subMode === "gantt" ? (
+        /* Horizontal Continuous Gantt Timeline */
+        <section className="bg-white rounded-2xl border border-sky-200/80 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] overflow-hidden">
+          {/* Rolling 30-day Window Header */}
+          <div className="px-4 py-3 bg-sky-50/70 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setWindowOffsetDays((d) => d - 30)}
+                className="px-2 py-1.5 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-sky-700 text-xs font-bold cursor-pointer hidden sm:inline-flex items-center"
+                title="1ヶ月前へ"
+              >
+                « 1ヶ月
+              </button>
+              <button
+                type="button"
+                onClick={() => setWindowOffsetDays((d) => d - 7)}
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-sky-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                title="1週間前へ"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                1週間前
+              </button>
+              <div className="px-3 py-1 rounded-lg bg-white border border-sky-200 text-xs sm:text-sm font-black text-slate-800">
+                {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}
+                <span className="ml-1.5 text-[11px] font-bold text-sky-600 hidden sm:inline">
+                  （30日間）
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWindowOffsetDays(0)}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-black flex items-center gap-1 transition cursor-pointer ${
+                  windowOffsetDays === 0
+                    ? "bg-sky-100/80 border-sky-300 text-sky-800"
+                    : "bg-[#00aeef] hover:bg-[#0284c7] border-[#00aeef] text-white shadow-2xs"
+                }`}
+                title="今日の位置までタイムラインを戻します"
+              >
+                <CalendarCheck className="w-3.5 h-3.5" />
+                今日に飛ぶ
+              </button>
+              <button
+                type="button"
+                onClick={() => setWindowOffsetDays((d) => d + 7)}
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-sky-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                title="1週間後へ"
+              >
+                1週間後
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setWindowOffsetDays((d) => d + 30)}
+                className="px-2 py-1.5 rounded-lg bg-white border border-sky-200 hover:bg-sky-100 text-sky-700 text-xs font-bold cursor-pointer hidden sm:inline-flex items-center"
+                title="1ヶ月後へ"
+              >
+                1ヶ月 »
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold text-slate-500">
+                {ganttRows.length} 件
+              </span>
+            </div>
+          </div>
+
+          {ganttRows.length === 0 ? (
+            <div className="py-14 text-center text-xs text-slate-400">
+              {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}{" "}
+              の該当スケジュールはありません。
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <div className="min-w-[780px]">
+                {/* Day Ruler */}
+                <div className="flex border-b border-sky-100 bg-sky-50/40 text-[10px] font-bold text-slate-500">
+                  <div className="w-56 sm:w-64 shrink-0 px-3.5 py-2 border-r border-sky-100 flex items-center justify-between">
+                    <span>イベント / ガチャ / コンテンツ</span>
+                    <span className="text-sky-600">
+                      {windowDays[0].month}月
+                      {windowDays[WINDOW_DAYS - 1].month !== windowDays[0].month
+                        ? `〜${windowDays[WINDOW_DAYS - 1].month}月`
+                        : ""}
+                    </span>
+                  </div>
+                  <div
+                    className="flex-1 grid relative"
+                    style={{
+                      gridTemplateColumns: `repeat(${WINDOW_DAYS}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {windowDays.map((d) => {
+                      const label =
+                        d.index === 0 || d.day === 1
+                          ? `${d.month}/${d.day}`
+                          : String(d.day);
+                      return (
+                        <div
+                          key={d.index}
+                          className={`py-2 text-center border-r border-sky-50 last:border-r-0 ${
+                            d.isToday
+                              ? "bg-[#00aeef] text-white font-black"
+                              : d.wd === 0
+                                ? "text-rose-400 bg-rose-50/30"
+                                : d.wd === 6
+                                  ? "text-sky-500 bg-sky-50/50"
+                                  : ""
+                          }`}
+                        >
+                          {label}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Gantt Rows + Single Unbroken Today Line Overlay */}
+                <div className="divide-y divide-sky-100/70 relative">
+                  {showTodayLine && (
+                    <div className="absolute top-0 bottom-0 left-56 sm:left-64 right-0 pointer-events-none z-30">
+                      <div
+                        className="absolute top-0 bottom-0 w-[2px] -translate-x-1/2 bg-[#00aeef]/80"
+                        style={{ left: `${todayCenterPct}%` }}
+                      />
+                    </div>
+                  )}
+
+                  {ganttRows.map((item) => {
+                    const meta = SCHEDULE_CATEGORY_META[item.category];
+                    const rawStartIdx = Math.round(
+                      (getJstDayStartUnix(item.startAt) - windowStartUnix) /
+                        86400
+                    );
+                    const rawEndIdx = item.isPermanentAddition
+                      ? rawStartIdx + 7
+                      : Math.round(
+                          (getJstDayStartUnix(item.endAt) - windowStartUnix) /
+                            86400
+                        );
+                    const clampedStartIdx = Math.max(
+                      0,
+                      Math.min(WINDOW_DAYS - 1, rawStartIdx)
+                    );
+                    const clampedEndIdx = Math.max(
+                      clampedStartIdx,
+                      Math.min(WINDOW_DAYS - 1, rawEndIdx)
+                    );
+                    const leftPct = (clampedStartIdx / WINDOW_DAYS) * 100;
+                    const widthPct =
+                      ((clampedEndIdx - clampedStartIdx + 1) / WINDOW_DAYS) *
+                      100;
+                    const clippedLeft = rawStartIdx < 0;
+                    const clippedRight =
+                      !item.isPermanentAddition && rawEndIdx >= WINDOW_DAYS;
+
+                    const avatarUrl = item.students?.length
+                      ? getStudentIconUrl(item.students[0].id)
+                      : item.bannerUrl;
+                    const rowHeadline = getScheduleHeadline(item);
+                    const isSelected = selectedItem?.id === item.id;
+                    const isEvent = item.category === "event";
+                    const isPermLinkedGacha = permLinkedGachaIds.has(item.id);
+                    const isEventLinkedGacha = eventLinkedGachaIds.has(item.id);
+
+                    return (
+                      <div
+                        key={item.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() =>
+                          setSelectedItem(isSelected ? null : item)
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            setSelectedItem(isSelected ? null : item);
+                          }
+                        }}
+                        className={`flex items-stretch transition cursor-pointer ${
+                          isSelected
+                            ? "bg-sky-200/70"
+                            : item.isPermanentAddition
+                              ? "bg-emerald-50/55 hover:bg-emerald-50/85 shadow-[inset_4px_0_0_0_#10b981]"
+                              : isPermLinkedGacha
+                                ? "bg-emerald-50/25 hover:bg-emerald-50/60 shadow-[inset_4px_0_0_0_#34d399]"
+                                : isEvent
+                                  ? "bg-sky-100/65 hover:bg-sky-100/90 shadow-[inset_4px_0_0_0_#00aeef]"
+                                  : isEventLinkedGacha
+                                    ? "bg-sky-50/40 hover:bg-sky-50/80 shadow-[inset_4px_0_0_0_#7dd3fc]"
+                                    : "hover:bg-sky-50/45 bg-white"
+                        }`}
+                      >
+                        {/* Left Identity Column */}
+                        <div className="w-56 sm:w-64 shrink-0 px-3 py-2 border-r border-sky-100 flex items-center gap-2.5 min-w-0">
+                          {isEvent && item.bannerUrl ? (
+                            <div className="relative w-12 h-8 rounded-lg overflow-hidden border border-sky-200 bg-slate-700 shrink-0">
+                              <ScheduleCoverImage
+                                item={item}
+                                imgClassName="w-full h-full object-cover"
+                                logoPaddingClass="p-0.5"
+                              />
+                            </div>
+                          ) : avatarUrl ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={avatarUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              loading="lazy"
+                              className="w-8 h-8 rounded-xl object-cover border border-sky-100 bg-sky-50 shrink-0"
+                            />
+                          ) : (
+                            <div
+                              className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center ${
+                                item.isPermanentAddition
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : `${meta.pillBg} ${meta.pillText}`
+                              } text-[10px] font-black`}
+                            >
+                              {item.isPermanentAddition
+                                ? "常設"
+                                : meta.shortLabel.slice(0, 2)}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  item.isPermanentAddition
+                                    ? "bg-emerald-500"
+                                    : meta.dotColor
+                                }`}
+                              />
+                              <span
+                                className={`text-[10px] font-bold ${
+                                  item.isPermanentAddition
+                                    ? "text-emerald-600"
+                                    : "text-slate-400"
+                                }`}
+                              >
+                                {item.isPermanentAddition
+                                  ? item.additionKind || "常設追加"
+                                  : meta.shortLabel}
+                              </span>
+                            </div>
+                            <div className="text-xs font-bold text-slate-800 truncate">
+                              {rowHeadline}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Horizontal Period Bar Track */}
+                        <div className="flex-1 relative py-2.5 flex items-center overflow-hidden">
+                          {/* Subtle background day grid */}
+                          <div
+                            className="absolute inset-0 grid pointer-events-none"
+                            style={{
+                              gridTemplateColumns: `repeat(${WINDOW_DAYS}, minmax(0, 1fr))`,
+                            }}
+                          >
+                            {windowDays.map((d) => (
+                              <div
+                                key={d.index}
+                                className={`border-r border-sky-50/70 last:border-r-0 ${
+                                  d.isToday ? "bg-sky-100/45" : ""
+                                }`}
+                              />
+                            ))}
+                          </div>
+
+                          {item.isPermanentAddition ? (
+                            /* Uniform 8-day column milestone bar for all permanent additions */
+                            <div
+                              className="relative z-20 h-6 flex items-center px-2.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 text-white text-[10.5px] font-black shadow-2xs"
+                              style={{
+                                marginLeft: `${leftPct}%`,
+                                width: `${widthPct}%`,
+                              }}
+                              title={`${rowHeadline} (${formatJstDateTime(item.startAt)}〜 常設解禁)`}
+                            >
+                              <span className="truncate">
+                                📌 {formatJstDate(item.startAt).slice(5)}〜 この日から
+                                {item.additionKind || "常設追加"}！ →
+                              </span>
+                            </div>
+                          ) : (
+                            /* Continuous Bar */
+                            <div
+                              className={`relative z-20 h-6 flex items-center px-2.5 text-[10.5px] font-bold shadow-2xs transition ${getItemBarStyle(
+                                item
+                              )} ${
+                                clippedLeft ? "rounded-l-none" : "rounded-l-full"
+                              } ${
+                                clippedRight ? "rounded-r-none" : "rounded-r-full"
+                              }`}
+                              style={{
+                                marginLeft: `${leftPct}%`,
+                                width: `${widthPct}%`,
+                              }}
+                              title={`${rowHeadline} (${formatJstDateTime(item.startAt)} 〜 ${formatJstDateTime(item.endAt)})`}
+                            >
+                              <span className="truncate">
+                                {clippedLeft ? "← " : ""}
+                                {formatJstDate(item.startAt).slice(5)}〜
+                                {formatJstDate(item.endAt).slice(5)}
+                                {clippedRight ? " →" : ""}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        /* Event-Aligned Monthly Cards Timeline */
+        <section className="bg-sky-50/45 rounded-2xl border border-sky-200/80 shadow-2xs p-3.5 sm:p-5 space-y-5">
+          <div className="bg-white rounded-xl border border-sky-200/75 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {availableYears
+                .slice()
+                .reverse()
+                .map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => setTimelineYear(y)}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      timelineYear === y
+                        ? "bg-[#00aeef] text-white shadow-2xs"
+                        : "bg-sky-50 text-sky-800 hover:bg-sky-100"
+                    }`}
+                  >
+                    {y}年
+                  </button>
+                ))}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {timelineYear !== todayParts.year && (
+                <button
+                  type="button"
+                  onClick={() => setTimelineYear(todayParts.year)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-black shadow-2xs transition cursor-pointer"
+                >
+                  <CalendarCheck className="w-3.5 h-3.5" />
+                  今年に飛ぶ ({todayParts.year}年)
+                </button>
+              )}
+              <span className="text-xs font-bold text-slate-500">
+                {timelineYear}年 月別スケジュール（優先順・イベント連動整理）
+              </span>
+            </div>
+          </div>
+
+          {monthlyCardGroups.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-sky-100 py-12 text-center text-xs text-slate-400">
+              該当する年のスケジュールがありません。
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {monthlyCardGroups.map(([monthLabel, bands]) => (
+                <div
+                  key={monthLabel}
+                  className="rounded-2xl bg-white border border-sky-200/90 shadow-xs p-3.5 sm:p-5 space-y-3.5"
+                >
+                  {/* 明確な月区切りヘッダー */}
+                  <div className="flex items-center justify-between gap-3 pb-2.5 border-b-2 border-sky-100">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-1.5 h-6 rounded-full bg-[#00aeef]" />
+                      <span className="px-3.5 py-1 rounded-xl bg-gradient-to-r from-[#00aeef] to-[#38bdf8] text-white text-sm sm:text-base font-black tracking-wide shadow-2xs">
+                        {monthLabel}
+                      </span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">
+                      {bands.length} ブロック
+                    </span>
+                  </div>
+
+                  <div className="space-y-3">
+                    {bands.map((band) => {
+                      if (band.kind === "event_group") {
+                        const ev = band.event;
+                        const evImg = getSchedulePrimaryImage(ev);
+                        const evSelected = selectedItem?.id === ev.id;
+                        return (
+                          <div
+                            key={band.key}
+                            className="rounded-2xl bg-gradient-to-br from-[#dff1ff] via-[#eff8ff] to-[#e6f7ff] border border-sky-300/85 p-3 sm:p-3.5 space-y-2.5 shadow-2xs"
+                          >
+                            {/* イベント本体カード（全体スカイブルー塗り） */}
+                            <button
+                              type="button"
+                              onClick={() => setSelectedItem(evSelected ? null : ev)}
+                              className={`w-full text-left rounded-xl bg-gradient-to-r from-[#bae6fd]/85 via-[#dcf2ff] to-[#ecfeff] hover:from-[#93d6fc]/75 border p-2.5 sm:p-3 transition flex flex-col sm:flex-row sm:items-center gap-3 cursor-pointer shadow-2xs ${
+                                evSelected
+                                  ? "border-[#0284c7] ring-2 ring-sky-300"
+                                  : "border-sky-300/90 hover:border-[#00aeef]"
+                              }`}
+                            >
+                              {evImg ? (
+                                <div className="relative w-full sm:w-32 h-22 sm:h-18 rounded-xl overflow-hidden bg-slate-700 shrink-0 border border-sky-200 shadow-2xs">
+                                  <ScheduleCoverImage
+                                    item={ev}
+                                    imgClassName="w-full h-full object-cover"
+                                    logoPaddingClass="p-1"
+                                    alt={ev.title}
+                                  />
+                                </div>
+                              ) : (
+                                <div className="w-12 h-12 rounded-lg bg-[#00aeef] text-white font-black text-xs flex items-center justify-center shrink-0">
+                                  イベ
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="px-2 py-0.5 rounded-full bg-[#00aeef] text-white text-[10px] font-black shadow-2xs">
+                                    イベント
+                                  </span>
+                                  {ev.isRerun && (
+                                    <span className="px-2 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-200 text-[10px] font-bold">
+                                      復刻
+                                    </span>
+                                  )}
+                                  <span className="text-xs font-black text-sky-900">
+                                    {formatJstDate(ev.startAt).slice(5)} 〜{" "}
+                                    {formatJstDate(ev.endAt).slice(5)}
+                                  </span>
+                                </div>
+                                <h4 className="text-sm font-black text-[#0f355c] leading-snug">
+                                  {ev.title}
+                                </h4>
+                                {ev.subTitle && (
+                                  <p className="text-[11px] font-medium text-sky-900/75 truncate">
+                                    {ev.subTitle}
+                                  </p>
+                                )}
+                              </div>
+                            </button>
+
+                            {/* 連動ピックアップガチャ（開催波ごとに段揃い） */}
+                            {band.waves.length > 0 && (
+                              <div className="space-y-2 pt-0.5">
+                                {band.waves.map((wave, wIdx) => (
+                                  <div key={`${band.key}-w${wIdx}`} className="space-y-1.5">
+                                    {band.waves.length > 1 && (
+                                      <div className="flex items-center gap-1.5 px-1">
+                                        <span className="px-2 py-0.5 rounded-full bg-white/85 border border-sky-200 text-[10px] font-black text-sky-800">
+                                          第{wIdx + 1}弾 ({formatJstDate(wave[0].startAt).slice(5)}〜)
+                                        </span>
+                                      </div>
+                                    )}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                                      {wave.map((g) => {
+                                        const gImg = getSchedulePrimaryImage(g);
+                                        const gHeadline = getScheduleHeadline(g);
+                                        const gBadge = getGachaKindBadge(g.gachaKind, g.isRerun);
+                                        const isSel = selectedItem?.id === g.id;
+                                        return (
+                                          <button
+                                            key={g.id}
+                                            type="button"
+                                            onClick={() => setSelectedItem(isSel ? null : g)}
+                                            className={`text-left rounded-xl bg-white/95 hover:bg-white border p-2.5 transition flex gap-2.5 items-center cursor-pointer shadow-2xs ${
+                                              isSel
+                                                ? "border-[#00aeef] ring-2 ring-sky-200"
+                                                : "border-sky-200/80 hover:border-sky-400"
+                                            }`}
+                                          >
+                                            {gImg ? (
+                                              /* eslint-disable-next-line @next/next/no-img-element */
+                                              <img
+                                                src={
+                                                  gImg.includes("/wiki/") ||
+                                                  gImg.startsWith("https://static.wikitide.net/")
+                                                    ? getFastThumbUrl(gImg, 240, 75)
+                                                    : gImg
+                                                }
+                                                alt=""
+                                                referrerPolicy="no-referrer"
+                                                loading="lazy"
+                                                decoding="async"
+                                                onError={(e) => {
+                                                  if (e.currentTarget.src !== gImg) {
+                                                    e.currentTarget.src = gImg;
+                                                  }
+                                                }}
+                                                className="w-16 h-12 rounded-lg object-cover bg-sky-50 shrink-0 border border-sky-100"
+                                              />
+                                            ) : null}
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                              <div className="flex flex-wrap items-center gap-1">
+                                                <span
+                                                  className={`px-1.5 py-0.5 rounded-full border text-[9.5px] font-bold ${gBadge.className}`}
+                                                >
+                                                  {gBadge.label}
+                                                </span>
+                                                <span className="text-[10.5px] font-semibold text-slate-500">
+                                                  {formatJstDate(g.startAt).slice(5)}〜
+                                                  {formatJstDate(g.endAt).slice(5)}
+                                                </span>
+                                              </div>
+                                              <div className="flex items-center gap-1.5 min-w-0">
+                                                {g.students?.[0] && (
+                                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                                  <img
+                                                    src={getStudentIconUrl(g.students[0].id)}
+                                                    alt=""
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    referrerPolicy="no-referrer"
+                                                    className="w-5 h-5 rounded-full object-cover border border-sky-200 shrink-0"
+                                                  />
+                                                )}
+                                                <span className="text-xs font-black text-slate-800 truncate">
+                                                  {gHeadline}
+                                                </span>
+                                              </div>
+                                            </div>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      if (band.kind === "standalone_gacha") {
+                        const first = band.gachas[0];
+                        return (
+                          <div
+                            key={band.key}
+                            className="rounded-2xl bg-amber-50/45 border border-amber-200/80 p-3 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center gap-2 px-0.5">
+                              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-black">
+                                単独ピックアップ期間
+                              </span>
+                              <span className="text-[11px] font-bold text-slate-500">
+                                {formatJstDate(first.startAt).slice(5)} 〜{" "}
+                                {formatJstDate(first.endAt).slice(5)}（{band.gachas.length}件）
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                              {band.gachas.map((g) => {
+                                const gImg = getSchedulePrimaryImage(g);
+                                const gHeadline = getScheduleHeadline(g);
+                                const gBadge = getGachaKindBadge(g.gachaKind, g.isRerun);
+                                const isSel = selectedItem?.id === g.id;
+                                return (
+                                  <button
+                                    key={g.id}
+                                    type="button"
+                                    onClick={() => setSelectedItem(isSel ? null : g)}
+                                    className={`text-left rounded-xl bg-white border p-2.5 transition flex gap-2.5 items-center cursor-pointer shadow-2xs ${
+                                      isSel
+                                        ? "border-[#00aeef] ring-2 ring-sky-200"
+                                        : "border-amber-200/70 hover:border-amber-400"
+                                    }`}
+                                  >
+                                    {gImg ? (
+                                      /* eslint-disable-next-line @next/next/no-img-element */
+                                      <img
+                                        src={
+                                          gImg.includes("/wiki/") ||
+                                          gImg.startsWith("https://static.wikitide.net/")
+                                            ? getFastThumbUrl(gImg, 240, 75)
+                                            : gImg
+                                        }
+                                        alt=""
+                                        referrerPolicy="no-referrer"
+                                        loading="lazy"
+                                        decoding="async"
+                                        onError={(e) => {
+                                          if (e.currentTarget.src !== gImg) {
+                                            e.currentTarget.src = gImg;
+                                          }
+                                        }}
+                                        className="w-16 h-12 rounded-lg object-cover bg-amber-50 shrink-0 border border-amber-100"
+                                      />
+                                    ) : null}
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <div className="flex flex-wrap items-center gap-1">
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded-full border text-[9.5px] font-bold ${gBadge.className}`}
+                                        >
+                                          {gBadge.label}
+                                        </span>
+                                        <span className="text-[10.5px] font-semibold text-slate-500">
+                                          {formatJstDate(g.startAt).slice(5)}〜
+                                          {formatJstDate(g.endAt).slice(5)}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        {g.students?.[0] && (
+                                          /* eslint-disable-next-line @next/next/no-img-element */
+                                          <img
+                                            src={getStudentIconUrl(g.students[0].id)}
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                            referrerPolicy="no-referrer"
+                                            className="w-5 h-5 rounded-full object-cover border border-amber-200 shrink-0"
+                                          />
+                                        )}
+                                        <span className="text-xs font-black text-slate-800 truncate">
+                                          {gHeadline}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      // Standalone non-event row (総力戦 / 大決戦 / 制約解除 / 合火演 / マイ予定 / ゲーム外)
+                      return (
+                        <div
+                          key={band.key}
+                          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"
+                        >
+                          {band.items.map((item) => {
+                            const meta = SCHEDULE_CATEGORY_META[item.category];
+                            const imgUrl = getSchedulePrimaryImage(item);
+                            const headline = getScheduleHeadline(item);
+                            const isSel = selectedItem?.id === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => setSelectedItem(isSel ? null : item)}
+                                className={`text-left rounded-2xl border p-3 transition flex gap-3 items-center cursor-pointer ${
+                                  item.isPermanentAddition
+                                    ? isSel
+                                      ? "border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/70"
+                                      : "border-emerald-200 bg-emerald-50/35 hover:bg-emerald-50/60"
+                                    : isSel
+                                      ? "border-[#00aeef] ring-2 ring-sky-200 bg-sky-50/25 hover:bg-white"
+                                      : "border-sky-100 hover:border-sky-300 bg-sky-50/25 hover:bg-white"
+                                }`}
+                              >
+                                {imgUrl ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    src={imgUrl}
+                                    alt=""
+                                    referrerPolicy="no-referrer"
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="w-20 h-14 rounded-xl object-cover bg-sky-50 shrink-0 border border-sky-100"
+                                  />
+                                ) : (
+                                  <div
+                                    className={`w-2.5 h-12 rounded-full shrink-0 ${
+                                      item.isPermanentAddition
+                                        ? "bg-emerald-500"
+                                        : meta.dotColor
+                                    }`}
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {item.isPermanentAddition ? (
+                                      <>
+                                        <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">
+                                          {item.additionKind || "常設追加"}
+                                        </span>
+                                        <span className="text-[11px] font-bold text-emerald-700">
+                                          📌 {formatJstDate(item.startAt).slice(5)}{" "}
+                                          11:00〜 この日から追加！
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span
+                                          className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.pillBg} ${meta.pillText}`}
+                                        >
+                                          {meta.shortLabel}
+                                        </span>
+                                        <span className="text-[11px] font-semibold text-slate-500">
+                                          {formatJstDate(item.startAt).slice(5)} 〜{" "}
+                                          {formatJstDate(item.endAt).slice(5)}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                  <h4 className="text-xs sm:text-sm font-black text-slate-800 truncate">
+                                    {headline}
+                                  </h4>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

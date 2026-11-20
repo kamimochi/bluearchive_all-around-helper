@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
 import {
   Volume2,
   VolumeX,
@@ -68,8 +69,13 @@ function ensureSpineRuntime(): Promise<void> {
 
 async function fetchMemorialScripts(): Promise<Record<string, { animation: string; script: string }[]>> {
   if (cachedMemorialScripts) return cachedMemorialScripts;
+  const originScriptUrl =
+    "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer/main/memorial/Script.json";
   try {
-    const res = await fetch("https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer/main/memorial/Script.json");
+    let res = await fetch(toR2AssetUrl(originScriptUrl));
+    if (!res.ok) {
+      res = await fetch(toR2MirrorApiUrl(originScriptUrl));
+    }
     if (res.ok) {
       cachedMemorialScripts = await res.json();
       return cachedMemorialScripts || {};
@@ -80,8 +86,12 @@ async function fetchMemorialScripts(): Promise<Record<string, { animation: strin
   return {};
 }
 
-const ASSET_BASE_URL = "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/assets";
-const AUDIO_BASE_URL = "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/audio";
+const ASSET_BASE_URL = toR2AssetUrl(
+  "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/assets"
+);
+const AUDIO_BASE_URL = toR2AssetUrl(
+  "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/audio"
+);
 
 type InteractionMode = "auto" | "pat" | "look" | "pan";
 
@@ -506,6 +516,14 @@ export const SpineMemorialPlayer: React.FC<SpineMemorialPlayerProps> = ({
           const audioUrl = `${AUDIO_BASE_URL}/${folderName}/${fileName}.ogg`;
           const audio = new Audio(audioUrl);
           audio.volume = 0.65;
+          let healed = false;
+          audio.onerror = () => {
+            if (!healed) {
+              healed = true;
+              audio.src = toR2MirrorApiUrl(audioUrl);
+              audio.play().catch(() => {});
+            }
+          };
           currentAudioRef.current = audio;
           audio.play().catch(() => {});
         };

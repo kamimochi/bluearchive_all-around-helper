@@ -25,6 +25,38 @@ function getBgmCatalog() {
   return cachedBgmCatalog;
 }
 
+let cachedPopupMap = null;
+export function getPopupImageMap() {
+  if (cachedPopupMap) return cachedPopupMap;
+  try {
+    const p = path.join(process.cwd(), "src", "lib", "popupImageMap.json");
+    if (fs.existsSync(p)) {
+      cachedPopupMap = JSON.parse(fs.readFileSync(p, "utf8"));
+      return cachedPopupMap;
+    }
+  } catch {
+    // ignore
+  }
+  cachedPopupMap = {};
+  return cachedPopupMap;
+}
+
+let cachedCutsceneCatalog = null;
+export function getCutsceneCatalog() {
+  if (cachedCutsceneCatalog) return cachedCutsceneCatalog;
+  try {
+    const p = path.join(process.cwd(), "src", "lib", "cutsceneCatalog.json");
+    if (fs.existsSync(p)) {
+      cachedCutsceneCatalog = JSON.parse(fs.readFileSync(p, "utf8"));
+      return cachedCutsceneCatalog;
+    }
+  } catch {
+    // ignore
+  }
+  cachedCutsceneCatalog = {};
+  return cachedCutsceneCatalog;
+}
+
 // 代表的なBGM IDの曲名マッピング（フォールバックで Theme_XX も表示）
 const BGM_TITLE_MAP = {
   1: "Constant Moderato",
@@ -317,7 +349,7 @@ export function buildCharacterNameLookup(charNamesList) {
   };
 }
 
-/** 内部制御タグ（#n, [ruby=...], [FF6666]等）を読みやすい日本語テキストに整形（ルビのふりがな括弧は除去） */
+/** 内部制御タグ（#n, [ruby=...], [FF6666], [log=...], [wa:...]等）を読みやすい日本語テキストに整形（ルビのふりがな括弧は除去） */
 export function cleanScenarioText(raw) {
   if (!raw) return "";
   let s = raw
@@ -325,6 +357,10 @@ export function cleanScenarioText(raw) {
     // [ruby=...] タグと [/ruby] タグを除去し、漢字（本文）のみ残す
     .replace(/\[ruby=[^\]]*\]/gi, "")
     .replace(/\[\/ruby\]/gi, "")
+    // 演出・ログ制御タグの除去 [log=...] [/log] [wa:...]
+    .replace(/\[log=[^\]]*\]/gi, "")
+    .replace(/\[\/?log\]/gi, "")
+    .replace(/\[wa:\d+\]/gi, "")
     // カラータグ等の除去 [FF6666] or [-]
     .replace(/\[[0-9A-Fa-f]{6,8}\]/g, "")
     .replace(/\[-\]/g, "")
@@ -412,6 +448,7 @@ export function convertScenarioRowsToBlocks(
   let episodeTitle = "";
   let episodeNumber = "";
   let lastBgBase = "";
+  let lastPopupName = "";
 
   // charNameLookupOrMap が buildCharacterNameLookup の戻り値か Map かに対応
   const resolveSpeaker = (spKr) => {
@@ -522,6 +559,71 @@ export function convertScenarioRowsToBlocks(
         }
       }
     }
+    if (row.bg_name > 0 || /#clearST/i.test(scriptKr)) {
+      lastPopupName = "";
+    }
+
+    // 4.5. ミニスチル・ポップアップ画像（popup_file_name）の検出
+    const rawPopup = String(row.popup_file_name || "").trim();
+    if (rawPopup) {
+      if (rawPopup !== lastPopupName) {
+        lastPopupName = rawPopup;
+        const popupMap = getPopupImageMap();
+        const hit = popupMap[rawPopup.toLowerCase()];
+        if (hit?.url) {
+          blocks.push({
+            id: `${prefix}-popup-${i}`,
+            type: "image",
+            src: hit.url,
+            alt: rawPopup,
+            isPopup: true,
+          });
+        }
+      }
+    } else if (lastPopupName) {
+      lastPopupName = "";
+    }
+
+    // 4.6. SDモーションカットシーン (#timelineNS) / ムービー (#video / #videons2)
+    const combinedCmd = `${scriptKr}\n${textJp}`;
+    const tlMatch = combinedCmd.match(/#timeline(?:NS)?;([^\n\r;]+)/i);
+    if (tlMatch?.[1]) {
+      const cutsceneId = tlMatch[1].trim();
+      const cat = getCutsceneCatalog();
+      const meta = cat[`${row.group_id}::${cutsceneId}`] || cat[cutsceneId];
+      blocks.push({
+        id: `${prefix}-cutscene-${i}`,
+        type: "cutscene",
+        cutsceneKind: "timeline",
+        cutsceneId,
+        subKind: meta?.subKind || "battle_sd",
+        title: meta?.title || `SDバトル演出 (${cutsceneId.split("/").pop()})`,
+        description: meta?.description || "リアルタイムSDモーション演出パート",
+        seList: meta?.seList || [],
+        keyframes: meta?.keyframes || [],
+        participants: meta?.participants || [],
+      });
+    }
+    const vidMatch = combinedCmd.match(/#(video(?:ns2)?);([^\n\r;]+)/i);
+    if (vidMatch?.[2]) {
+      const cutsceneId = vidMatch[2].trim();
+      const cat = getCutsceneCatalog();
+      const meta = cat[`${row.group_id}::${cutsceneId}`] || cat[cutsceneId];
+      blocks.push({
+        id: `${prefix}-cutscene-${i}`,
+        type: "cutscene",
+        cutsceneKind: "video",
+        cutsceneId,
+        subKind: meta?.subKind || "pv",
+        title: meta?.title || `ムービー演出 (#${cutsceneId})`,
+        description: meta?.description || `映像演出 (#${cutsceneId})`,
+        videoPath: meta?.videoPath,
+        videoUrl: meta?.videoUrl,
+        seList: meta?.seList || [],
+        keyframes: meta?.keyframes || [],
+        participants: meta?.participants || [],
+      });
+    }
 
     // 5. SE（効果音）指定がある場合
     if (row.sound && row.sound.trim()) {
@@ -618,17 +720,31 @@ export function convertScenarioRowsToBlocks(
     // 7. 通常のセリフ行 / 地の文
     if (textJp && textJp.trim()) {
       const cleaned = cleanScenarioText(textJp);
-      // "." のみのウェイト演出行または #video; のみの内部行はスキップ
+      // "." のみのウェイト演出行またはエンジン内部制御行（#video / #videons2 / #timelineNS / #wait / #st; / #clearST）はスキップ
       if (
+        !cleaned ||
         (cleaned === "." && scriptKr.startsWith("#st;")) ||
-        /^#video;\d+$/i.test(cleaned)
+        /^#(video|videons2|timelineNS|wait|st;|stm;|clearST)/i.test(cleaned)
       ) {
         i++;
         continue;
       }
 
+      const logSpeakerMatch = textJp.match(/\[log=([^\]]+)\]/i);
       const { speakerKr, expr, isStanding } = extractSpeakerInfoFromScript(scriptKr);
-      const resolved = resolveSpeaker(speakerKr);
+      let resolved = resolveSpeaker(speakerKr);
+      if (
+        (!resolved?.name_jp || resolved.name_jp === "地の文") &&
+        logSpeakerMatch &&
+        logSpeakerMatch[1]
+      ) {
+        const rawLogSp = logSpeakerMatch[1].trim();
+        if (rawLogSp.startsWith("@")) {
+          resolved = { name_jp: rawLogSp, nickname_jp: "", spine_id: "" };
+        } else {
+          resolved = resolveSpeaker(rawLogSp);
+        }
+      }
       const speakerName = resolved.name_jp || "地の文";
 
       const dlgBlock = {

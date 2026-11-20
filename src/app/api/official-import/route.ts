@@ -17,8 +17,8 @@ import {
   isCloudAutoSaveEnabled,
   isCloudConfigured,
   uploadDbToCloud,
-  verifyRequestPasscode,
 } from "@/lib/cloudStore";
+import { toR2AssetUrl } from "@/lib/r2Assets";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -196,14 +196,8 @@ function getTables() {
   return cachedTables;
 }
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    if (!(await verifyRequestPasscode(req))) {
-      return NextResponse.json(
-        { available: false, error: "パスコードが正しくありません。" },
-        { status: 401 }
-      );
-    }
     if (!fs.existsSync(path.join(TABLES_DIR, "ScenarioModeExcel.json"))) {
       return NextResponse.json(
         { available: false, message: "tools_work/jp_tables が見つかりません。" },
@@ -307,12 +301,6 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    if (!(await verifyRequestPasscode(req))) {
-      return NextResponse.json(
-        { error: "パスコードが正しくありません。" },
-        { status: 401 }
-      );
-    }
     const body = await req.json();
     const t = getTables();
     const currentDb = JSON.parse(fs.readFileSync(STORIES_JSON_PATH, "utf8"));
@@ -331,8 +319,10 @@ export async function POST(req: NextRequest) {
       const existingPreset = newCharacters.find(
         (c) => c.charId === charId || (c.speaker === stName && c.affiliation === stAff)
       );
-      const avatarUrl =
-        existingPreset?.avatarUrl || `https://schaledb.com/images/student/icon/${charId}.webp`;
+      const avatarUrl = toR2AssetUrl(
+        existingPreset?.avatarUrl ||
+          `https://schaledb.com/images/student/icon/${charId}.webp`
+      );
 
       if (!existingPreset) {
         newCharacters.push({

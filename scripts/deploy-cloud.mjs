@@ -81,6 +81,11 @@ const keysToSync = [
   "SUPABASE_STORAGE_PATH",
   "BA_CLOUD_AUTO_SAVE",
   "BA_PASSCODE",
+  "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_BUCKET_NAME",
+  "NEXT_PUBLIC_R2_PUBLIC_URL",
 ];
 
 console.log("\n☁️ Supabase の環境変数を Vercel に自動登録しています...");

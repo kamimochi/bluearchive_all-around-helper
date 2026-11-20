@@ -35,6 +35,29 @@ export interface ImageBlock {
   caption?: string;
   /** シナリオの背景画像（BG_...）である場合 true */
   isBackground?: boolean;
+  /** シナリオ内のミニスチル・ポップアップ画像（popup_file_name）である場合 true */
+  isPopup?: boolean;
+}
+
+export interface CutsceneParticipant {
+  name: string;
+  charId?: number;
+  avatarUrl?: string;
+}
+
+export interface CutsceneBlock {
+  id: string;
+  type: "cutscene";
+  cutsceneKind: "timeline" | "video";
+  cutsceneId: string;
+  subKind?: "battle_sd" | "sc" | "mv" | "ed" | "pv";
+  title: string;
+  description?: string;
+  videoPath?: string;
+  videoUrl?: string;
+  seList?: string[];
+  keyframes?: string[];
+  participants?: CutsceneParticipant[];
 }
 
 export interface DividerBlock {
@@ -107,6 +130,7 @@ export type StoryBlock =
   | BGMBlock
   | SEBlock
   | ImageBlock
+  | CutsceneBlock
   | DividerBlock
   | ChoiceBlock
   | MomoTalkBlock;

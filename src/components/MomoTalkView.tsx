@@ -9,6 +9,11 @@ import {
   StoryEpisode,
 } from "@/types/story";
 import { Search, ArrowUpDown, MessageSquare, User, Heart, X } from "lucide-react";
+import { toR2AssetUrl } from "@/lib/r2Assets";
+import { includesHiragana } from "@/lib/searchQueryParser";
+import charProfileStatusMessages from "@/lib/charProfileStatusMessages.json";
+
+const STATUS_MSG_BY_CHAR_ID = charProfileStatusMessages as Record<string, string>;
 
 /** 桃アイコンSVG（MomoTalkロゴ横） */
 function PeachLogoIcon({ className = "w-5 h-5" }: { className?: string }) {
@@ -34,13 +39,13 @@ const LEGACY_AVATAR_MAP: Record<string, string> = {
 
 function normalizeAvatarUrl(url?: string, charId?: number): string {
   if (url && LEGACY_AVATAR_MAP[url]) {
-    return LEGACY_AVATAR_MAP[url];
+    return toR2AssetUrl(LEGACY_AVATAR_MAP[url]);
   }
   if (url && !url.startsWith("/assets/avatars/")) {
-    return url;
+    return toR2AssetUrl(url);
   }
   if (charId) {
-    return `https://schaledb.com/images/student/icon/${charId}.webp`;
+    return toR2AssetUrl(`https://schaledb.com/images/student/icon/${charId}.webp`);
   }
   return url || "";
 }
@@ -382,6 +387,7 @@ export function MomoTalkWindowModal({
         affiliation: string;
         avatarUrl: string;
         statusMessage: string;
+        latestChatPreview: string;
         momoBlocks: { episode: StoryEpisode; block: MomoTalkBlock }[];
       }
     >();
@@ -403,6 +409,10 @@ export function MomoTalkWindowModal({
         isDuplicateName && c.affiliation
           ? `${c.speaker}（${c.affiliation}）`
           : c.speaker;
+      const officialStatus =
+        (c.charId ? STATUS_MSG_BY_CHAR_ID[String(c.charId)] : "") ||
+        c.statusMessage ||
+        "";
 
       map.set(key, {
         key,
@@ -411,7 +421,8 @@ export function MomoTalkWindowModal({
         displayName,
         affiliation: c.affiliation,
         avatarUrl: normalizeAvatarUrl(c.avatarUrl, c.charId),
-        statusMessage: c.statusMessage || `${c.affiliation || "シャーレ"}の生徒`,
+        statusMessage: officialStatus,
+        latestChatPreview: "",
         momoBlocks: [],
       });
     }
@@ -430,8 +441,12 @@ export function MomoTalkWindowModal({
             if (b.avatarUrl && !existing.avatarUrl) {
               existing.avatarUrl = normalizeAvatarUrl(b.avatarUrl, cid);
             }
-            if (b.statusMessage) existing.statusMessage = b.statusMessage;
+            if (b.statusMessage && !existing.latestChatPreview) {
+              existing.latestChatPreview = b.statusMessage;
+            }
           } else {
+            const officialStatus =
+              (cid ? STATUS_MSG_BY_CHAR_ID[String(cid)] : "") || "";
             map.set(key, {
               key,
               charId: cid,
@@ -439,7 +454,8 @@ export function MomoTalkWindowModal({
               displayName: b.studentName,
               affiliation: "",
               avatarUrl: normalizeAvatarUrl(b.avatarUrl, cid),
-              statusMessage: b.statusMessage || "また一緒に行こうね",
+              statusMessage: officialStatus,
+              latestChatPreview: b.statusMessage || "",
               momoBlocks: [{ episode: ep, block: b }],
             });
           }
@@ -449,14 +465,12 @@ export function MomoTalkWindowModal({
 
     let arr = Array.from(map.values());
     if (filterText.trim()) {
-      const q = filterText.trim().toLowerCase();
-      arr = arr.filter(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          s.displayName.toLowerCase().includes(q) ||
-          s.statusMessage.toLowerCase().includes(q) ||
-          s.affiliation.toLowerCase().includes(q) ||
-          (s.charId && String(s.charId).includes(q))
+      const q = filterText.trim();
+      arr = arr.filter((s) =>
+        includesHiragana(
+          `${s.name} ${s.displayName} ${s.statusMessage} ${s.latestChatPreview} ${s.affiliation} ${s.charId || ""}`,
+          q
+        )
       );
     }
     arr.sort((a, b) => {
@@ -494,8 +508,6 @@ export function MomoTalkWindowModal({
 
   const activeStudent =
     studentList.find((s) => s.key === selectedStudentKey) || studentList[0];
-
-  const totalMomoCount = studentList.reduce((acc, s) => acc + s.momoBlocks.length, 0);
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6">
@@ -550,11 +562,6 @@ export function MomoTalkWindowModal({
               title="メッセージ一覧"
             >
               <MessageSquare className="w-6 h-6 fill-current" />
-              {totalMomoCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 bg-[#f0461e] text-white text-[10px] font-black px-1.5 py-0.2 rounded-[4px] shadow">
-                  {totalMomoCount}
-                </span>
-              )}
             </button>
           </div>
 
@@ -622,10 +629,12 @@ export function MomoTalkWindowModal({
                         )}
                       </div>
                       <div className="text-[12.5px] text-slate-500 truncate mt-0.5">
-                        {st.statusMessage}
+                        {leftTab === "students"
+                          ? st.statusMessage || " "
+                          : st.latestChatPreview || st.statusMessage}
                       </div>
                     </div>
-                    {st.momoBlocks.length > 0 && (
+                    {leftTab === "chats" && st.momoBlocks.length > 0 && (
                       <span className="bg-[#f0461e] text-white text-xs font-black w-5 h-5 rounded-[4px] flex items-center justify-center flex-shrink-0 shadow-2xs">
                         {st.momoBlocks.length}
                       </span>
@@ -639,7 +648,35 @@ export function MomoTalkWindowModal({
           {/* 3. 右側：トーク履歴ペイン */}
           <div className="flex-1 bg-white overflow-y-auto p-4 sm:p-6">
             {activeStudent ? (
-              activeStudent.momoBlocks.length > 0 ? (
+              <>
+                {leftTab === "students" && (
+                  <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 flex items-center gap-3.5">
+                    <StudentAvatar
+                      name={activeStudent.name}
+                      avatarUrl={activeStudent.avatarUrl}
+                      size="lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-base font-black text-slate-800">
+                          {activeStudent.displayName}
+                        </span>
+                        {activeStudent.affiliation && (
+                          <span className="text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">
+                            {activeStudent.affiliation}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-xs font-medium text-slate-600 break-words">
+                        ステータスメッセージ：
+                        <span className="text-slate-800 font-bold">
+                          {activeStudent.statusMessage || "（なし）"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {activeStudent.momoBlocks.length > 0 ? (
                 <div className="space-y-4">
                   {activeStudent.momoBlocks.map(({ episode, block }, idx) => {
                     const isNewEpisode =
@@ -754,11 +791,11 @@ export function MomoTalkWindowModal({
                     {activeStudent.name}
                   </div>
                   <p className="text-xs max-w-xs">
-                    まだこの生徒のMomoTalkトーク履歴は登録されていません。<br />
-                    右上の「追加・編集」から「＋ MomoTalk」ブロックを追加できます！
+                    まだこの生徒のMomoTalkトーク履歴は登録されていません。
                   </p>
                 </div>
-              )
+              )}
+              </>
             ) : null}
           </div>
         </div>

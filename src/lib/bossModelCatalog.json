@@ -1,0 +1,509 @@
+{
+  "generatedAt": "2026-11-20T14:00:57.954Z",
+  "models": [
+    {
+      "key": "binah",
+      "label": "ビナー（通常）",
+      "raidDevName": "Binah",
+      "file": "boss-models/v2/binah.glb",
+      "sizeKB": 2261,
+      "animCount": 20,
+      "imageCount": 2
+    },
+    {
+      "key": "binah_colour",
+      "label": "ビナー（色彩）",
+      "raidDevName": "Binah",
+      "file": "boss-models/v2/binah_colour.glb",
+      "sizeKB": 1123,
+      "animCount": 5,
+      "imageCount": 1
+    },
+    {
+      "key": "chesed",
+      "label": "ケセド（通常）",
+      "raidDevName": "Chesed",
+      "file": "boss-models/v2/chesed.glb",
+      "sizeKB": 1092,
+      "animCount": 9,
+      "imageCount": 2
+    },
+    {
+      "key": "chesed_colour",
+      "label": "ケセド（色彩）",
+      "raidDevName": "Chesed",
+      "file": "boss-models/v2/chesed_colour.glb",
+      "sizeKB": 964,
+      "animCount": 3,
+      "imageCount": 1
+    },
+    {
+      "key": "shiro",
+      "label": "シロ（通常）",
+      "raidDevName": "Shirokuro",
+      "file": "boss-models/v2/shiro.glb",
+      "sizeKB": 2985,
+      "animCount": 16,
+      "imageCount": 1
+    },
+    {
+      "key": "shiro_insane",
+      "label": "シロ（Insane）",
+      "raidDevName": "Shirokuro",
+      "file": "boss-models/v2/shiro_insane.glb",
+      "sizeKB": 2952,
+      "animCount": 16,
+      "imageCount": 1
+    },
+    {
+      "key": "shiro_colour",
+      "label": "シロ（色彩）",
+      "raidDevName": "Shirokuro",
+      "file": "boss-models/v2/shiro_colour.glb",
+      "sizeKB": 2851,
+      "animCount": 16,
+      "imageCount": 1
+    },
+    {
+      "key": "kuro",
+      "label": "クロ（通常）",
+      "raidDevName": "Shirokuro",
+      "file": "boss-models/v2/kuro.glb",
+      "sizeKB": 3275,
+      "animCount": 14,
+      "imageCount": 1
+    },
+    {
+      "key": "kuro_insane",
+      "label": "クロ（Insane）",
+      "raidDevName": "Shirokuro",
+      "file": "boss-models/v2/kuro_insane.glb",
+      "sizeKB": 2685,
+      "animCount": 14,
+      "imageCount": 1
+    },
+    {
+      "key": "kuro_colour",
+      "label": "クロ（色彩）",
+      "raidDevName": "Shirokuro",
+      "file": "boss-models/v2/kuro_colour.glb",
+      "sizeKB": 947,
+      "animCount": 2,
+      "imageCount": 1
+    },
+    {
+      "key": "hieronymus",
+      "label": "ヒエロニムス（通常）",
+      "raidDevName": "Hieronymus",
+      "file": "boss-models/v2/hieronymus.glb",
+      "sizeKB": 3699,
+      "animCount": 15,
+      "imageCount": 1
+    },
+    {
+      "key": "hieronymus_insane",
+      "label": "ヒエロニムス（Insane）",
+      "raidDevName": "Hieronymus",
+      "file": "boss-models/v2/hieronymus_insane.glb",
+      "sizeKB": 3695,
+      "animCount": 15,
+      "imageCount": 1
+    },
+    {
+      "key": "hieronymus_colour",
+      "label": "ヒエロニムス（色彩）",
+      "raidDevName": "Hieronymus",
+      "file": "boss-models/v2/hieronymus_colour.glb",
+      "sizeKB": 3363,
+      "animCount": 15,
+      "imageCount": 1
+    },
+    {
+      "key": "kaitenfx_mk0",
+      "label": "KAITEN FX Mk.0（後半）",
+      "raidDevName": "KaitenFxMk0",
+      "file": "boss-models/v2/kaitenfx_mk0.glb",
+      "sizeKB": 2395,
+      "animCount": 17,
+      "imageCount": 1
+    },
+    {
+      "key": "kaitenranger_red",
+      "label": "カイテンジャー・レッド",
+      "raidDevName": "KaitenFxMk0",
+      "file": "boss-models/v2/kaitenranger_red.glb",
+      "sizeKB": 1325,
+      "animCount": 35,
+      "imageCount": 1
+    },
+    {
+      "key": "kaitenranger_black",
+      "label": "カイテンジャー・ブラック",
+      "raidDevName": "KaitenFxMk0",
+      "file": "boss-models/v2/kaitenranger_black.glb",
+      "sizeKB": 1161,
+      "animCount": 34,
+      "imageCount": 1
+    },
+    {
+      "key": "kaitenranger_yellow",
+      "label": "カイテンジャー・イエロー",
+      "raidDevName": "KaitenFxMk0",
+      "file": "boss-models/v2/kaitenranger_yellow.glb",
+      "sizeKB": 894,
+      "animCount": 22,
+      "imageCount": 1
+    },
+    {
+      "key": "kaitenranger_green",
+      "label": "カイテンジャー・グリーン",
+      "raidDevName": "KaitenFxMk0",
+      "file": "boss-models/v2/kaitenranger_green.glb",
+      "sizeKB": 1014,
+      "animCount": 25,
+      "imageCount": 1
+    },
+    {
+      "key": "kaitenranger_pink",
+      "label": "カイテンジャー・ピンク",
+      "raidDevName": "KaitenFxMk0",
+      "file": "boss-models/v2/kaitenranger_pink.glb",
+      "sizeKB": 1199,
+      "animCount": 28,
+      "imageCount": 1
+    },
+    {
+      "key": "perorozilla",
+      "label": "ペロロジラ（通常・屋内）",
+      "raidDevName": "Perorozilla",
+      "file": "boss-models/v2/perorozilla.glb",
+      "sizeKB": 686,
+      "animCount": 16,
+      "imageCount": 1
+    },
+    {
+      "key": "perorozilla_colour",
+      "label": "ペロロジラ（色彩）",
+      "raidDevName": "Perorozilla",
+      "file": "boss-models/v2/perorozilla_colour.glb",
+      "sizeKB": 268,
+      "animCount": 3,
+      "imageCount": 1
+    },
+    {
+      "key": "hod",
+      "label": "ホド（市街地）",
+      "raidDevName": "HOD",
+      "file": "boss-models/v2/hod.glb",
+      "sizeKB": 4785,
+      "animCount": 25,
+      "imageCount": 2
+    },
+    {
+      "key": "hod_insane",
+      "label": "ホド（Insane）",
+      "raidDevName": "HOD",
+      "file": "boss-models/v2/hod_insane.glb",
+      "sizeKB": 4783,
+      "animCount": 25,
+      "imageCount": 2
+    },
+    {
+      "key": "hod_colour",
+      "label": "ホド（色彩）",
+      "raidDevName": "HOD",
+      "file": "boss-models/v2/hod_colour.glb",
+      "sizeKB": 2321,
+      "animCount": 4,
+      "imageCount": 3
+    },
+    {
+      "key": "hod_cannon",
+      "label": "ホド（侵食タレット砲台）",
+      "raidDevName": "HOD",
+      "file": "boss-models/v2/hod_cannon.glb",
+      "sizeKB": 324,
+      "animCount": 8,
+      "imageCount": 1
+    },
+    {
+      "key": "goz",
+      "label": "ゴズ（屋内）",
+      "raidDevName": "Goz",
+      "file": "boss-models/v2/goz.glb",
+      "sizeKB": 3905,
+      "animCount": 30,
+      "imageCount": 1
+    },
+    {
+      "key": "gregorius",
+      "label": "グレゴリオ（本体）",
+      "raidDevName": "EN0005",
+      "file": "boss-models/v2/gregorius.glb",
+      "sizeKB": 5458,
+      "animCount": 15,
+      "imageCount": 1
+    },
+    {
+      "key": "gregorius_choir",
+      "label": "聖歌隊（召喚エネミー）",
+      "raidDevName": "EN0005",
+      "file": "boss-models/v2/gregorius_choir.glb",
+      "sizeKB": 159,
+      "animCount": 10,
+      "imageCount": 1
+    },
+    {
+      "key": "wakamo_hovercraft",
+      "label": "ワカモ（前半・ホバークラフト）",
+      "raidDevName": "RaidHoverCraft",
+      "file": "boss-models/v2/wakamo_hovercraft.glb",
+      "sizeKB": 8773,
+      "animCount": 18,
+      "imageCount": 2
+    },
+    {
+      "key": "hovercraft_guided",
+      "label": "ホバークラフト（ミサイル誘導装置）",
+      "raidDevName": "RaidHoverCraft",
+      "file": "boss-models/v2/hovercraft_guided.glb",
+      "sizeKB": 355,
+      "animCount": 3,
+      "imageCount": 1
+    },
+    {
+      "key": "hovercraft_antiairgun",
+      "label": "ホバークラフト（対空機銃）",
+      "raidDevName": "RaidHoverCraft",
+      "file": "boss-models/v2/hovercraft_antiairgun.glb",
+      "sizeKB": 413,
+      "animCount": 8,
+      "imageCount": 1
+    },
+    {
+      "key": "kurokage",
+      "label": "クロカゲ（本体）",
+      "raidDevName": "EN0006",
+      "file": "boss-models/v2/kurokage.glb",
+      "sizeKB": 8286,
+      "animCount": 22,
+      "imageCount": 1
+    },
+    {
+      "key": "kurokage_soldier",
+      "label": "クロカゲ（幽鬼兵）",
+      "raidDevName": "EN0006",
+      "file": "boss-models/v2/kurokage_soldier.glb",
+      "sizeKB": 323,
+      "animCount": 10,
+      "imageCount": 1
+    },
+    {
+      "key": "geburah",
+      "label": "ゲブラ（本体）",
+      "raidDevName": "EN0010",
+      "file": "boss-models/v2/geburah.glb",
+      "sizeKB": 3460,
+      "animCount": 22,
+      "imageCount": 1
+    },
+    {
+      "key": "geburah_heater",
+      "label": "ラジエーター（召喚オブジェクト）",
+      "raidDevName": "EN0010",
+      "file": "boss-models/v2/geburah_heater.glb",
+      "sizeKB": 312,
+      "animCount": 3,
+      "imageCount": 1
+    },
+    {
+      "key": "geburah_iceprop",
+      "label": "氷柱ギミック",
+      "raidDevName": "EN0010",
+      "file": "boss-models/v2/geburah_iceprop.glb",
+      "sizeKB": 327,
+      "animCount": 4,
+      "imageCount": 1
+    },
+    {
+      "key": "yesod",
+      "label": "イェソド（本体）",
+      "raidDevName": "EN0013",
+      "file": "boss-models/v2/yesod.glb",
+      "sizeKB": 3432,
+      "animCount": 26,
+      "imageCount": 1
+    },
+    {
+      "key": "yesod_carrier",
+      "label": "イェソド（前半キャリアー形態）",
+      "raidDevName": "EN0013",
+      "file": "boss-models/v2/yesod_carrier.glb",
+      "sizeKB": 1445,
+      "animCount": 6,
+      "imageCount": 1
+    },
+    {
+      "key": "yesod_righthand",
+      "label": "イェソド（右腕）",
+      "raidDevName": "EN0013",
+      "file": "boss-models/v2/yesod_righthand.glb",
+      "sizeKB": 598,
+      "animCount": 5,
+      "imageCount": 1
+    },
+    {
+      "key": "yesod_drone",
+      "label": "支援ドローン（AMAS）",
+      "raidDevName": "EN0013",
+      "file": "boss-models/v2/yesod_drone.glb",
+      "sizeKB": 356,
+      "animCount": 14,
+      "imageCount": 1
+    },
+    {
+      "key": "en0022",
+      "label": "第1形態（ミサイル蟹）",
+      "raidDevName": "EN0022",
+      "file": "boss-models/v2/en0022.glb",
+      "sizeKB": 4624,
+      "animCount": 29,
+      "imageCount": 1
+    },
+    {
+      "key": "en0022_phase2",
+      "label": "第2形態（変異形態）",
+      "raidDevName": "EN0022",
+      "file": "boss-models/v2/en0022_phase2.glb",
+      "sizeKB": 5210,
+      "animCount": 11,
+      "imageCount": 1
+    },
+    {
+      "key": "en0023",
+      "label": "悪夢急行（コア本体）",
+      "raidDevName": "EN0023",
+      "file": "boss-models/v2/en0023.glb",
+      "sizeKB": 6272,
+      "animCount": 20,
+      "imageCount": 1
+    },
+    {
+      "key": "en0023_brakelever",
+      "label": "ブレーキレバー",
+      "raidDevName": "EN0023",
+      "file": "boss-models/v2/en0023_brakelever.glb",
+      "sizeKB": 463,
+      "animCount": 10,
+      "imageCount": 1
+    },
+    {
+      "key": "en0023_ekibendrone",
+      "label": "駅弁ドローン",
+      "raidDevName": "EN0023",
+      "file": "boss-models/v2/en0023_ekibendrone.glb",
+      "sizeKB": 448,
+      "animCount": 3,
+      "imageCount": 2
+    },
+    {
+      "key": "en0023_monkey_a1",
+      "label": "サル型エネミーA",
+      "raidDevName": "EN0023",
+      "file": "boss-models/v2/en0023_monkey_a1.glb",
+      "sizeKB": 3348,
+      "animCount": 14,
+      "imageCount": 2
+    },
+    {
+      "key": "en0023_monkey_b1",
+      "label": "サル型エネミーB",
+      "raidDevName": "EN0023",
+      "file": "boss-models/v2/en0023_monkey_b1.glb",
+      "sizeKB": 2804,
+      "animCount": 10,
+      "imageCount": 1
+    },
+    {
+      "key": "en0023_monkeybomb",
+      "label": "サル爆弾",
+      "raidDevName": "EN0023",
+      "file": "boss-models/v2/en0023_monkeybomb.glb",
+      "sizeKB": 267,
+      "animCount": 4,
+      "imageCount": 1
+    },
+    {
+      "key": "set",
+      "label": "第1形態",
+      "raidDevName": "EN0008",
+      "file": "boss-models/v2/set.glb",
+      "sizeKB": 1948,
+      "animCount": 19,
+      "imageCount": 2
+    },
+    {
+      "key": "set_phase2",
+      "label": "第2形態",
+      "raidDevName": "EN0008",
+      "file": "boss-models/v2/set_phase2.glb",
+      "sizeKB": 1884,
+      "animCount": 15,
+      "imageCount": 2
+    },
+    {
+      "key": "set_phase3",
+      "label": "第3形態",
+      "raidDevName": "EN0008",
+      "file": "boss-models/v2/set_phase3.glb",
+      "sizeKB": 1898,
+      "animCount": 15,
+      "imageCount": 2
+    },
+    {
+      "key": "set_obelisk",
+      "label": "オベリスク",
+      "raidDevName": "EN0008",
+      "file": "boss-models/v2/set_obelisk.glb",
+      "sizeKB": 73,
+      "animCount": 1,
+      "imageCount": 1
+    },
+    {
+      "key": "chokmah",
+      "label": "コクマー（本体）",
+      "raidDevName": "EN0009",
+      "file": "boss-models/v2/chokmah.glb",
+      "sizeKB": 4781,
+      "animCount": 28,
+      "imageCount": 1
+    },
+    {
+      "key": "chokmah_summoned",
+      "label": "コクマー（召喚ドローン）",
+      "raidDevName": "EN0009",
+      "file": "boss-models/v2/chokmah_summoned.glb",
+      "sizeKB": 111,
+      "animCount": 2,
+      "imageCount": 1
+    },
+    {
+      "key": "tiphareth",
+      "label": "第1形態",
+      "raidDevName": "EN0011",
+      "file": "boss-models/v2/tiphareth.glb",
+      "sizeKB": 2409,
+      "animCount": 30,
+      "imageCount": 2
+    },
+    {
+      "key": "tiphareth_phase3",
+      "label": "第3形態",
+      "raidDevName": "EN0011",
+      "file": "boss-models/v2/tiphareth_phase3.glb",
+      "sizeKB": 2513,
+      "animCount": 30,
+      "imageCount": 1
+    }
+  ]
+}

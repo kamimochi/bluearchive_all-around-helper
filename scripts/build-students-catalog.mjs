@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { writeStudentsIndex } from "./lib/studentsIndexBuilder.mjs";
 
 async function main() {
   console.log("Fetching SchaleDB localization & Spine Characters.json...");
@@ -295,7 +296,7 @@ async function main() {
 
     catalog.push({
       id: st.Id,
-      defaultOrder: st.DefaultOrder || st.Id,
+      defaultOrder: st.DefaultOrder ?? st.Id,
       pathName: st.PathName,
       devName: st.DevName,
       name: displayName,
@@ -436,16 +437,206 @@ async function main() {
     });
   }
 
+  // Enrich with Hard Stage drops (SchaleDB stages.min.json) & Shop exchanges (Blue Archive Wiki Shop)
+  try {
+    const catalogIdSet = new Set(catalog.map((c) => c.id));
+    const [stagesRes, shopRes, enStudentsRes] = await Promise.all([
+      fetch("https://schaledb.com/data/jp/stages.min.json"),
+      fetch("https://bluearchive.wiki/w/api.php?action=query&titles=Shop&prop=revisions&rvprop=content&rvslots=main&format=json"),
+      fetch("https://schaledb.com/data/en/students.min.json"),
+    ]);
+
+    const hardStagesById = new Map();
+    if (stagesRes.ok) {
+      const stagesData = await stagesRes.json();
+      for (const st of Object.values(stagesData)) {
+        if (st?.Category !== "Campaign" || st?.Difficulty !== 1) continue;
+        const code = `H${st.Area}-${st.Stage}`;
+        for (const r of st.Rewards || []) {
+          if (r?.Type === "Item" && r?.RewardType !== "FirstClear" && catalogIdSet.has(r.Id)) {
+            if (!hardStagesById.has(r.Id)) hardStagesById.set(r.Id, new Map());
+            hardStagesById.get(r.Id).set(code, { area: st.Area, stage: st.Stage, code });
+          }
+        }
+      }
+    } else {
+      console.warn(`Warning: failed to fetch stages.min.json (${stagesRes.status})`);
+    }
+
+    const shopsById = new Map();
+    const addShopLabel = (sid, label) => {
+      if (!catalogIdSet.has(sid) || !label) return;
+      if (!shopsById.has(sid)) shopsById.set(sid, new Set());
+      shopsById.get(sid).add(label);
+    };
+
+    let enStudentsData = null;
+    if (enStudentsRes.ok) {
+      enStudentsData = await enStudentsRes.json();
+    } else {
+      const localEnPath = path.join("tools_work", "jp_tables", "students_en.min.json");
+      if (fs.existsSync(localEnPath)) {
+        enStudentsData = JSON.parse(fs.readFileSync(localEnPath, "utf8"));
+      }
+    }
+
+    if (shopRes.ok && enStudentsData) {
+      const enByNorm = new Map(
+        Object.entries({
+          arisu: 10015,
+          shirokoriding: 10024,
+          shunkid: 10025,
+          nerubunnygirl: 10026,
+          karinbunnygirl: 10027,
+          asunabunnygirl: 10028,
+          utahacheerleader: 10051,
+          akanebunnygirl: 20019,
+          yuukasportswear: 10053,
+          marisportswear: 10054,
+          hasumisportswear: 16011,
+          hasumitrack: 16011,
+          arisumaid: 10066,
+          tokibunnygirl: 10067,
+          kotoricheerleader: 10076,
+          harunasportswear: 20030,
+          harecamping: 10085,
+          kotamacamping: 10084,
+          hoshinobattle: 10098,
+          shirokoterror: 10100,
+          mariidol: 10105,
+          sakurakoidol: 10106,
+          yuukapajama: 10108,
+          noapajama: 10109,
+          asunaschooluniform: 10112,
+          neruschooluniform: 10111,
+          makicamping: 20042,
+          riobattle: 10133,
+          himaribattle: 20054,
+          arisubattle: 10134,
+          yuzubattle: 20055,
+          eimibattle: 10136,
+          koyukipajama: 20056,
+          akaneschooluniform: 20057,
+        })
+      );
+      for (const s of Object.values(enStudentsData)) {
+        if (s?.Name) enByNorm.set(String(s.Name).toLowerCase().replace(/[^a-z0-9]/g, ""), s.Id);
+        if (s?.PathName) enByNorm.set(String(s.PathName).toLowerCase().replace(/[^a-z0-9]/g, ""), s.Id);
+      }
+
+      const shopJson = await shopRes.json();
+      const pages = Object.values(shopJson?.query?.pages || {});
+      const wikitext = pages[0]?.revisions?.[0]?.slots?.main?.["*"] || "";
+      const sections = wikitext.split(/(?===[^=]+==)/);
+      const unmatched = [];
+
+      for (const sec of sections) {
+        const header = sec.split("\n")[0] || "";
+        const isTotal = /Total Assault/i.test(header);
+        const isGrand = /Grand Assault/i.test(header);
+        const isPvp = /Tactical Challenge/i.test(header);
+        const isJfd = /Joint Firing Drill/i.test(header);
+        const isExpert = /Expert Permit/i.test(header);
+        if (!isTotal && !isGrand && !isPvp && !isJfd && !isExpert) continue;
+
+        const rows = sec.split(/\n\|-/);
+        for (const row of rows) {
+          if (!row.includes("Eleph")) continue;
+          const m = row.match(/\[\[([^\]|]+)\|([^\]]*Eleph[^\]]*)\]\]/);
+          if (!m) continue;
+          const wikiName = m[1].trim();
+          const norm = wikiName.toLowerCase().replace(/[^a-z0-9]/g, "");
+          const sid = enByNorm.get(norm);
+          if (!sid) {
+            unmatched.push(`${header.trim()} :: ${wikiName}`);
+            continue;
+          }
+          const coins = [...row.matchAll(/\{\{ItemCard\|([^|}]+)/g)].map((x) => x[1].trim());
+          if (isTotal) {
+            if (coins.includes("Rare Raid Coin")) addShopLabel(sid, "レア総力戦コイン");
+            if (coins.includes("Raid Coin") || !coins.includes("Rare Raid Coin")) addShopLabel(sid, "総力戦コイン");
+          } else if (isGrand) {
+            if (coins.includes("Rare Elimination Raid Coin")) addShopLabel(sid, "レア大決戦コイン");
+            if (coins.includes("Elimination Raid Coin") || !coins.includes("Rare Elimination Raid Coin")) {
+              addShopLabel(sid, "大決戦コイン");
+            }
+          } else if (isPvp) {
+            addShopLabel(sid, "戦術対抗戦コイン");
+          } else if (isJfd) {
+            addShopLabel(sid, "合同火力演習コイン");
+          } else if (isExpert) {
+            addShopLabel(sid, "熟達証書");
+          }
+        }
+      }
+      if (unmatched.length > 0) {
+        console.warn("Unmatched Shop Eleph entries:", unmatched);
+      }
+    } else {
+      console.warn(`Warning: failed to fetch Shop wikitext (${shopRes.status})`);
+    }
+
+    // Mirror primary dual-mode IDs if secondary isn't separately listed
+    for (const [primaryId, secondaryId] of [
+      [10098, 10099],
+      [10143, 10144],
+    ]) {
+      if (hardStagesById.has(primaryId) && !hardStagesById.has(secondaryId)) {
+        hardStagesById.set(secondaryId, hardStagesById.get(primaryId));
+      }
+      if (shopsById.has(primaryId) && !shopsById.has(secondaryId)) {
+        shopsById.set(secondaryId, shopsById.get(primaryId));
+      }
+    }
+
+    const SHOP_ORDER = [
+      "総力戦コイン",
+      "レア総力戦コイン",
+      "大決戦コイン",
+      "レア大決戦コイン",
+      "戦術対抗戦コイン",
+      "合同火力演習コイン",
+      "熟達証書",
+    ];
+    for (const entry of catalog) {
+      const stMap = hardStagesById.get(entry.id);
+      if (stMap && stMap.size > 0) {
+        entry.hardStages = Array.from(stMap.values())
+          .sort((a, b) => a.area - b.area || a.stage - b.stage)
+          .map((x) => x.code);
+      }
+      const shSet = shopsById.get(entry.id);
+      if (shSet && shSet.size > 0) {
+        entry.shops = Array.from(shSet).sort((a, b) => SHOP_ORDER.indexOf(a) - SHOP_ORDER.indexOf(b));
+      }
+    }
+    console.log(
+      `Enriched Eleph sources: ${hardStagesById.size} Hard stage students, ${shopsById.size} Shop exchange students`
+    );
+  } catch (err) {
+    console.warn("Warning: Eleph source enrichment failed:", err?.message || err);
+  }
+
   // Sort by defaultOrder ascending
   catalog.sort((a, b) => a.defaultOrder - b.defaultOrder);
 
-  const outPath = path.join("src", "lib", "studentsCatalog.json");
-  fs.writeFileSync(outPath, JSON.stringify(catalog, null, 2), "utf8");
   const publicDir = path.join("public", "data");
   fs.mkdirSync(publicDir, { recursive: true });
   const publicOutPath = path.join(publicDir, "studentsCatalog.json");
   fs.writeFileSync(publicOutPath, JSON.stringify(catalog), "utf8");
-  console.log(`Wrote ${catalog.length} students to ${outPath} & ${publicOutPath} (${(fs.statSync(publicOutPath).size / 1024).toFixed(1)} KB)`);
+  const idxRes = writeStudentsIndex(catalog, publicDir);
+  const miniCatalog = catalog.map(({ id, name, school, isLimitedCode, availability, hardStages, shops }) => ({
+    id,
+    name,
+    school,
+    isLimitedCode,
+    availability,
+    ...(hardStages?.length ? { hardStages } : {}),
+    ...(shops?.length ? { shops } : {}),
+  }));
+  const miniOutPath = path.join("src", "lib", "studentsMiniCatalog.json");
+  fs.writeFileSync(miniOutPath, JSON.stringify(miniCatalog), "utf8");
+  console.log(`Wrote ${catalog.length} students to ${publicOutPath} (${(fs.statSync(publicOutPath).size / 1024).toFixed(1)} KB), ${idxRes.indexPath} (${(idxRes.sizeBytes / 1024).toFixed(1)} KB) & ${miniOutPath} (${(fs.statSync(miniOutPath).size / 1024).toFixed(1)} KB)`);
 }
 
 main().catch((err) => {
