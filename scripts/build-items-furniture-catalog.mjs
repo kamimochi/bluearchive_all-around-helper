@@ -29,14 +29,22 @@ async function main() {
     furnModelById = parsed.byFurnitureId || {};
   }
 
-  // Build reverse index: furnitureId -> [{ id, name }]
+  // Build reverse index: furnitureId -> [{ id, name, reqCodes }]
   const studentsByFurn = new Map();
   for (const s of Object.values(studentsRaw)) {
-    const flatIds = (s.FurnitureInteraction?.[0] || []).flat();
-    for (const fid of flatIds) {
+    const entries = s.FurnitureInteraction?.[0] || [];
+    for (const entry of entries) {
+      const fid = Array.isArray(entry) ? Number(entry[0]) : Number(entry);
+      const reqCode = Array.isArray(entry) ? Number(entry[1] ?? 0) : 0;
+      if (!fid || fid <= 10) continue;
       const arr = studentsByFurn.get(fid) || [];
-      if (!arr.some((x) => x.id === s.Id)) {
-        arr.push({ id: s.Id, name: s.Name });
+      let rec = arr.find((x) => x.id === s.Id);
+      if (!rec) {
+        rec = { id: s.Id, name: s.Name, reqCodes: [] };
+        arr.push(rec);
+      }
+      if (!rec.reqCodes.includes(reqCode)) {
+        rec.reqCodes.push(reqCode);
       }
       studentsByFurn.set(fid, arr);
     }

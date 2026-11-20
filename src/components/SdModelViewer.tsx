@@ -13,6 +13,19 @@ import {
   type SdBodyVariantMode,
 } from "@/lib/sdModelHelpers";
 import {
+  type CafeFurnitureMeta,
+  type CafeInteractionPack,
+  deserializeAnimationClip,
+  fetchCachedGlbArrayBuffer,
+  fetchCafeInteractionPack,
+  fetchCafeInteractionsCatalog,
+  formatCafeFurnitureClipLabel,
+  getFurnitureModelGlbUrl,
+  pickMatchingFurnitureClip,
+  prepareFurnitureMaterials,
+  prepareSdStudentMaterials,
+} from "@/lib/cafeInteractionClient";
+import {
   Pause,
   Play,
   RotateCcw,
@@ -23,7 +36,26 @@ import {
   Box,
   Copy,
   Check,
+  Armchair,
+  Users,
+  User,
 } from "lucide-react";
+
+type TaggedAnimationClip = THREE.AnimationClip & {
+  __furnId?: number;
+  __furnName?: string;
+};
+
+interface CoActorRuntime {
+  studentId: number;
+  name: string;
+  modelFile: string;
+  model: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  action: THREE.AnimationAction | null;
+  clips: THREE.AnimationClip[];
+  visible: boolean;
+}
 
 export type SdStageTheme = "cafe" | "studio" | "tactical";
 export type SdLightMode = "anime" | "studio3d";
@@ -215,6 +247,14 @@ export function SdModelViewer({
   const [bodyVariant, setBodyVariant] = useState<SdBodyVariantMode>("auto");
   const [copiedPose, setCopiedPose] = useState<boolean>(false);
 
+  // Interactive Cafe Furniture & Multi-Student State
+  const [studentFurnitures, setStudentFurnitures] = useState<CafeFurnitureMeta[]>([]);
+  const [activeFurnitureId, setActiveFurnitureId] = useState<number | null>(null);
+  const [showCafeFurniture, setShowCafeFurniture] = useState<boolean>(true);
+  const [cafeGroupMode, setCafeGroupMode] = useState<"all" | "solo">("all");
+  const [enabledCoStudentIds, setEnabledCoStudentIds] = useState<number[]>([]);
+  const [cafeStageLoading, setCafeStageLoading] = useState<boolean>(false);
+
   // Mutable Three.js refs so animation loop never triggers 60fps React renders
   const threeRef = useRef<{
     scene: THREE.Scene;
@@ -224,25 +264,65 @@ export function SdModelViewer({
     keyLight: THREE.DirectionalLight;
     rimLight: THREE.DirectionalLight;
     stageHolder: THREE.Group;
+    cafeStageGroup: THREE.Group;
     model: THREE.Object3D | null;
+    soloOffset: THREE.Vector3;
     mixer: THREE.AnimationMixer | null;
-    rawClips: THREE.AnimationClip[];
+    rawClips: TaggedAnimationClip[];
     activeAction: THREE.AnimationAction | null;
     defaultCamPos: THREE.Vector3;
     defaultTarget: THREE.Vector3;
+    cafeCamPos: THREE.Vector3 | null;
+    cafeTarget: THREE.Vector3 | null;
+    loadedFurnId: number | null;
+    furnitureModel: THREE.Object3D | null;
+    furnitureMixer: THREE.AnimationMixer | null;
+    furnitureAction: THREE.AnimationAction | null;
+    furnitureClips: THREE.AnimationClip[];
+    coActors: Map<string, CoActorRuntime>;
+    maxAnisotropy: number;
   } | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
   const speedRef = useRef(playbackSpeed);
   const autoRotateRef = useRef(autoRotate);
   const bodyVariantRef = useRef<SdBodyVariantMode>(bodyVariant);
+  const activeFurnitureIdRef = useRef<number | null>(activeFurnitureId);
+  const showCafeFurnitureRef = useRef<boolean>(showCafeFurniture);
+  const cafeGroupModeRef = useRef<"all" | "solo">(cafeGroupMode);
+  const studentFurnituresRef = useRef<CafeFurnitureMeta[]>(studentFurnitures);
+  const cafePacksRef = useRef<Map<number, CafeInteractionPack>>(new Map());
+  const cafeStageSeqRef = useRef(0);
+  const hasFramedFurnIdRef = useRef<number | null>(null);
   const isScrubbingRef = useRef(false);
   isPlayingRef.current = isPlaying;
   speedRef.current = playbackSpeed;
   autoRotateRef.current = autoRotate;
   bodyVariantRef.current = bodyVariant;
+  activeFurnitureIdRef.current = activeFurnitureId;
+  showCafeFurnitureRef.current = showCafeFurniture;
+  cafeGroupModeRef.current = cafeGroupMode;
+  studentFurnituresRef.current = studentFurnitures;
 
   const formatTime = (t: number) => `${Math.max(0, t).toFixed(2)}s`;
+
+  const syncCafeStageToTime = (rawTime: number) => {
+    const ctx = threeRef.current;
+    if (!ctx || !ctx.cafeStageGroup.visible) return;
+    if (ctx.furnitureMixer && ctx.furnitureAction) {
+      const fDur = Math.max(0.01, ctx.furnitureAction.getClip().duration);
+      ctx.furnitureAction.paused = false;
+      ctx.furnitureAction.time = rawTime % fDur;
+      ctx.furnitureMixer.update(0);
+    }
+    for (const co of ctx.coActors.values()) {
+      if (!co.visible || !co.action) continue;
+      const cDur = Math.max(0.01, co.action.getClip().duration);
+      co.action.paused = false;
+      co.action.time = rawTime % cDur;
+      co.mixer.update(0);
+    }
+  };
 
   const applyClipSelection = useCallback((idx: number, autoPlay = true) => {
     const ctx = threeRef.current;
@@ -274,13 +354,65 @@ export function SdModelViewer({
     if (timeTextRef.current) {
       timeTextRef.current.textContent = `0.00s / ${formatTime(clip.duration)}`;
     }
-  }, []);
+
+    // Coordinate Cafe furniture mode sync when selecting any clip
+    if (clip.__furnId) {
+      const furn = studentFurnituresRef.current.find((f) => f.id === clip.__furnId);
+      const switchingFurn = activeFurnitureIdRef.current !== clip.__furnId;
+      if (switchingFurn) {
+        setActiveFurnitureId(clip.__furnId);
+        setShowCafeFurniture(true);
+      }
+      if (furn) {
+        const me =
+          furn.participants.find((p) => p.studentId === studentId) ||
+          furn.participants.find((p) => p.modelFile === modelFile);
+        const others = furn.participants
+          .filter((p) => p.studentId !== (me?.studentId ?? studentId))
+          .map((p) => p.studentId);
+        if (
+          me &&
+          me.defaultSoloClip &&
+          me.defaultGroupClip &&
+          me.defaultSoloClip !== me.defaultGroupClip
+        ) {
+          if (clip.name === me.defaultSoloClip) {
+            setCafeGroupMode("solo");
+            setEnabledCoStudentIds([]);
+          } else if (clip.name === me.defaultGroupClip) {
+            setCafeGroupMode("all");
+            setEnabledCoStudentIds(others);
+          }
+        } else if (switchingFurn) {
+          setEnabledCoStudentIds(cafeGroupModeRef.current === "all" ? others : []);
+        }
+      }
+      syncCafeStageToTime(0);
+    } else {
+      setActiveFurnitureId(null);
+      if (ctx.model) {
+        ctx.model.position.copy(ctx.soloOffset);
+      }
+      ctx.cafeStageGroup.visible = false;
+      if (hasFramedFurnIdRef.current !== null) {
+        hasFramedFurnIdRef.current = null;
+        ctx.camera.position.copy(ctx.defaultCamPos);
+        ctx.controls.target.copy(ctx.defaultTarget);
+        ctx.controls.update();
+      }
+    }
+  }, [studentId, modelFile]);
 
   const handleResetCamera = useCallback(() => {
     const ctx = threeRef.current;
     if (!ctx) return;
-    ctx.camera.position.copy(ctx.defaultCamPos);
-    ctx.controls.target.copy(ctx.defaultTarget);
+    if (ctx.cafeStageGroup.visible && ctx.cafeCamPos && ctx.cafeTarget) {
+      ctx.camera.position.copy(ctx.cafeCamPos);
+      ctx.controls.target.copy(ctx.cafeTarget);
+    } else {
+      ctx.camera.position.copy(ctx.defaultCamPos);
+      ctx.controls.target.copy(ctx.defaultTarget);
+    }
     ctx.controls.update();
   }, []);
 
@@ -326,7 +458,7 @@ export function SdModelViewer({
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.minDistance = 0.55;
-    controls.maxDistance = 8.0;
+    controls.maxDistance = 18.0;
     controls.maxPolarAngle = Math.PI * 0.6;
     controls.target.set(0, 0.55, 0);
     controls.update();
@@ -356,6 +488,10 @@ export function SdModelViewer({
     stageHolder.add(buildStageMeshGroup(stageTheme));
     scene.add(stageHolder);
 
+    const cafeStageGroup = new THREE.Group();
+    cafeStageGroup.visible = false;
+    scene.add(cafeStageGroup);
+
     const ctxObj = {
       scene,
       camera,
@@ -364,12 +500,23 @@ export function SdModelViewer({
       keyLight,
       rimLight,
       stageHolder,
+      cafeStageGroup,
       model: null as THREE.Object3D | null,
+      soloOffset: new THREE.Vector3(),
       mixer: null as THREE.AnimationMixer | null,
-      rawClips: [] as THREE.AnimationClip[],
+      rawClips: [] as TaggedAnimationClip[],
       activeAction: null as THREE.AnimationAction | null,
       defaultCamPos: new THREE.Vector3(0.9, 1.0, 2.5),
       defaultTarget: new THREE.Vector3(0, 0.55, 0),
+      cafeCamPos: null as THREE.Vector3 | null,
+      cafeTarget: null as THREE.Vector3 | null,
+      loadedFurnId: null as number | null,
+      furnitureModel: null as THREE.Object3D | null,
+      furnitureMixer: null as THREE.AnimationMixer | null,
+      furnitureAction: null as THREE.AnimationAction | null,
+      furnitureClips: [] as THREE.AnimationClip[],
+      coActors: new Map<string, CoActorRuntime>(),
+      maxAnisotropy,
     };
     threeRef.current = ctxObj;
 
@@ -395,7 +542,9 @@ export function SdModelViewer({
           ctxObj.activeAction.paused = false;
           ctxObj.mixer.update(delta * speedRef.current);
           const clipDur = Math.max(0.01, ctxObj.activeAction.getClip().duration);
-          const curTime = ctxObj.activeAction.time % clipDur;
+          const rawTime = ctxObj.activeAction.time;
+          syncCafeStageToTime(rawTime);
+          const curTime = rawTime % clipDur;
           if (timeSliderRef.current) {
             timeSliderRef.current.value = String(curTime);
           }
@@ -527,6 +676,7 @@ export function SdModelViewer({
               model.position.z -= center.z;
               model.position.y -= box.min.y;
               model.updateMatrixWorld(true);
+              ctxObj.soloOffset.copy(model.position);
 
               const h = Math.max(size.y, 0.8);
               const targetY = h * 0.48;
@@ -583,6 +733,8 @@ export function SdModelViewer({
       resizeObserver.disconnect();
       controls.dispose();
       if (loadedRoot) disposeObjectResources(loadedRoot);
+      disposeObjectResources(cafeStageGroup);
+      ctxObj.coActors.clear();
       disposeObjectResources(stageHolder);
       renderer.dispose();
       threeRef.current = null;
@@ -616,7 +768,443 @@ export function SdModelViewer({
       ctx.activeAction?.getClip() || null,
       bodyVariant
     );
+    for (const co of ctx.coActors.values()) {
+      if (co.visible) {
+        applyClipPropVisibility(co.model, co.action?.getClip() || null, bodyVariant);
+      }
+    }
   }, [bodyVariant]);
+
+  // Effect A: Load Cafe Furniture Catalog & Inject Furniture-Attached Clips for Active Student
+  useEffect(() => {
+    let cancelled = false;
+    setStudentFurnitures([]);
+    setActiveFurnitureId(null);
+    setEnabledCoStudentIds([]);
+    setCafeGroupMode("all");
+    hasFramedFurnIdRef.current = null;
+    cafePacksRef.current = new Map();
+
+    if (loadPhase !== "ready") return;
+    const ctx = threeRef.current;
+    if (!ctx?.model) return;
+
+    (async () => {
+      const catalog = await fetchCafeInteractionsCatalog();
+      if (cancelled || !catalog) return;
+
+      const furnIds = catalog.byStudentId[String(studentId)] || [];
+      const furnList: CafeFurnitureMeta[] = furnIds
+        .map((id) => catalog.byFurnitureId[String(id)])
+        .filter((f): f is CafeFurnitureMeta => Boolean(f));
+
+      if (furnList.length === 0 && modelFile) {
+        for (const f of Object.values(catalog.byFurnitureId)) {
+          if (f.participants.some((p) => p.modelFile === modelFile)) {
+            furnList.push(f);
+          }
+        }
+      }
+      if (cancelled || furnList.length === 0) return;
+
+      setStudentFurnitures(furnList);
+
+      const packs = await Promise.all(
+        furnList.map(async (f) => ({
+          furn: f,
+          pack: await fetchCafeInteractionPack(f.packKey),
+        }))
+      );
+      if (cancelled) return;
+      const curCtx = threeRef.current;
+      if (!curCtx?.model) return;
+
+      const stripCh = (nm: string) => nm.replace(/^ch\d{4}(?:_\d+)?_/i, "").toLowerCase();
+      const newlyAddedClips: THREE.AnimationClip[] = [];
+
+      for (const { furn, pack } of packs) {
+        if (!pack) continue;
+        cafePacksRef.current.set(furn.id, pack);
+
+        const mePart =
+          furn.participants.find((p) => p.studentId === studentId) ||
+          furn.participants.find((p) => p.modelFile === modelFile);
+
+        const packedList =
+          pack.studentClipsByStudentId[String(studentId)] ||
+          (mePart ? pack.studentClipsByStudentId[String(mePart.studentId)] : undefined) ||
+          [];
+
+        // Tag existing embedded clips belonging to this furniture
+        for (const existing of curCtx.rawClips) {
+          const exLow = existing.name.toLowerCase();
+          if (
+            mePart?.clipNames.some(
+              (cn) => cn.toLowerCase() === exLow || stripCh(cn) === stripCh(existing.name)
+            )
+          ) {
+            existing.__furnId = furn.id;
+            existing.__furnName = furn.name;
+          }
+        }
+
+        // Inject missing clips from R2 pack so furniture-attached motions are playable
+        for (const cj of packedList) {
+          const alreadyHas = curCtx.rawClips.some(
+            (rc) =>
+              rc.name.toLowerCase() === cj.name.toLowerCase() ||
+              (cj.name.toLowerCase().includes("cafe_") && stripCh(rc.name) === stripCh(cj.name))
+          );
+          if (alreadyHas) continue;
+          const animClip = deserializeAnimationClip(cj) as TaggedAnimationClip;
+          animClip.__furnId = furn.id;
+          animClip.__furnName = furn.name;
+          curCtx.rawClips.push(animClip);
+          newlyAddedClips.push(animClip);
+        }
+      }
+
+      if (newlyAddedClips.length > 0) {
+        attachDetachedHaloToHead(curCtx.model, newlyAddedClips);
+      }
+
+      // Rebuild ParsedClipItem[] so newly unlocked furniture motions appear under カフェ tab
+      const rebuilt: ParsedClipItem[] = curCtx.rawClips.map((c, index) => {
+        if (c.__furnId) {
+          const furn = furnList.find((f) => f.id === c.__furnId);
+          const mePart = furn?.participants.find(
+            (p) => p.studentId === studentId || p.modelFile === modelFile
+          );
+          const hasBoth = Boolean(
+            mePart?.defaultSoloClip &&
+              mePart?.defaultGroupClip &&
+              mePart.defaultSoloClip !== mePart.defaultGroupClip
+          );
+          return {
+            index,
+            rawName: c.name || `Motion_${index}`,
+            label: formatCafeFurnitureClipLabel(
+              c.name || "",
+              c.__furnName || furn?.name || "家具",
+              c.name === mePart?.defaultSoloClip,
+              c.name === mePart?.defaultGroupClip,
+              hasBoth
+            ),
+            category: "cafe",
+            duration: c.duration || 0,
+          };
+        }
+        return {
+          index,
+          rawName: c.name || `Motion_${index}`,
+          label: formatAnimLabel(c.name || `Motion_${index}`),
+          category: classifyClipCategory(c.name || ""),
+          duration: c.duration || 0,
+        };
+      });
+      setClips(rebuilt);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadPhase, studentId, modelFile, reloadNonce]);
+
+  // Effect B: Spawn & Synchronize Simultaneous 3D Furniture and Co-Participating Students
+  useEffect(() => {
+    if (loadPhase !== "ready") return;
+    const ctx = threeRef.current;
+    if (!ctx?.model) return;
+
+    const seq = ++cafeStageSeqRef.current;
+
+    if (!activeFurnitureId || !showCafeFurniture) {
+      ctx.model.position.copy(ctx.soloOffset);
+      ctx.cafeStageGroup.visible = false;
+      setCafeStageLoading(false);
+      return;
+    }
+
+    const furn = studentFurnitures.find((f) => f.id === activeFurnitureId);
+    const pack = cafePacksRef.current.get(activeFurnitureId);
+    if (!furn) return;
+
+    ctx.model.position.set(0, 0, 0);
+    ctx.cafeStageGroup.visible = true;
+
+    const curStudentClipName = ctx.rawClips[activeClipIdx]?.name || "";
+
+    (async () => {
+      setCafeStageLoading(true);
+      try {
+        // 1. Load or swap 3D furniture GLB at (0,0,0)
+        if (ctx.loadedFurnId !== furn.id) {
+          if (ctx.furnitureModel) {
+            ctx.cafeStageGroup.remove(ctx.furnitureModel);
+            disposeObjectResources(ctx.furnitureModel);
+            ctx.furnitureModel = null;
+          }
+          if (ctx.furnitureMixer) {
+            ctx.furnitureMixer.stopAllAction();
+            ctx.furnitureMixer = null;
+          }
+          ctx.furnitureAction = null;
+          ctx.furnitureClips = [];
+          ctx.loadedFurnId = furn.id;
+
+          const fBuf = await fetchCachedGlbArrayBuffer(
+            getFurnitureModelGlbUrl(furn.modelFile)
+          );
+          if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
+
+          const fGltf = await new GLTFLoader().parseAsync(fBuf.slice(0), "");
+          if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
+
+          const fRoot = fGltf.scene;
+          const remDummy: THREE.Object3D[] = [];
+          fRoot.traverse((obj) => {
+            if (
+              (obj as THREE.Mesh).isMesh &&
+              /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(obj.name || "")
+            ) {
+              remDummy.push(obj);
+            }
+          });
+          for (const d of remDummy) d.parent?.remove(d);
+
+          prepareFurnitureMaterials(fRoot);
+          ctx.cafeStageGroup.add(fRoot);
+          ctx.furnitureModel = fRoot;
+
+          const fClips = (pack?.furnitureClips || []).map(deserializeAnimationClip);
+          ctx.furnitureClips = fClips;
+          if (fClips.length > 0) {
+            ctx.furnitureMixer = new THREE.AnimationMixer(fRoot);
+          }
+        }
+
+        // Update matching furniture animation clip
+        if (ctx.furnitureMixer && ctx.furnitureClips.length > 0) {
+          const pickedFClip = pickMatchingFurnitureClip(
+            curStudentClipName,
+            furn,
+            ctx.furnitureClips,
+            cafeGroupMode
+          );
+          if (pickedFClip) {
+            const nextFAct = ctx.furnitureMixer.clipAction(pickedFClip);
+            if (ctx.furnitureAction !== nextFAct) {
+              ctx.furnitureAction?.stop();
+              nextFAct.reset().play();
+              ctx.furnitureAction = nextFAct;
+            }
+          }
+        }
+
+        // 2. Load/toggle co-participating students at (0,0,0)
+        const desiredIds = new Set(
+          enabledCoStudentIds.filter((id) => id !== studentId)
+        );
+        for (const [key, co] of ctx.coActors.entries()) {
+          const keep =
+            furn.participants.some((p) => p.studentId === co.studentId) &&
+            desiredIds.has(co.studentId);
+          co.visible = keep;
+          co.model.visible = keep;
+        }
+
+        const coToLoad = furn.participants.filter(
+          (p) =>
+            p.studentId !== studentId &&
+            desiredIds.has(p.studentId)
+        );
+
+        await Promise.all(
+          coToLoad.map(async (p) => {
+            const actorKey = `${furn.id}_${p.studentId}`;
+            let co = ctx.coActors.get(actorKey);
+            if (!co) {
+              const sBuf = await fetchCachedGlbArrayBuffer(
+                getSdModelGlbUrl(p.modelFile)
+              );
+              if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
+
+              const sGltf = await new GLTFLoader().parseAsync(sBuf.slice(0), "");
+              if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
+
+              const coRoot = sGltf.scene;
+              prepareSdStudentMaterials(coRoot, ctx.maxAnisotropy);
+              const coClips: THREE.AnimationClip[] = [
+                ...(sGltf.animations || []),
+                ...((pack?.studentClipsByStudentId[String(p.studentId)] || []).map(
+                  deserializeAnimationClip
+                )),
+              ];
+              attachDetachedHaloToHead(coRoot, coClips);
+              const coMixer = new THREE.AnimationMixer(coRoot);
+              ctx.cafeStageGroup.add(coRoot);
+
+              co = {
+                studentId: p.studentId,
+                name: p.name,
+                modelFile: p.modelFile,
+                model: coRoot,
+                mixer: coMixer,
+                action: null,
+                clips: coClips,
+                visible: true,
+              };
+              ctx.coActors.set(actorKey, co);
+            }
+
+            co.visible = true;
+            co.model.visible = true;
+
+            const targetCoClipName =
+              cafeGroupMode === "all"
+                ? p.defaultGroupClip || p.defaultSoloClip || p.clipNames[0]
+                : p.defaultSoloClip || p.defaultGroupClip || p.clipNames[0];
+
+            const coClip =
+              co.clips.find((c) => c.name === targetCoClipName) ||
+              co.clips.find((c) =>
+                p.clipNames.some((cn) => cn.toLowerCase() === c.name.toLowerCase())
+              ) ||
+              null;
+
+            if (coClip) {
+              applyClipPropVisibility(co.model, coClip, bodyVariant);
+              const nextCoAct = co.mixer.clipAction(coClip);
+              if (co.action !== nextCoAct) {
+                co.action?.stop();
+                nextCoAct.reset().play();
+                co.action = nextCoAct;
+              }
+            }
+          })
+        );
+
+        if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
+
+        // Sync mixers immediately & frame combined scene on initial enter
+        syncCafeStageToTime(ctx.activeAction?.time || 0);
+
+        if (hasFramedFurnIdRef.current !== furn.id) {
+          hasFramedFurnIdRef.current = furn.id;
+          ctx.cafeStageGroup.updateMatrixWorld(true);
+          const comboBox = computeVisibleBoundingBox(ctx.cafeStageGroup);
+          if (ctx.model) {
+            ctx.model.updateMatrixWorld(true);
+            const stuBox = computeVisibleBoundingBox(ctx.model);
+            if (!stuBox.isEmpty()) comboBox.union(stuBox);
+          }
+          if (!comboBox.isEmpty()) {
+            const c = comboBox.getCenter(new THREE.Vector3());
+            const sz = comboBox.getSize(new THREE.Vector3());
+            const fovRad = (ctx.camera.fov * Math.PI) / 180;
+            const dist = Math.max(
+              (sz.length() / (2 * Math.tan(fovRad / 2))) * 1.12,
+              2.6
+            );
+            const camTarget = new THREE.Vector3(c.x, Math.max(c.y, 0.45), c.z);
+            const camPos = new THREE.Vector3(
+              c.x + dist * 0.44,
+              c.y + dist * 0.36,
+              c.z + dist * 0.86
+            );
+            ctx.cafeTarget = camTarget;
+            ctx.cafeCamPos = camPos;
+            ctx.controls.target.copy(camTarget);
+            ctx.camera.position.copy(camPos);
+            ctx.controls.update();
+          }
+        }
+      } catch (err) {
+        console.warn("Cafe furniture stage load error:", err);
+      } finally {
+        if (seq === cafeStageSeqRef.current) {
+          setCafeStageLoading(false);
+        }
+      }
+    })();
+  }, [
+    loadPhase,
+    activeFurnitureId,
+    showCafeFurniture,
+    cafeGroupMode,
+    enabledCoStudentIds,
+    activeClipIdx,
+    bodyVariant,
+    studentId,
+    studentFurnitures,
+  ]);
+
+  const handleSitOnFurniture = (furn: CafeFurnitureMeta) => {
+    const ctx = threeRef.current;
+    if (!ctx) return;
+    const mePart =
+      furn.participants.find((p) => p.studentId === studentId) ||
+      furn.participants.find((p) => p.modelFile === modelFile);
+    const others = furn.participants
+      .filter((p) => p.studentId !== (mePart?.studentId ?? studentId))
+      .map((p) => p.studentId);
+
+    const nextMode: "all" | "solo" = furn.isMultiStudent ? "all" : "solo";
+    setActiveFurnitureId(furn.id);
+    setShowCafeFurniture(true);
+    setCafeGroupMode(nextMode);
+    setEnabledCoStudentIds(nextMode === "all" ? others : []);
+    setActiveCategory("cafe");
+
+    const preferredClipName =
+      nextMode === "all"
+        ? mePart?.defaultGroupClip || mePart?.clipNames[0]
+        : mePart?.defaultSoloClip || mePart?.clipNames[0];
+
+    let idx = preferredClipName
+      ? ctx.rawClips.findIndex((c) => c.name === preferredClipName)
+      : -1;
+    if (idx < 0) {
+      idx = ctx.rawClips.findIndex((c) => c.__furnId === furn.id);
+    }
+    if (idx >= 0) {
+      applyClipSelection(idx, true);
+    }
+  };
+
+  const handleSetCafeGroupMode = (nextMode: "all" | "solo") => {
+    const furn = studentFurnitures.find((f) => f.id === activeFurnitureId);
+    const ctx = threeRef.current;
+    if (!furn || !ctx) return;
+    const mePart =
+      furn.participants.find((p) => p.studentId === studentId) ||
+      furn.participants.find((p) => p.modelFile === modelFile);
+    const others = furn.participants
+      .filter((p) => p.studentId !== (mePart?.studentId ?? studentId))
+      .map((p) => p.studentId);
+
+    setCafeGroupMode(nextMode);
+    setEnabledCoStudentIds(nextMode === "all" ? others : []);
+
+    const targetClipName =
+      nextMode === "all"
+        ? mePart?.defaultGroupClip || mePart?.clipNames[0]
+        : mePart?.defaultSoloClip || mePart?.clipNames[0];
+    if (targetClipName) {
+      const idx = ctx.rawClips.findIndex(
+        (c) => c.name === targetClipName && c.__furnId === furn.id
+      );
+      if (idx >= 0 && idx !== activeClipIdx) {
+        applyClipSelection(idx, true);
+      }
+    }
+  };
+
+  const handleToggleCoStudent = (coSid: number) => {
+    setEnabledCoStudentIds((prev) =>
+      prev.includes(coSid) ? prev.filter((id) => id !== coSid) : [...prev, coSid]
+    );
+  };
 
   const categoryCounts = useMemo(() => {
     const map: Record<SdAnimCategory, number> = {
@@ -641,6 +1229,14 @@ export function SdModelViewer({
     if (ctx?.activeAction) {
       ctx.activeAction.paused = !next;
     }
+    if (ctx?.furnitureAction) {
+      ctx.furnitureAction.paused = !next;
+    }
+    if (ctx) {
+      for (const co of ctx.coActors.values()) {
+        if (co.action) co.action.paused = !next;
+      }
+    }
   };
 
   const handleScrub = (nextSec: number) => {
@@ -653,6 +1249,7 @@ export function SdModelViewer({
     ctx.activeAction.time = clamped;
     ctx.mixer.update(0);
     ctx.activeAction.paused = true;
+    syncCafeStageToTime(clamped);
     if (timeSliderRef.current) {
       timeSliderRef.current.value = String(clamped);
     }
@@ -977,6 +1574,132 @@ export function SdModelViewer({
             ))}
           </div>
         </div>
+
+        {/* Interactive Cafe Furniture Selector & Multi-Student Participation Controls */}
+        {studentFurnitures.length > 0 && (() => {
+          const activeFurn = studentFurnitures.find((f) => f.id === activeFurnitureId) || null;
+          const coParticipants = activeFurn
+            ? activeFurn.participants.filter((p) => p.studentId !== studentId)
+            : [];
+          return (
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-2.5 py-1.5 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-black text-amber-800 mr-0.5">
+                    <Armchair className="w-3.5 h-3.5 text-amber-600" />
+                    家具に就く:
+                  </span>
+                  {studentFurnitures.map((furn) => {
+                    const active = activeFurnitureId === furn.id;
+                    return (
+                      <button
+                        key={furn.id}
+                        type="button"
+                        onClick={() => handleSitOnFurniture(furn)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
+                          active
+                            ? "bg-amber-500 text-white border-amber-500 shadow-2xs"
+                            : "bg-white text-amber-900 border-amber-200 hover:bg-amber-100/70"
+                        }`}
+                      >
+                        <span>{furn.name}</span>
+                        {furn.isMultiStudent && (
+                          <span
+                            className={`px-1 rounded text-[9px] font-black ${
+                              active ? "bg-amber-700/60 text-white" : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {furn.participants.length}人
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeFurn && (
+                  <div className="flex items-center gap-1.5">
+                    {cafeStageLoading && (
+                      <span className="text-[10px] font-bold text-amber-700 animate-pulse">
+                        家具読込中...
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowCafeFurniture((v) => !v)}
+                      className={`px-2 py-0.5 rounded-lg text-[10px] font-black border transition cursor-pointer ${
+                        showCafeFurniture
+                          ? "bg-sky-600 text-white border-sky-600"
+                          : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                      }`}
+                    >
+                      家具3D: {showCafeFurniture ? "同時表示ON" : "非表示"}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {activeFurn && coParticipants.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-amber-200/70">
+                  <div className="inline-flex rounded-lg border border-amber-300 bg-white overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleSetCafeGroupMode("all")}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black transition cursor-pointer ${
+                        cafeGroupMode === "all" && enabledCoStudentIds.length === coParticipants.length
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-700 hover:bg-emerald-50"
+                      }`}
+                    >
+                      <Users className="w-3 h-3" />
+                      全員揃って再生 ({activeFurn.participants.length}人)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetCafeGroupMode("solo")}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black border-l border-amber-200 transition cursor-pointer ${
+                        cafeGroupMode === "solo" && enabledCoStudentIds.length === 0
+                          ? "bg-[#163a63] text-white"
+                          : "text-slate-700 hover:bg-sky-50"
+                      }`}
+                    >
+                      <User className="w-3 h-3" />
+                      この生徒のみ (単体)
+                    </button>
+                  </div>
+
+                  {activeFurn.requiresFullGroup && (
+                    <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9.5px] font-black">
+                      全員揃って発動家具
+                    </span>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] font-bold text-slate-500">参加切替:</span>
+                    {coParticipants.map((cp) => {
+                      const on = enabledCoStudentIds.includes(cp.studentId);
+                      return (
+                        <button
+                          key={cp.studentId}
+                          type="button"
+                          onClick={() => handleToggleCoStudent(cp.studentId)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                            on
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-400"
+                              : "bg-white text-slate-400 border-slate-200 hover:text-slate-700"
+                          }`}
+                        >
+                          {on ? "✓ " : "+ "}
+                          {cp.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Motion Category Tabs */}
         {clips.length > 0 && (
