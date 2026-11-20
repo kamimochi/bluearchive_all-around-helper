@@ -112,7 +112,9 @@ export function applyClipPropVisibility(
   const hasWeaponScaleTrack = trackNames.some(
     (n) => n.includes("weapon") && n.endsWith(".scale")
   );
-  const isCafeClip = /^(Cafe|Rearrange)_/i.test(cleanClipName);
+  const isCafeClip =
+    Boolean((clip as { __furnId?: number } | null)?.__furnId) ||
+    /(?:^|_)(?:Cafe|Rearrange|my_)/i.test(cleanClipName);
 
   const dualBody = hasDualBodyOutfits(model);
   let hasFace01 = false;
@@ -177,7 +179,7 @@ export function applyClipPropVisibility(
     if (
       isCafeClip &&
       !hasWeaponScaleTrack &&
-      /_(Weapon|Bag_Prop_Outline|Sword_Prop_Outline)$/i.test(mName)
+      /_(Weapon(?:_\d+)?|Bag_Prop_Outline|Sword_Prop_Outline)$/i.test(mName)
     ) {
       mesh.visible = false;
       return;

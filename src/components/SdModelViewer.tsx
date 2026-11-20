@@ -324,84 +324,101 @@ export function SdModelViewer({
     }
   };
 
-  const applyClipSelection = useCallback((idx: number, autoPlay = true) => {
-    const ctx = threeRef.current;
-    if (!ctx || !ctx.mixer || !ctx.rawClips[idx]) return;
-    const clip = ctx.rawClips[idx];
-    if (ctx.model) {
-      applyClipPropVisibility(ctx.model, clip, bodyVariantRef.current);
-    }
-    const nextAction = ctx.mixer.clipAction(clip);
-    if (ctx.activeAction && ctx.activeAction !== nextAction) {
-      ctx.activeAction.fadeOut(0.16);
-    }
-    nextAction.reset();
-    nextAction.enabled = true;
-    nextAction.setEffectiveTimeScale(1);
-    nextAction.setEffectiveWeight(1);
-    nextAction.paused = !autoPlay;
-    nextAction.play();
-    if (!autoPlay) {
-      ctx.mixer.update(0);
-    }
-    ctx.activeAction = nextAction;
-    setActiveClipIdx(idx);
-    setIsPlaying(autoPlay);
-    if (timeSliderRef.current) {
-      timeSliderRef.current.max = String(Math.max(0.01, clip.duration));
-      timeSliderRef.current.value = "0";
-    }
-    if (timeTextRef.current) {
-      timeTextRef.current.textContent = `0.00s / ${formatTime(clip.duration)}`;
-    }
-
-    // Coordinate Cafe furniture mode sync when selecting any clip
-    if (clip.__furnId) {
-      const furn = studentFurnituresRef.current.find((f) => f.id === clip.__furnId);
-      const switchingFurn = activeFurnitureIdRef.current !== clip.__furnId;
-      if (switchingFurn) {
-        setActiveFurnitureId(clip.__furnId);
-        setShowCafeFurniture(true);
+  const applyClipSelection = useCallback(
+    (idx: number, autoPlay = true, preserveCoSelection = false) => {
+      const ctx = threeRef.current;
+      if (!ctx || !ctx.mixer || !ctx.rawClips[idx]) return;
+      const clip = ctx.rawClips[idx];
+      if (ctx.model) {
+        applyClipPropVisibility(ctx.model, clip, bodyVariantRef.current);
       }
-      if (furn) {
-        const me =
-          furn.participants.find((p) => p.studentId === studentId) ||
-          furn.participants.find((p) => p.modelFile === modelFile);
-        const others = furn.participants
-          .filter((p) => p.studentId !== (me?.studentId ?? studentId))
-          .map((p) => p.studentId);
-        if (
-          me &&
-          me.defaultSoloClip &&
-          me.defaultGroupClip &&
-          me.defaultSoloClip !== me.defaultGroupClip
-        ) {
-          if (clip.name === me.defaultSoloClip) {
-            setCafeGroupMode("solo");
-            setEnabledCoStudentIds([]);
-          } else if (clip.name === me.defaultGroupClip) {
-            setCafeGroupMode("all");
-            setEnabledCoStudentIds(others);
-          }
-        } else if (switchingFurn) {
-          setEnabledCoStudentIds(cafeGroupModeRef.current === "all" ? others : []);
+      const nextAction = ctx.mixer.clipAction(clip);
+      const prevWasFurn = Boolean(
+        (ctx.activeAction?.getClip() as TaggedAnimationClip | undefined)?.__furnId
+      );
+      if (ctx.activeAction && ctx.activeAction !== nextAction) {
+        if (prevWasFurn || clip.__furnId) {
+          ctx.activeAction.stop();
+        } else {
+          ctx.activeAction.fadeOut(0.16);
         }
       }
-      syncCafeStageToTime(0);
-    } else {
-      setActiveFurnitureId(null);
-      if (ctx.model) {
-        ctx.model.position.copy(ctx.soloOffset);
+      nextAction.reset();
+      nextAction.enabled = true;
+      nextAction.setEffectiveTimeScale(1);
+      nextAction.setEffectiveWeight(1);
+      nextAction.paused = !autoPlay;
+      nextAction.play();
+      if (!autoPlay) {
+        ctx.mixer.update(0);
       }
-      ctx.cafeStageGroup.visible = false;
-      if (hasFramedFurnIdRef.current !== null) {
-        hasFramedFurnIdRef.current = null;
-        ctx.camera.position.copy(ctx.defaultCamPos);
-        ctx.controls.target.copy(ctx.defaultTarget);
-        ctx.controls.update();
+      ctx.activeAction = nextAction;
+      setActiveClipIdx(idx);
+      setIsPlaying(autoPlay);
+      if (timeSliderRef.current) {
+        timeSliderRef.current.max = String(Math.max(0.01, clip.duration));
+        timeSliderRef.current.value = "0";
       }
-    }
-  }, [studentId, modelFile]);
+      if (timeTextRef.current) {
+        timeTextRef.current.textContent = `0.00s / ${formatTime(clip.duration)}`;
+      }
+
+      // Coordinate Cafe furniture mode sync when selecting any clip
+      if (clip.__furnId) {
+        const furn = studentFurnituresRef.current.find((f) => f.id === clip.__furnId);
+        const switchingFurn = activeFurnitureIdRef.current !== clip.__furnId;
+        if (switchingFurn) {
+          activeFurnitureIdRef.current = clip.__furnId;
+          setActiveFurnitureId(clip.__furnId);
+          setShowCafeFurniture(true);
+        }
+        if (furn && !preserveCoSelection) {
+          const me =
+            furn.participants.find((p) => p.studentId === studentId) ||
+            furn.participants.find((p) => p.modelFile === modelFile);
+          const others = furn.participants
+            .filter((p) => p.studentId !== (me?.studentId ?? studentId))
+            .map((p) => p.studentId);
+          const isGroupVariant =
+            (me?.defaultGroupClip &&
+              me?.defaultSoloClip &&
+              me.defaultSoloClip !== me.defaultGroupClip &&
+              clip.name === me.defaultGroupClip) ||
+            /_0[23]_Idle$/i.test(clip.name);
+          if (
+            me &&
+            me.defaultSoloClip &&
+            me.defaultGroupClip &&
+            me.defaultSoloClip !== me.defaultGroupClip &&
+            clip.name === me.defaultSoloClip
+          ) {
+            setCafeGroupMode("solo");
+            setEnabledCoStudentIds([]);
+          } else if (isGroupVariant) {
+            setCafeGroupMode("all");
+            setEnabledCoStudentIds(others);
+          } else if (switchingFurn) {
+            setEnabledCoStudentIds(cafeGroupModeRef.current === "all" ? others : []);
+          }
+        }
+        syncCafeStageToTime(0);
+      } else {
+        activeFurnitureIdRef.current = null;
+        setActiveFurnitureId(null);
+        if (ctx.model) {
+          ctx.model.position.copy(ctx.soloOffset);
+        }
+        ctx.cafeStageGroup.visible = false;
+        if (hasFramedFurnIdRef.current !== null) {
+          hasFramedFurnIdRef.current = null;
+          ctx.camera.position.copy(ctx.defaultCamPos);
+          ctx.controls.target.copy(ctx.defaultTarget);
+          ctx.controls.update();
+        }
+      }
+    },
+    [studentId, modelFile]
+  );
 
   const handleResetCamera = useCallback(() => {
     const ctx = threeRef.current;
@@ -807,8 +824,8 @@ export function SdModelViewer({
       }
       if (cancelled || furnList.length === 0) return;
 
-      setStudentFurnitures(furnList);
-
+      // Download all R2 interaction packs BEFORE exposing studentFurnitures/rebuilt clips
+      // so Effect B never spawns co-actors before pack clips are ready.
       const packs = await Promise.all(
         furnList.map(async (f) => ({
           furn: f,
@@ -902,6 +919,8 @@ export function SdModelViewer({
           duration: c.duration || 0,
         };
       });
+      studentFurnituresRef.current = furnList;
+      setStudentFurnitures(furnList);
       setClips(rebuilt);
     })();
 
@@ -926,7 +945,6 @@ export function SdModelViewer({
     }
 
     const furn = studentFurnitures.find((f) => f.id === activeFurnitureId);
-    const pack = cafePacksRef.current.get(activeFurnitureId);
     if (!furn) return;
 
     ctx.model.position.set(0, 0, 0);
@@ -937,6 +955,16 @@ export function SdModelViewer({
     (async () => {
       setCafeStageLoading(true);
       try {
+        let pack = cafePacksRef.current.get(activeFurnitureId);
+        if (!pack) {
+          const fetched = await fetchCafeInteractionPack(furn.packKey);
+          if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
+          if (fetched) {
+            cafePacksRef.current.set(furn.id, fetched);
+            pack = fetched;
+          }
+        }
+
         // 1. Load or swap 3D furniture GLB at (0,0,0)
         if (ctx.loadedFurnId !== furn.id) {
           if (ctx.furnitureModel) {
@@ -981,6 +1009,14 @@ export function SdModelViewer({
           if (fClips.length > 0) {
             ctx.furnitureMixer = new THREE.AnimationMixer(fRoot);
           }
+        } else if (
+          ctx.furnitureModel &&
+          ctx.furnitureClips.length === 0 &&
+          pack?.furnitureClips?.length
+        ) {
+          const fClips = pack.furnitureClips.map(deserializeAnimationClip);
+          ctx.furnitureClips = fClips;
+          ctx.furnitureMixer = new THREE.AnimationMixer(ctx.furnitureModel);
         }
 
         // Update matching furniture animation clip
@@ -1005,7 +1041,7 @@ export function SdModelViewer({
         const desiredIds = new Set(
           enabledCoStudentIds.filter((id) => id !== studentId)
         );
-        for (const [key, co] of ctx.coActors.entries()) {
+        for (const [, co] of ctx.coActors.entries()) {
           const keep =
             furn.participants.some((p) => p.studentId === co.studentId) &&
             desiredIds.has(co.studentId);
@@ -1055,15 +1091,28 @@ export function SdModelViewer({
                 visible: true,
               };
               ctx.coActors.set(actorKey, co);
+            } else if (pack?.studentClipsByStudentId[String(p.studentId)]?.length) {
+              const haveNames = new Set(co.clips.map((c) => c.name.toLowerCase()));
+              const missingJsons = pack.studentClipsByStudentId[String(p.studentId)].filter(
+                (cj) => !haveNames.has(cj.name.toLowerCase())
+              );
+              if (missingJsons.length > 0) {
+                const extraClips = missingJsons.map(deserializeAnimationClip);
+                attachDetachedHaloToHead(co.model, extraClips);
+                co.clips.push(...extraClips);
+              }
             }
 
             co.visible = true;
             co.model.visible = true;
 
-            const targetCoClipName =
-              cafeGroupMode === "all"
-                ? p.defaultGroupClip || p.defaultSoloClip || p.clipNames[0]
-                : p.defaultSoloClip || p.defaultGroupClip || p.clipNames[0];
+            const isGroupIdle = /_Idle$/i.test(curStudentClipName);
+            const targetCoClipName = isGroupIdle
+              ? p.clipNames.find((cn) => /_0[23]_Idle$/i.test(cn)) ||
+                p.clipNames.find((cn) => /_Idle$/i.test(cn)) ||
+                p.defaultGroupClip ||
+                p.clipNames[0]
+              : p.defaultGroupClip || p.defaultSoloClip || p.clipNames[0];
 
             const coClip =
               co.clips.find((c) => c.name === targetCoClipName) ||
@@ -1201,9 +1250,51 @@ export function SdModelViewer({
   };
 
   const handleToggleCoStudent = (coSid: number) => {
-    setEnabledCoStudentIds((prev) =>
-      prev.includes(coSid) ? prev.filter((id) => id !== coSid) : [...prev, coSid]
-    );
+    const nextIds = enabledCoStudentIds.includes(coSid)
+      ? enabledCoStudentIds.filter((id) => id !== coSid)
+      : [...enabledCoStudentIds, coSid];
+    setEnabledCoStudentIds(nextIds);
+
+    const furn = studentFurnitures.find((f) => f.id === activeFurnitureId);
+    const ctx = threeRef.current;
+    if (!furn || !ctx) return;
+
+    const mePart =
+      furn.participants.find((p) => p.studentId === studentId) ||
+      furn.participants.find((p) => p.modelFile === modelFile);
+    if (!mePart) return;
+
+    if (nextIds.length > 0) {
+      setCafeGroupMode("all");
+      if (
+        mePart.defaultGroupClip &&
+        mePart.defaultSoloClip &&
+        mePart.defaultGroupClip !== mePart.defaultSoloClip
+      ) {
+        const curName = ctx.rawClips[activeClipIdx]?.name || "";
+        if (curName === mePart.defaultSoloClip) {
+          const grpIdx = ctx.rawClips.findIndex(
+            (c) => c.name === mePart.defaultGroupClip && c.__furnId === furn.id
+          );
+          if (grpIdx >= 0) applyClipSelection(grpIdx, true, true);
+        }
+      }
+    } else {
+      setCafeGroupMode("solo");
+      if (
+        mePart.defaultSoloClip &&
+        mePart.defaultGroupClip &&
+        mePart.defaultSoloClip !== mePart.defaultGroupClip
+      ) {
+        const curName = ctx.rawClips[activeClipIdx]?.name || "";
+        if (curName === mePart.defaultGroupClip) {
+          const soloIdx = ctx.rawClips.findIndex(
+            (c) => c.name === mePart.defaultSoloClip && c.__furnId === furn.id
+          );
+          if (soloIdx >= 0) applyClipSelection(soloIdx, true, true);
+        }
+      }
+    }
   };
 
   const categoryCounts = useMemo(() => {
