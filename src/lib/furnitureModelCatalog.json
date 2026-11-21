@@ -19,7 +19,7 @@
       "theme": "abydosclassroom",
       "item": "cycle",
       "file": "furniture-models/v1/abydosclassroom_cycle.glb",
-      "sizeKB": 274,
+      "sizeKB": 242,
       "imgCount": 1,
       "furnitureIds": [
         11301
@@ -30,7 +30,7 @@
       "theme": "abydosclassroom",
       "item": "desk_04",
       "file": "furniture-models/v1/abydosclassroom_desk_04.glb",
-      "sizeKB": 419,
+      "sizeKB": 397,
       "imgCount": 1,
       "furnitureIds": [
         11206
@@ -118,7 +118,7 @@
       "theme": "autumnsports",
       "item": "my_autumnsports_01_storagebox",
       "file": "furniture-models/v1/autumnsports_my_autumnsports_01_storagebox.glb",
-      "sizeKB": 363,
+      "sizeKB": 337,
       "imgCount": 1,
       "furnitureIds": [
         10303
@@ -173,7 +173,7 @@
       "theme": "chocolate",
       "item": "bar_04",
       "file": "furniture-models/v1/chocolate_bar_04.glb",
-      "sizeKB": 736,
+      "sizeKB": 647,
       "imgCount": 1,
       "furnitureIds": [
         3103
@@ -184,7 +184,7 @@
       "theme": "chocolate",
       "item": "my_chocolatecafe_01_p_table_02",
       "file": "furniture-models/v1/chocolate_my_chocolatecafe_01_p_table_02.glb",
-      "sizeKB": 789,
+      "sizeKB": 660,
       "imgCount": 0,
       "furnitureIds": [
         3301
@@ -228,7 +228,7 @@
       "theme": "gamecenter",
       "item": "my_gamecenter_01_p_dollcrane",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_dollcrane.glb",
-      "sizeKB": 309,
+      "sizeKB": 262,
       "imgCount": 0,
       "furnitureIds": [
         2204
@@ -239,7 +239,7 @@
       "theme": "gamecenter",
       "item": "my_gamecenter_01_p_hockey",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_hockey.glb",
-      "sizeKB": 414,
+      "sizeKB": 380,
       "imgCount": 1,
       "furnitureIds": [
         2301
@@ -250,7 +250,7 @@
       "theme": "gamecenter",
       "item": "my_gamecenter_01_p_speedrace",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_speedrace.glb",
-      "sizeKB": 446,
+      "sizeKB": 407,
       "imgCount": 1,
       "furnitureIds": [
         2302
@@ -261,7 +261,7 @@
       "theme": "gamecenter",
       "item": "my_gamecenter_01_p_sofa_01",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_sofa_01.glb",
-      "sizeKB": 182,
+      "sizeKB": 176,
       "imgCount": 1,
       "furnitureIds": [
         2103
@@ -283,7 +283,7 @@
       "theme": "gamecenter",
       "item": "p_vendingmachine_01",
       "file": "furniture-models/v1/gamecenter_p_vendingmachine_01.glb",
-      "sizeKB": 216,
+      "sizeKB": 181,
       "imgCount": 0,
       "furnitureIds": [
         2202
@@ -294,7 +294,7 @@
       "theme": "gamedevdept",
       "item": "my_gamedevdept_01_monitor_02",
       "file": "furniture-models/v1/gamedevdept_my_gamedevdept_01_monitor_02.glb",
-      "sizeKB": 449,
+      "sizeKB": 408,
       "imgCount": 1,
       "furnitureIds": [
         12301
@@ -316,7 +316,7 @@
       "theme": "gamedevdept",
       "item": "my_gamedevdept_01_sofa_01",
       "file": "furniture-models/v1/gamedevdept_my_gamedevdept_01_sofa_01.glb",
-      "sizeKB": 286,
+      "sizeKB": 279,
       "imgCount": 1,
       "furnitureIds": [
         12207
@@ -327,7 +327,7 @@
       "theme": "gehennaparty",
       "item": "my_gehennaparty_01_piano_01",
       "file": "furniture-models/v1/gehennaparty_my_gehennaparty_01_piano_01.glb",
-      "sizeKB": 326,
+      "sizeKB": 301,
       "imgCount": 1,
       "furnitureIds": [
         15305
@@ -338,7 +338,7 @@
       "theme": "gehennaparty",
       "item": "my_gehennaparty_01_sofaset_01",
       "file": "furniture-models/v1/gehennaparty_my_gehennaparty_01_sofaset_01.glb",
-      "sizeKB": 506,
+      "sizeKB": 423,
       "imgCount": 0,
       "furnitureIds": [
         15306
@@ -360,7 +360,7 @@
       "theme": "gehennaparty",
       "item": "table_02",
       "file": "furniture-models/v1/gehennaparty_table_02.glb",
-      "sizeKB": 904,
+      "sizeKB": 791,
       "imgCount": 1,
       "furnitureIds": [
         15303
@@ -371,7 +371,7 @@
       "theme": "halloween",
       "item": "my_halloween_01_p_table_02",
       "file": "furniture-models/v1/halloween_my_halloween_01_p_table_02.glb",
-      "sizeKB": 262,
+      "sizeKB": 219,
       "imgCount": 0,
       "furnitureIds": [
         5203
@@ -404,7 +404,7 @@
       "theme": "hotsprings",
       "item": "gachamachine",
       "file": "furniture-models/v1/hotsprings_gachamachine.glb",
-      "sizeKB": 416,
+      "sizeKB": 374,
       "imgCount": 1,
       "furnitureIds": [
         6102
@@ -437,7 +437,7 @@
       "theme": "hotsprings",
       "item": "my_hotsprings_01_table_01",
       "file": "furniture-models/v1/hotsprings_my_hotsprings_01_table_01.glb",
-      "sizeKB": 82,
+      "sizeKB": 69,
       "imgCount": 0,
       "furnitureIds": [
         6201
@@ -448,7 +448,7 @@
       "theme": "hotsprings",
       "item": "my_hotsprings_01_hotstorage",
       "file": "furniture-models/v1/hotsprings_my_hotsprings_01_hotstorage.glb",
-      "sizeKB": 742,
+      "sizeKB": 649,
       "imgCount": 1,
       "furnitureIds": [
         6203
@@ -481,7 +481,7 @@
       "theme": "hyakkiyako",
       "item": "gunstand_01",
       "file": "furniture-models/v1/hyakkiyako_gunstand_01.glb",
-      "sizeKB": 457,
+      "sizeKB": 415,
       "imgCount": 1,
       "furnitureIds": [
         18109
@@ -492,7 +492,7 @@
       "theme": "military",
       "item": "my_military_01_ch0145_chair",
       "file": "furniture-models/v1/military_my_military_01_ch0145_chair.glb",
-      "sizeKB": 88,
+      "sizeKB": 74,
       "imgCount": 0,
       "furnitureIds": [
         8103
@@ -503,7 +503,7 @@
       "theme": "military",
       "item": "my_military_01_ch0144_chair",
       "file": "furniture-models/v1/military_my_military_01_ch0144_chair.glb",
-      "sizeKB": 438,
+      "sizeKB": 391,
       "imgCount": 2,
       "furnitureIds": [
         8104
@@ -536,7 +536,7 @@
       "theme": "millenniumlounge",
       "item": "escalator_01",
       "file": "furniture-models/v1/millenniumlounge_escalator_01.glb",
-      "sizeKB": 566,
+      "sizeKB": 474,
       "imgCount": 0,
       "furnitureIds": [
         19302
@@ -547,7 +547,7 @@
       "theme": "millenniumlounge",
       "item": "my_millenniumlounge_01_desk_02",
       "file": "furniture-models/v1/millenniumlounge_my_millenniumlounge_01_desk_02.glb",
-      "sizeKB": 417,
+      "sizeKB": 383,
       "imgCount": 1,
       "furnitureIds": [
         19307
@@ -580,7 +580,7 @@
       "theme": "misc",
       "item": "my_event057_showerbooth",
       "file": "furniture-models/v1/misc_my_event057_showerbooth.glb",
-      "sizeKB": 371,
+      "sizeKB": 344,
       "imgCount": 1,
       "furnitureIds": [
         210310
@@ -591,7 +591,7 @@
       "theme": "misc",
       "item": "my_event058_icecreamtableset",
       "file": "furniture-models/v1/misc_my_event058_icecreamtableset.glb",
-      "sizeKB": 539,
+      "sizeKB": 489,
       "imgCount": 1,
       "furnitureIds": [
         210315
@@ -635,7 +635,7 @@
       "theme": "misc",
       "item": "my_event059_benchtable",
       "file": "furniture-models/v1/misc_my_event059_benchtable.glb",
-      "sizeKB": 233,
+      "sizeKB": 220,
       "imgCount": 1,
       "furnitureIds": [
         210320
@@ -679,7 +679,7 @@
       "theme": "misc",
       "item": "my_event061_market_table",
       "file": "furniture-models/v1/misc_my_event061_market_table.glb",
-      "sizeKB": 287,
+      "sizeKB": 274,
       "imgCount": 1,
       "furnitureIds": [
         210323
@@ -701,7 +701,7 @@
       "theme": "misc",
       "item": "my_event061_table",
       "file": "furniture-models/v1/misc_my_event061_table.glb",
-      "sizeKB": 812,
+      "sizeKB": 723,
       "imgCount": 1,
       "furnitureIds": [
         210321
@@ -745,7 +745,7 @@
       "theme": "misc",
       "item": "my_event063_campingcoffeetable",
       "file": "furniture-models/v1/misc_my_event063_campingcoffeetable.glb",
-      "sizeKB": 403,
+      "sizeKB": 370,
       "imgCount": 1,
       "furnitureIds": [
         210329
@@ -756,7 +756,7 @@
       "theme": "misc",
       "item": "my_event063_partition",
       "file": "furniture-models/v1/misc_my_event063_partition.glb",
-      "sizeKB": 327,
+      "sizeKB": 306,
       "imgCount": 1,
       "furnitureIds": [
         210328
@@ -833,7 +833,7 @@
       "theme": "misc",
       "item": "my_event067_bandbaseguitarset",
       "file": "furniture-models/v1/misc_my_event067_bandbaseguitarset.glb",
-      "sizeKB": 546,
+      "sizeKB": 489,
       "imgCount": 1,
       "furnitureIds": [
         210336
@@ -844,7 +844,7 @@
       "theme": "misc",
       "item": "my_event067_banddrumset",
       "file": "furniture-models/v1/misc_my_event067_banddrumset.glb",
-      "sizeKB": 1231,
+      "sizeKB": 1061,
       "imgCount": 1,
       "furnitureIds": [
         210370
@@ -965,7 +965,7 @@
       "theme": "misc",
       "item": "my_event070_cycle_stand",
       "file": "furniture-models/v1/misc_my_event070_cycle_stand.glb",
-      "sizeKB": 515,
+      "sizeKB": 470,
       "imgCount": 1,
       "furnitureIds": [
         210348
@@ -976,7 +976,7 @@
       "theme": "misc",
       "item": "my_event070_djtable",
       "file": "furniture-models/v1/misc_my_event070_djtable.glb",
-      "sizeKB": 803,
+      "sizeKB": 704,
       "imgCount": 1,
       "furnitureIds": [
         17304
@@ -987,7 +987,7 @@
       "theme": "misc",
       "item": "my_event070_shooting_range",
       "file": "furniture-models/v1/misc_my_event070_shooting_range.glb",
-      "sizeKB": 500,
+      "sizeKB": 448,
       "imgCount": 1,
       "furnitureIds": [
         210347
@@ -1042,7 +1042,7 @@
       "theme": "misc",
       "item": "my_event074_table",
       "file": "furniture-models/v1/misc_my_event074_table.glb",
-      "sizeKB": 527,
+      "sizeKB": 474,
       "imgCount": 1,
       "furnitureIds": [
         210355
@@ -1097,7 +1097,7 @@
       "theme": "misc",
       "item": "my_event076_board",
       "file": "furniture-models/v1/misc_my_event076_board.glb",
-      "sizeKB": 1234,
+      "sizeKB": 1065,
       "imgCount": 1,
       "furnitureIds": [
         210359
@@ -1108,7 +1108,7 @@
       "theme": "misc",
       "item": "my_event077_table_01",
       "file": "furniture-models/v1/misc_my_event077_table_01.glb",
-      "sizeKB": 508,
+      "sizeKB": 459,
       "imgCount": 1,
       "furnitureIds": [
         210361
@@ -1119,7 +1119,7 @@
       "theme": "misc",
       "item": "my_event077_table_02",
       "file": "furniture-models/v1/misc_my_event077_table_02.glb",
-      "sizeKB": 456,
+      "sizeKB": 415,
       "imgCount": 1,
       "furnitureIds": [
         210362
@@ -1141,7 +1141,7 @@
       "theme": "misc",
       "item": "my_event078_battingmachine",
       "file": "furniture-models/v1/misc_my_event078_battingmachine.glb",
-      "sizeKB": 690,
+      "sizeKB": 631,
       "imgCount": 2,
       "furnitureIds": [
         210364
@@ -1174,7 +1174,7 @@
       "theme": "misc",
       "item": "my_event078_videotelevision",
       "file": "furniture-models/v1/misc_my_event078_videotelevision.glb",
-      "sizeKB": 162,
+      "sizeKB": 155,
       "imgCount": 1,
       "furnitureIds": [
         210368
@@ -1185,7 +1185,7 @@
       "theme": "misc",
       "item": "my_event079_ticketbarrier",
       "file": "furniture-models/v1/misc_my_event079_ticketbarrier.glb",
-      "sizeKB": 270,
+      "sizeKB": 247,
       "imgCount": 1,
       "furnitureIds": [
         20308
@@ -1240,7 +1240,7 @@
       "theme": "misc",
       "item": "my_event082_beachswing",
       "file": "furniture-models/v1/misc_my_event082_beachswing.glb",
-      "sizeKB": 1277,
+      "sizeKB": 1168,
       "imgCount": 1,
       "furnitureIds": [
         210375
@@ -1273,7 +1273,7 @@
       "theme": "misc",
       "item": "my_event082_opencar",
       "file": "furniture-models/v1/misc_my_event082_opencar.glb",
-      "sizeKB": 518,
+      "sizeKB": 475,
       "imgCount": 1,
       "furnitureIds": [
         210373
@@ -1284,7 +1284,7 @@
       "theme": "misc",
       "item": "my_event083_magiccarpet",
       "file": "furniture-models/v1/misc_my_event083_magiccarpet.glb",
-      "sizeKB": 368,
+      "sizeKB": 341,
       "imgCount": 1,
       "furnitureIds": [
         210380
@@ -1361,7 +1361,7 @@
       "theme": "misc",
       "item": "my_event086_salesdesk",
       "file": "furniture-models/v1/misc_my_event086_salesdesk.glb",
-      "sizeKB": 509,
+      "sizeKB": 460,
       "imgCount": 1,
       "furnitureIds": [
         210387
@@ -1394,7 +1394,7 @@
       "theme": "misc",
       "item": "my_event088_gamingspace",
       "file": "furniture-models/v1/misc_my_event088_gamingspace.glb",
-      "sizeKB": 594,
+      "sizeKB": 499,
       "imgCount": 0,
       "furnitureIds": [
         210391
@@ -1405,7 +1405,7 @@
       "theme": "misc",
       "item": "my_event088_maintenancestation",
       "file": "furniture-models/v1/misc_my_event088_maintenancestation.glb",
-      "sizeKB": 541,
+      "sizeKB": 467,
       "imgCount": 1,
       "furnitureIds": [
         210390
@@ -1427,7 +1427,7 @@
       "theme": "misc",
       "item": "my_event088_pastmemory",
       "file": "furniture-models/v1/misc_my_event088_pastmemory.glb",
-      "sizeKB": 307,
+      "sizeKB": 273,
       "imgCount": 1,
       "furnitureIds": [
         210393
@@ -1438,7 +1438,7 @@
       "theme": "misc",
       "item": "my_event088_simplekitchen",
       "file": "furniture-models/v1/misc_my_event088_simplekitchen.glb",
-      "sizeKB": 361,
+      "sizeKB": 321,
       "imgCount": 1,
       "furnitureIds": [
         210392
@@ -1460,7 +1460,7 @@
       "theme": "misc",
       "item": "my_event089_multitable",
       "file": "furniture-models/v1/misc_my_event089_multitable.glb",
-      "sizeKB": 787,
+      "sizeKB": 659,
       "imgCount": 0,
       "furnitureIds": [
         210397
@@ -1471,7 +1471,7 @@
       "theme": "misc",
       "item": "my_event090_electronicgate",
       "file": "furniture-models/v1/misc_my_event090_electronicgate.glb",
-      "sizeKB": 313,
+      "sizeKB": 295,
       "imgCount": 1,
       "furnitureIds": [
         211302
@@ -1482,7 +1482,7 @@
       "theme": "misc",
       "item": "my_event090_messydesk",
       "file": "furniture-models/v1/misc_my_event090_messydesk.glb",
-      "sizeKB": 403,
+      "sizeKB": 357,
       "imgCount": 1,
       "furnitureIds": [
         211301
@@ -1515,7 +1515,7 @@
       "theme": "misc",
       "item": "my_event091_strategytable",
       "file": "furniture-models/v1/misc_my_event091_strategytable.glb",
-      "sizeKB": 636,
+      "sizeKB": 604,
       "imgCount": 2,
       "furnitureIds": [
         211303
@@ -1526,7 +1526,7 @@
       "theme": "misc",
       "item": "my_event092_drinkcooler",
       "file": "furniture-models/v1/misc_my_event092_drinkcooler.glb",
-      "sizeKB": 755,
+      "sizeKB": 665,
       "imgCount": 1,
       "furnitureIds": [
         211306
@@ -1559,7 +1559,7 @@
       "theme": "misc",
       "item": "my_event093_dioramapool",
       "file": "furniture-models/v1/misc_my_event093_dioramapool.glb",
-      "sizeKB": 2119,
+      "sizeKB": 1862,
       "imgCount": 2,
       "furnitureIds": [
         211307
@@ -1570,7 +1570,7 @@
       "theme": "misc",
       "item": "my_event093_fancypond",
       "file": "furniture-models/v1/misc_my_event093_fancypond.glb",
-      "sizeKB": 2974,
+      "sizeKB": 2473,
       "imgCount": 1,
       "furnitureIds": [
         211308
@@ -1614,7 +1614,7 @@
       "theme": "misc",
       "item": "my_event094_survivalsunbed",
       "file": "furniture-models/v1/misc_my_event094_survivalsunbed.glb",
-      "sizeKB": 601,
+      "sizeKB": 537,
       "imgCount": 1,
       "furnitureIds": [
         211310
@@ -1658,7 +1658,7 @@
       "theme": "misc",
       "item": "my_event096_metalstage",
       "file": "furniture-models/v1/misc_my_event096_metalstage.glb",
-      "sizeKB": 2679,
+      "sizeKB": 2265,
       "imgCount": 1,
       "furnitureIds": [
         211318
@@ -1680,7 +1680,7 @@
       "theme": "misc",
       "item": "my_event11_stool01",
       "file": "furniture-models/v1/misc_my_event11_stool01.glb",
-      "sizeKB": 45,
+      "sizeKB": 38,
       "imgCount": 0,
       "furnitureIds": [
         207302
@@ -1691,7 +1691,7 @@
       "theme": "misc",
       "item": "my_event097_racinggame",
       "file": "furniture-models/v1/misc_my_event097_racinggame.glb",
-      "sizeKB": 758,
+      "sizeKB": 668,
       "imgCount": 1,
       "furnitureIds": [
         211321
@@ -1724,7 +1724,7 @@
       "theme": "misc",
       "item": "my_event11_stool04",
       "file": "furniture-models/v1/misc_my_event11_stool04.glb",
-      "sizeKB": 63,
+      "sizeKB": 54,
       "imgCount": 0,
       "furnitureIds": [
         207305
@@ -1735,7 +1735,7 @@
       "theme": "misc",
       "item": "my_event12_gamemachine",
       "file": "furniture-models/v1/misc_my_event12_gamemachine.glb",
-      "sizeKB": 325,
+      "sizeKB": 298,
       "imgCount": 1,
       "furnitureIds": [
         207307
@@ -1746,7 +1746,7 @@
       "theme": "misc",
       "item": "my_event13_music_stand",
       "file": "furniture-models/v1/misc_my_event13_music_stand.glb",
-      "sizeKB": 185,
+      "sizeKB": 175,
       "imgCount": 1,
       "furnitureIds": [
         207309
@@ -1757,7 +1757,7 @@
       "theme": "misc",
       "item": "my_event14_table",
       "file": "furniture-models/v1/misc_my_event14_table.glb",
-      "sizeKB": 709,
+      "sizeKB": 624,
       "imgCount": 1,
       "furnitureIds": [
         207310
@@ -1768,7 +1768,7 @@
       "theme": "misc",
       "item": "my_event13_fireplace",
       "file": "furniture-models/v1/misc_my_event13_fireplace.glb",
-      "sizeKB": 2712,
+      "sizeKB": 2299,
       "imgCount": 1,
       "furnitureIds": [
         207308
@@ -1779,7 +1779,7 @@
       "theme": "misc",
       "item": "my_event15_table",
       "file": "furniture-models/v1/misc_my_event15_table.glb",
-      "sizeKB": 287,
+      "sizeKB": 267,
       "imgCount": 1,
       "furnitureIds": [
         207313
@@ -1812,7 +1812,7 @@
       "theme": "misc",
       "item": "my_event15_teapartytable",
       "file": "furniture-models/v1/misc_my_event15_teapartytable.glb",
-      "sizeKB": 1811,
+      "sizeKB": 1663,
       "imgCount": 1,
       "furnitureIds": [
         207312
@@ -1834,7 +1834,7 @@
       "theme": "misc",
       "item": "my_event22_cabinet",
       "file": "furniture-models/v1/misc_my_event22_cabinet.glb",
-      "sizeKB": 538,
+      "sizeKB": 493,
       "imgCount": 1,
       "furnitureIds": [
         210304
@@ -1845,7 +1845,7 @@
       "theme": "misc",
       "item": "my_event22_stool",
       "file": "furniture-models/v1/misc_my_event22_stool.glb",
-      "sizeKB": 226,
+      "sizeKB": 219,
       "imgCount": 1,
       "furnitureIds": [
         210302
@@ -1856,7 +1856,7 @@
       "theme": "misc",
       "item": "my_event22_locker",
       "file": "furniture-models/v1/misc_my_event22_locker.glb",
-      "sizeKB": 313,
+      "sizeKB": 294,
       "imgCount": 1,
       "furnitureIds": [
         210301
@@ -1867,7 +1867,7 @@
       "theme": "misc",
       "item": "my_event23_sofabench",
       "file": "furniture-models/v1/misc_my_event23_sofabench.glb",
-      "sizeKB": 529,
+      "sizeKB": 479,
       "imgCount": 1,
       "furnitureIds": [
         210306
@@ -1889,7 +1889,7 @@
       "theme": "misc",
       "item": "my_event23_workbench",
       "file": "furniture-models/v1/misc_my_event23_workbench.glb",
-      "sizeKB": 505,
+      "sizeKB": 455,
       "imgCount": 1,
       "furnitureIds": [
         210307
@@ -1933,7 +1933,7 @@
       "theme": "momo",
       "item": "b_table_01",
       "file": "furniture-models/v1/momo_b_table_01.glb",
-      "sizeKB": 178,
+      "sizeKB": 171,
       "imgCount": 1,
       "furnitureIds": [
         1100
@@ -2010,7 +2010,7 @@
       "theme": "pool_party",
       "item": "minipool",
       "file": "furniture-models/v1/pool_party_minipool.glb",
-      "sizeKB": 644,
+      "sizeKB": 577,
       "imgCount": 1,
       "furnitureIds": [
         4301
@@ -2021,7 +2021,7 @@
       "theme": "pool_party",
       "item": "musicbox",
       "file": "furniture-models/v1/pool_party_musicbox.glb",
-      "sizeKB": 232,
+      "sizeKB": 216,
       "imgCount": 1,
       "furnitureIds": [
         4201
@@ -2043,7 +2043,7 @@
       "theme": "pool_party",
       "item": "parasol",
       "file": "furniture-models/v1/pool_party_parasol.glb",
-      "sizeKB": 392,
+      "sizeKB": 361,
       "imgCount": 1,
       "furnitureIds": [
         4200
@@ -2087,7 +2087,7 @@
       "theme": "seahouse",
       "item": "circulator",
       "file": "furniture-models/v1/seahouse_circulator.glb",
-      "sizeKB": 235,
+      "sizeKB": 217,
       "imgCount": 1,
       "furnitureIds": [
         9201
@@ -2098,7 +2098,7 @@
       "theme": "seahouse",
       "item": "freezer",
       "file": "furniture-models/v1/seahouse_freezer.glb",
-      "sizeKB": 260,
+      "sizeKB": 234,
       "imgCount": 1,
       "furnitureIds": [
         9300
@@ -2109,7 +2109,7 @@
       "theme": "seahouse",
       "item": "parasol",
       "file": "furniture-models/v1/seahouse_parasol.glb",
-      "sizeKB": 317,
+      "sizeKB": 291,
       "imgCount": 1,
       "furnitureIds": [
         9203
@@ -2131,7 +2131,7 @@
       "theme": "seahouse",
       "item": "table_04",
       "file": "furniture-models/v1/seahouse_table_04.glb",
-      "sizeKB": 430,
+      "sizeKB": 406,
       "imgCount": 2,
       "furnitureIds": [
         9107
@@ -3181,7 +3181,7 @@
       "theme": "millenniumlounge",
       "item": "diorama_01",
       "file": "furniture-models/v1/millenniumlounge_diorama_01.glb",
-      "sizeKB": 324,
+      "sizeKB": 294,
       "imgCount": 1,
       "furnitureIds": [
         19301
@@ -3192,7 +3192,7 @@
       "theme": "millenniumlounge",
       "item": "robot_02",
       "file": "furniture-models/v1/millenniumlounge_robot_02.glb",
-      "sizeKB": 257,
+      "sizeKB": 249,
       "imgCount": 1,
       "furnitureIds": [
         19305
@@ -3203,7 +3203,7 @@
       "theme": "millenniumlounge",
       "item": "robot_01",
       "file": "furniture-models/v1/millenniumlounge_robot_01.glb",
-      "sizeKB": 285,
+      "sizeKB": 261,
       "imgCount": 1,
       "furnitureIds": [
         19304
@@ -3291,7 +3291,7 @@
       "theme": "misc",
       "item": "my_event078_indoorpond",
       "file": "furniture-models/v1/misc_my_event078_indoorpond.glb",
-      "sizeKB": 2945,
+      "sizeKB": 2502,
       "imgCount": 1,
       "furnitureIds": [
         210367
@@ -3302,7 +3302,7 @@
       "theme": "misc",
       "item": "my_event10_turntable",
       "file": "furniture-models/v1/misc_my_event10_turntable.glb",
-      "sizeKB": 596,
+      "sizeKB": 531,
       "imgCount": 1,
       "furnitureIds": [
         206301
@@ -3621,7 +3621,7 @@
       "theme": "pool_party",
       "item": "pot_03",
       "file": "furniture-models/v1/pool_party_pot_03.glb",
-      "sizeKB": 695,
+      "sizeKB": 600,
       "imgCount": 1,
       "furnitureIds": [
         4107
@@ -3896,7 +3896,7 @@
       "theme": "sunshineresort",
       "item": "terrace_01",
       "file": "furniture-models/v1/sunshineresort_terrace_01.glb",
-      "sizeKB": 682,
+      "sizeKB": 572,
       "imgCount": 0,
       "furnitureIds": [
         13305
@@ -4157,7 +4157,7 @@
       "theme": "trophy",
       "item": "set101",
       "file": "furniture-models/v1/trophy_set101.glb",
-      "sizeKB": 2675,
+      "sizeKB": 2272,
       "imgCount": 1,
       "furnitureIds": [
         301001,
@@ -4251,7 +4251,7 @@
     "1100": {
       "key": "momo_b_table_01",
       "file": "furniture-models/v1/momo_b_table_01.glb",
-      "sizeKB": 178
+      "sizeKB": 171
     },
     "1101": {
       "key": "momo_b_chair_01",
@@ -4346,7 +4346,7 @@
     "2103": {
       "key": "gamecenter_my_gamecenter_01_p_sofa_01",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_sofa_01.glb",
-      "sizeKB": 182
+      "sizeKB": 176
     },
     "2104": {
       "key": "gamecenter_p_gamemachine_01",
@@ -4386,7 +4386,7 @@
     "2202": {
       "key": "gamecenter_p_vendingmachine_01",
       "file": "furniture-models/v1/gamecenter_p_vendingmachine_01.glb",
-      "sizeKB": 216
+      "sizeKB": 181
     },
     "2203": {
       "key": "gamecenter_my_gamecenter_01_p_tv",
@@ -4396,17 +4396,17 @@
     "2204": {
       "key": "gamecenter_my_gamecenter_01_p_dollcrane",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_dollcrane.glb",
-      "sizeKB": 309
+      "sizeKB": 262
     },
     "2301": {
       "key": "gamecenter_my_gamecenter_01_p_hockey",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_hockey.glb",
-      "sizeKB": 414
+      "sizeKB": 380
     },
     "2302": {
       "key": "gamecenter_my_gamecenter_01_p_speedrace",
       "file": "furniture-models/v1/gamecenter_my_gamecenter_01_p_speedrace.glb",
-      "sizeKB": 446
+      "sizeKB": 407
     },
     "2303": {
       "key": "gamecenter_p_dancingstar",
@@ -4431,7 +4431,7 @@
     "3103": {
       "key": "chocolate_bar_04",
       "file": "furniture-models/v1/chocolate_bar_04.glb",
-      "sizeKB": 736
+      "sizeKB": 647
     },
     "3104": {
       "key": "chocolate_carpet",
@@ -4511,7 +4511,7 @@
     "3301": {
       "key": "chocolate_my_chocolatecafe_01_p_table_02",
       "file": "furniture-models/v1/chocolate_my_chocolatecafe_01_p_table_02.glb",
-      "sizeKB": 789
+      "sizeKB": 660
     },
     "4100": {
       "key": "pool_party_carpet_01",
@@ -4551,7 +4551,7 @@
     "4107": {
       "key": "pool_party_pot_03",
       "file": "furniture-models/v1/pool_party_pot_03.glb",
-      "sizeKB": 695
+      "sizeKB": 600
     },
     "4108": {
       "key": "pool_party_table_01",
@@ -4571,12 +4571,12 @@
     "4200": {
       "key": "pool_party_parasol",
       "file": "furniture-models/v1/pool_party_parasol.glb",
-      "sizeKB": 392
+      "sizeKB": 361
     },
     "4201": {
       "key": "pool_party_musicbox",
       "file": "furniture-models/v1/pool_party_musicbox.glb",
-      "sizeKB": 232
+      "sizeKB": 216
     },
     "4202": {
       "key": "pool_party_wall_acc_02",
@@ -4601,7 +4601,7 @@
     "4301": {
       "key": "pool_party_minipool",
       "file": "furniture-models/v1/pool_party_minipool.glb",
-      "sizeKB": 644
+      "sizeKB": 577
     },
     "4302": {
       "key": "pool_party_pool",
@@ -4681,7 +4681,7 @@
     "5203": {
       "key": "halloween_my_halloween_01_p_table_02",
       "file": "furniture-models/v1/halloween_my_halloween_01_p_table_02.glb",
-      "sizeKB": 262
+      "sizeKB": 219
     },
     "5204": {
       "key": "halloween_window",
@@ -4721,7 +4721,7 @@
     "6102": {
       "key": "hotsprings_gachamachine",
       "file": "furniture-models/v1/hotsprings_gachamachine.glb",
-      "sizeKB": 416
+      "sizeKB": 374
     },
     "6103": {
       "key": "hotsprings_light_01",
@@ -4781,12 +4781,12 @@
     "6201": {
       "key": "hotsprings_my_hotsprings_01_table_01",
       "file": "furniture-models/v1/hotsprings_my_hotsprings_01_table_01.glb",
-      "sizeKB": 82
+      "sizeKB": 69
     },
     "6203": {
       "key": "hotsprings_my_hotsprings_01_hotstorage",
       "file": "furniture-models/v1/hotsprings_my_hotsprings_01_hotstorage.glb",
-      "sizeKB": 742
+      "sizeKB": 649
     },
     "6301": {
       "key": "hotsprings_woodenbathtub",
@@ -4851,12 +4851,12 @@
     "8103": {
       "key": "military_my_military_01_ch0145_chair",
       "file": "furniture-models/v1/military_my_military_01_ch0145_chair.glb",
-      "sizeKB": 88
+      "sizeKB": 74
     },
     "8104": {
       "key": "military_my_military_01_ch0144_chair",
       "file": "furniture-models/v1/military_my_military_01_ch0144_chair.glb",
-      "sizeKB": 438
+      "sizeKB": 391
     },
     "8105": {
       "key": "military_my_military_01_miyako_chair",
@@ -4956,7 +4956,7 @@
     "9107": {
       "key": "seahouse_table_04",
       "file": "furniture-models/v1/seahouse_table_04.glb",
-      "sizeKB": 430
+      "sizeKB": 406
     },
     "9108": {
       "key": "seahouse_wall_acc",
@@ -4971,7 +4971,7 @@
     "9201": {
       "key": "seahouse_circulator",
       "file": "furniture-models/v1/seahouse_circulator.glb",
-      "sizeKB": 235
+      "sizeKB": 217
     },
     "9202": {
       "key": "seahouse_meshnat",
@@ -4981,7 +4981,7 @@
     "9203": {
       "key": "seahouse_parasol",
       "file": "furniture-models/v1/seahouse_parasol.glb",
-      "sizeKB": 317
+      "sizeKB": 291
     },
     "9206": {
       "key": "seahouse_window",
@@ -4991,7 +4991,7 @@
     "9300": {
       "key": "seahouse_freezer",
       "file": "furniture-models/v1/seahouse_freezer.glb",
-      "sizeKB": 260
+      "sizeKB": 234
     },
     "9301": {
       "key": "seahouse_table_03",
@@ -5056,7 +5056,7 @@
     "10303": {
       "key": "autumnsports_my_autumnsports_01_storagebox",
       "file": "furniture-models/v1/autumnsports_my_autumnsports_01_storagebox.glb",
-      "sizeKB": 363
+      "sizeKB": 337
     },
     "11204": {
       "key": "abydosclassroom_desk_02",
@@ -5071,7 +5071,7 @@
     "11206": {
       "key": "abydosclassroom_desk_04",
       "file": "furniture-models/v1/abydosclassroom_desk_04.glb",
-      "sizeKB": 419
+      "sizeKB": 397
     },
     "11207": {
       "key": "abydosclassroom_desk_05",
@@ -5086,7 +5086,7 @@
     "11301": {
       "key": "abydosclassroom_cycle",
       "file": "furniture-models/v1/abydosclassroom_cycle.glb",
-      "sizeKB": 274
+      "sizeKB": 242
     },
     "11304": {
       "key": "abydosclassroom_vendingmachine",
@@ -5106,12 +5106,12 @@
     "12207": {
       "key": "gamedevdept_my_gamedevdept_01_sofa_01",
       "file": "furniture-models/v1/gamedevdept_my_gamedevdept_01_sofa_01.glb",
-      "sizeKB": 286
+      "sizeKB": 279
     },
     "12301": {
       "key": "gamedevdept_my_gamedevdept_01_monitor_02",
       "file": "furniture-models/v1/gamedevdept_my_gamedevdept_01_monitor_02.glb",
-      "sizeKB": 449
+      "sizeKB": 408
     },
     "13112": {
       "key": "sunshineresort_lamp_01",
@@ -5136,7 +5136,7 @@
     "13305": {
       "key": "sunshineresort_terrace_01",
       "file": "furniture-models/v1/sunshineresort_terrace_01.glb",
-      "sizeKB": 682
+      "sizeKB": 572
     },
     "14102": {
       "key": "shoppingmall_bench_01",
@@ -5181,7 +5181,7 @@
     "15303": {
       "key": "gehennaparty_table_02",
       "file": "furniture-models/v1/gehennaparty_table_02.glb",
-      "sizeKB": 904
+      "sizeKB": 791
     },
     "15304": {
       "key": "gehennaparty_table_04",
@@ -5191,12 +5191,12 @@
     "15305": {
       "key": "gehennaparty_my_gehennaparty_01_piano_01",
       "file": "furniture-models/v1/gehennaparty_my_gehennaparty_01_piano_01.glb",
-      "sizeKB": 326
+      "sizeKB": 301
     },
     "15306": {
       "key": "gehennaparty_my_gehennaparty_01_sofaset_01",
       "file": "furniture-models/v1/gehennaparty_my_gehennaparty_01_sofaset_01.glb",
-      "sizeKB": 506
+      "sizeKB": 423
     },
     "17201": {
       "key": "ariussummer_light_01",
@@ -5221,12 +5221,12 @@
     "17304": {
       "key": "misc_my_event070_djtable",
       "file": "furniture-models/v1/misc_my_event070_djtable.glb",
-      "sizeKB": 803
+      "sizeKB": 704
     },
     "18109": {
       "key": "hyakkiyako_gunstand_01",
       "file": "furniture-models/v1/hyakkiyako_gunstand_01.glb",
-      "sizeKB": 457
+      "sizeKB": 415
     },
     "18302": {
       "key": "hyakkiyako_shelf_02",
@@ -5246,12 +5246,12 @@
     "19301": {
       "key": "millenniumlounge_diorama_01",
       "file": "furniture-models/v1/millenniumlounge_diorama_01.glb",
-      "sizeKB": 324
+      "sizeKB": 294
     },
     "19302": {
       "key": "millenniumlounge_escalator_01",
       "file": "furniture-models/v1/millenniumlounge_escalator_01.glb",
-      "sizeKB": 566
+      "sizeKB": 474
     },
     "19303": {
       "key": "millenniumlounge_informationdesk_01",
@@ -5261,17 +5261,17 @@
     "19304": {
       "key": "millenniumlounge_robot_01",
       "file": "furniture-models/v1/millenniumlounge_robot_01.glb",
-      "sizeKB": 285
+      "sizeKB": 261
     },
     "19305": {
       "key": "millenniumlounge_robot_02",
       "file": "furniture-models/v1/millenniumlounge_robot_02.glb",
-      "sizeKB": 257
+      "sizeKB": 249
     },
     "19307": {
       "key": "millenniumlounge_my_millenniumlounge_01_desk_02",
       "file": "furniture-models/v1/millenniumlounge_my_millenniumlounge_01_desk_02.glb",
-      "sizeKB": 417
+      "sizeKB": 383
     },
     "20211": {
       "key": "highlander_window_01",
@@ -5286,7 +5286,7 @@
     "20308": {
       "key": "misc_my_event079_ticketbarrier",
       "file": "furniture-models/v1/misc_my_event079_ticketbarrier.glb",
-      "sizeKB": 270
+      "sizeKB": 247
     },
     "21116": {
       "key": "teaparty_lamp_01",
@@ -5776,7 +5776,7 @@
     "206301": {
       "key": "misc_my_event10_turntable",
       "file": "furniture-models/v1/misc_my_event10_turntable.glb",
-      "sizeKB": 596
+      "sizeKB": 531
     },
     "207301": {
       "key": "misc_my_event11_sportsdayguideboard",
@@ -5786,7 +5786,7 @@
     "207302": {
       "key": "misc_my_event11_stool01",
       "file": "furniture-models/v1/misc_my_event11_stool01.glb",
-      "sizeKB": 45
+      "sizeKB": 38
     },
     "207303": {
       "key": "misc_my_event11_stool02",
@@ -5801,27 +5801,27 @@
     "207305": {
       "key": "misc_my_event11_stool04",
       "file": "furniture-models/v1/misc_my_event11_stool04.glb",
-      "sizeKB": 63
+      "sizeKB": 54
     },
     "207307": {
       "key": "misc_my_event12_gamemachine",
       "file": "furniture-models/v1/misc_my_event12_gamemachine.glb",
-      "sizeKB": 325
+      "sizeKB": 298
     },
     "207308": {
       "key": "misc_my_event13_fireplace",
       "file": "furniture-models/v1/misc_my_event13_fireplace.glb",
-      "sizeKB": 2712
+      "sizeKB": 2299
     },
     "207309": {
       "key": "misc_my_event13_music_stand",
       "file": "furniture-models/v1/misc_my_event13_music_stand.glb",
-      "sizeKB": 185
+      "sizeKB": 175
     },
     "207310": {
       "key": "misc_my_event14_table",
       "file": "furniture-models/v1/misc_my_event14_table.glb",
-      "sizeKB": 709
+      "sizeKB": 624
     },
     "207311": {
       "key": "misc_my_event11_turntable",
@@ -5831,12 +5831,12 @@
     "207312": {
       "key": "misc_my_event15_teapartytable",
       "file": "furniture-models/v1/misc_my_event15_teapartytable.glb",
-      "sizeKB": 1811
+      "sizeKB": 1663
     },
     "207313": {
       "key": "misc_my_event15_table",
       "file": "furniture-models/v1/misc_my_event15_table.glb",
-      "sizeKB": 287
+      "sizeKB": 267
     },
     "207314": {
       "key": "misc_my_event20_prayerchair",
@@ -5861,17 +5861,17 @@
     "210301": {
       "key": "misc_my_event22_locker",
       "file": "furniture-models/v1/misc_my_event22_locker.glb",
-      "sizeKB": 313
+      "sizeKB": 294
     },
     "210302": {
       "key": "misc_my_event22_stool",
       "file": "furniture-models/v1/misc_my_event22_stool.glb",
-      "sizeKB": 226
+      "sizeKB": 219
     },
     "210304": {
       "key": "misc_my_event22_cabinet",
       "file": "furniture-models/v1/misc_my_event22_cabinet.glb",
-      "sizeKB": 538
+      "sizeKB": 493
     },
     "210305": {
       "key": "misc_my_event23_warmer",
@@ -5881,12 +5881,12 @@
     "210306": {
       "key": "misc_my_event23_sofabench",
       "file": "furniture-models/v1/misc_my_event23_sofabench.glb",
-      "sizeKB": 529
+      "sizeKB": 479
     },
     "210307": {
       "key": "misc_my_event23_workbench",
       "file": "furniture-models/v1/misc_my_event23_workbench.glb",
-      "sizeKB": 505
+      "sizeKB": 455
     },
     "210309": {
       "key": "misc_my_event057_scubapack",
@@ -5896,7 +5896,7 @@
     "210310": {
       "key": "misc_my_event057_showerbooth",
       "file": "furniture-models/v1/misc_my_event057_showerbooth.glb",
-      "sizeKB": 371
+      "sizeKB": 344
     },
     "210311": {
       "key": "misc_my_event057_fishprint",
@@ -5911,7 +5911,7 @@
     "210315": {
       "key": "misc_my_event058_icecreamtableset",
       "file": "furniture-models/v1/misc_my_event058_icecreamtableset.glb",
-      "sizeKB": 539
+      "sizeKB": 489
     },
     "210316": {
       "key": "misc_my_event058_lemontree",
@@ -5931,12 +5931,12 @@
     "210320": {
       "key": "misc_my_event059_benchtable",
       "file": "furniture-models/v1/misc_my_event059_benchtable.glb",
-      "sizeKB": 233
+      "sizeKB": 220
     },
     "210321": {
       "key": "misc_my_event061_table",
       "file": "furniture-models/v1/misc_my_event061_table.glb",
-      "sizeKB": 812
+      "sizeKB": 723
     },
     "210322": {
       "key": "misc_my_event061_goods_display",
@@ -5946,7 +5946,7 @@
     "210323": {
       "key": "misc_my_event061_market_table",
       "file": "furniture-models/v1/misc_my_event061_market_table.glb",
-      "sizeKB": 287
+      "sizeKB": 274
     },
     "210324": {
       "key": "misc_my_event061_tarrot_showcase",
@@ -5971,12 +5971,12 @@
     "210328": {
       "key": "misc_my_event063_partition",
       "file": "furniture-models/v1/misc_my_event063_partition.glb",
-      "sizeKB": 327
+      "sizeKB": 306
     },
     "210329": {
       "key": "misc_my_event063_campingcoffeetable",
       "file": "furniture-models/v1/misc_my_event063_campingcoffeetable.glb",
-      "sizeKB": 403
+      "sizeKB": 370
     },
     "210330": {
       "key": "misc_my_event064_kidstableset",
@@ -6011,7 +6011,7 @@
     "210336": {
       "key": "misc_my_event067_bandbaseguitarset",
       "file": "furniture-models/v1/misc_my_event067_bandbaseguitarset.glb",
-      "sizeKB": 546
+      "sizeKB": 489
     },
     "210337": {
       "key": "misc_my_event067_bandguitarset",
@@ -6061,12 +6061,12 @@
     "210347": {
       "key": "misc_my_event070_shooting_range",
       "file": "furniture-models/v1/misc_my_event070_shooting_range.glb",
-      "sizeKB": 500
+      "sizeKB": 448
     },
     "210348": {
       "key": "misc_my_event070_cycle_stand",
       "file": "furniture-models/v1/misc_my_event070_cycle_stand.glb",
-      "sizeKB": 515
+      "sizeKB": 470
     },
     "210350": {
       "key": "misc_my_event071_campfire",
@@ -6096,7 +6096,7 @@
     "210355": {
       "key": "misc_my_event074_table",
       "file": "furniture-models/v1/misc_my_event074_table.glb",
-      "sizeKB": 527
+      "sizeKB": 474
     },
     "210356": {
       "key": "misc_my_event074_noticeboard",
@@ -6116,7 +6116,7 @@
     "210359": {
       "key": "misc_my_event076_board",
       "file": "furniture-models/v1/misc_my_event076_board.glb",
-      "sizeKB": 1234
+      "sizeKB": 1065
     },
     "210360": {
       "key": "misc_my_event076_avantgardekun",
@@ -6126,12 +6126,12 @@
     "210361": {
       "key": "misc_my_event077_table_01",
       "file": "furniture-models/v1/misc_my_event077_table_01.glb",
-      "sizeKB": 508
+      "sizeKB": 459
     },
     "210362": {
       "key": "misc_my_event077_table_02",
       "file": "furniture-models/v1/misc_my_event077_table_02.glb",
-      "sizeKB": 456
+      "sizeKB": 415
     },
     "210363": {
       "key": "misc_my_event077_table_03",
@@ -6141,7 +6141,7 @@
     "210364": {
       "key": "misc_my_event078_battingmachine",
       "file": "furniture-models/v1/misc_my_event078_battingmachine.glb",
-      "sizeKB": 690
+      "sizeKB": 631
     },
     "210365": {
       "key": "misc_my_event078_pullupmachine",
@@ -6156,12 +6156,12 @@
     "210367": {
       "key": "misc_my_event078_indoorpond",
       "file": "furniture-models/v1/misc_my_event078_indoorpond.glb",
-      "sizeKB": 2945
+      "sizeKB": 2502
     },
     "210368": {
       "key": "misc_my_event078_videotelevision",
       "file": "furniture-models/v1/misc_my_event078_videotelevision.glb",
-      "sizeKB": 162
+      "sizeKB": 155
     },
     "210369": {
       "key": "misc_my_event080_workdesk",
@@ -6171,7 +6171,7 @@
     "210370": {
       "key": "misc_my_event067_banddrumset",
       "file": "furniture-models/v1/misc_my_event067_banddrumset.glb",
-      "sizeKB": 1231
+      "sizeKB": 1061
     },
     "210371": {
       "key": "misc_my_event081_watergunstand",
@@ -6186,7 +6186,7 @@
     "210373": {
       "key": "misc_my_event082_opencar",
       "file": "furniture-models/v1/misc_my_event082_opencar.glb",
-      "sizeKB": 518
+      "sizeKB": 475
     },
     "210374": {
       "key": "misc_my_event082_swingchair",
@@ -6196,7 +6196,7 @@
     "210375": {
       "key": "misc_my_event082_beachswing",
       "file": "furniture-models/v1/misc_my_event082_beachswing.glb",
-      "sizeKB": 1277
+      "sizeKB": 1168
     },
     "210377": {
       "key": "misc_my_event082_luxurybeachbed",
@@ -6211,7 +6211,7 @@
     "210380": {
       "key": "misc_my_event083_magiccarpet",
       "file": "furniture-models/v1/misc_my_event083_magiccarpet.glb",
-      "sizeKB": 368
+      "sizeKB": 341
     },
     "210381": {
       "key": "misc_my_event084_typewriterdesk",
@@ -6241,7 +6241,7 @@
     "210387": {
       "key": "misc_my_event086_salesdesk",
       "file": "furniture-models/v1/misc_my_event086_salesdesk.glb",
-      "sizeKB": 509
+      "sizeKB": 460
     },
     "210388": {
       "key": "misc_my_event087_ramentable",
@@ -6256,22 +6256,22 @@
     "210390": {
       "key": "misc_my_event088_maintenancestation",
       "file": "furniture-models/v1/misc_my_event088_maintenancestation.glb",
-      "sizeKB": 541
+      "sizeKB": 467
     },
     "210391": {
       "key": "misc_my_event088_gamingspace",
       "file": "furniture-models/v1/misc_my_event088_gamingspace.glb",
-      "sizeKB": 594
+      "sizeKB": 499
     },
     "210392": {
       "key": "misc_my_event088_simplekitchen",
       "file": "furniture-models/v1/misc_my_event088_simplekitchen.glb",
-      "sizeKB": 361
+      "sizeKB": 321
     },
     "210393": {
       "key": "misc_my_event088_pastmemory",
       "file": "furniture-models/v1/misc_my_event088_pastmemory.glb",
-      "sizeKB": 307
+      "sizeKB": 273
     },
     "210394": {
       "key": "misc_my_event088_retractwindow",
@@ -6291,7 +6291,7 @@
     "210397": {
       "key": "misc_my_event089_multitable",
       "file": "furniture-models/v1/misc_my_event089_multitable.glb",
-      "sizeKB": 787
+      "sizeKB": 659
     },
     "210398": {
       "key": "misc_my_event089_boardgamespace",
@@ -6301,17 +6301,17 @@
     "211301": {
       "key": "misc_my_event090_messydesk",
       "file": "furniture-models/v1/misc_my_event090_messydesk.glb",
-      "sizeKB": 403
+      "sizeKB": 357
     },
     "211302": {
       "key": "misc_my_event090_electronicgate",
       "file": "furniture-models/v1/misc_my_event090_electronicgate.glb",
-      "sizeKB": 313
+      "sizeKB": 295
     },
     "211303": {
       "key": "misc_my_event091_strategytable",
       "file": "furniture-models/v1/misc_my_event091_strategytable.glb",
-      "sizeKB": 636
+      "sizeKB": 604
     },
     "211304": {
       "key": "misc_my_event091_gunrange",
@@ -6326,17 +6326,17 @@
     "211306": {
       "key": "misc_my_event092_drinkcooler",
       "file": "furniture-models/v1/misc_my_event092_drinkcooler.glb",
-      "sizeKB": 755
+      "sizeKB": 665
     },
     "211307": {
       "key": "misc_my_event093_dioramapool",
       "file": "furniture-models/v1/misc_my_event093_dioramapool.glb",
-      "sizeKB": 2119
+      "sizeKB": 1862
     },
     "211308": {
       "key": "misc_my_event093_fancypond",
       "file": "furniture-models/v1/misc_my_event093_fancypond.glb",
-      "sizeKB": 2974
+      "sizeKB": 2473
     },
     "211309": {
       "key": "misc_my_event094_saberstand",
@@ -6346,7 +6346,7 @@
     "211310": {
       "key": "misc_my_event094_survivalsunbed",
       "file": "furniture-models/v1/misc_my_event094_survivalsunbed.glb",
-      "sizeKB": 601
+      "sizeKB": 537
     },
     "211311": {
       "key": "misc_my_event094_sandbath",
@@ -6386,7 +6386,7 @@
     "211318": {
       "key": "misc_my_event096_metalstage",
       "file": "furniture-models/v1/misc_my_event096_metalstage.glb",
-      "sizeKB": 2679
+      "sizeKB": 2265
     },
     "211320": {
       "key": "misc_my_event097_computerbench",
@@ -6396,27 +6396,27 @@
     "211321": {
       "key": "misc_my_event097_racinggame",
       "file": "furniture-models/v1/misc_my_event097_racinggame.glb",
-      "sizeKB": 758
+      "sizeKB": 668
     },
     "301001": {
       "key": "trophy_set101",
       "file": "furniture-models/v1/trophy_set101.glb",
-      "sizeKB": 2675
+      "sizeKB": 2272
     },
     "301101": {
       "key": "trophy_set101",
       "file": "furniture-models/v1/trophy_set101.glb",
-      "sizeKB": 2675
+      "sizeKB": 2272
     },
     "301201": {
       "key": "trophy_set101",
       "file": "furniture-models/v1/trophy_set101.glb",
-      "sizeKB": 2675
+      "sizeKB": 2272
     },
     "301301": {
       "key": "trophy_set101",
       "file": "furniture-models/v1/trophy_set101.glb",
-      "sizeKB": 2675
+      "sizeKB": 2272
     },
     "302301": {
       "key": "misc_my_videopanel_pv01",

@@ -163,6 +163,14 @@ export function prepareFurnitureMaterials(root: THREE.Object3D): void {
   root.traverse((obj) => {
     if (!(obj as THREE.Mesh).isMesh) return;
     const mesh = obj as THREE.Mesh;
+    const nameCandidate = `${mesh.name || ""} ${mesh.parent?.name || ""}`;
+    if (
+      /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(mesh.name || "") ||
+      /(?:^|\s)[^\s]*_(cover|hole)(?:\s|$)/i.test(nameCandidate)
+    ) {
+      mesh.visible = false;
+      return;
+    }
     mesh.frustumCulled = false;
     if (mesh.geometry?.attributes?.color) {
       mesh.geometry.deleteAttribute("color");

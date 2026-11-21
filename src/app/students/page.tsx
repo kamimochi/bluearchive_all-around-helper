@@ -724,7 +724,7 @@ export default function StudentsPage() {
   const listSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // Right Pane Visual Showcase & Theater Mode
-  const [visualMode, setVisualMode] = useState<"sprite" | "spine" | "staticLobby" | "sd3d">("sprite");
+  const [visualMode, setVisualMode] = useState<"sprite" | "spine" | "sd3d">("sprite");
   const [selectedExpr, setSelectedExpr] = useState<string>("00");
   const [exprThumbMode, setExprThumbMode] = useState<boolean>(false);
   const [localExprOverrides, setLocalExprOverrides] = useState<ExpressionOverridesMap>({});
@@ -879,10 +879,15 @@ export default function StudentsPage() {
     return STUDENT_BY_ID.get(selectedStudentId) || STUDENTS_CATALOG[0];
   }, [STUDENT_BY_ID, STUDENTS_CATALOG, selectedStudentId]);
 
-  // Reset expression, zoom & stop audio when switching student or visualMode
+  // Reset expression, zoom & stop BGM when switching student or leaving Memorial Lobby
   useEffect(() => {
-    setViewerScale(visualMode === "staticLobby" ? 0.5 : 1.0);
+    setViewerScale(1.0);
     setViewerOffset({ x: 0, y: 0 });
+    if (visualMode !== "spine" && bgmAudioRef.current) {
+      bgmAudioRef.current.pause();
+      bgmAudioRef.current = null;
+      setPlayingBgm(false);
+    }
   }, [selectedStudentId, visualMode]);
 
   useEffect(() => {
@@ -1691,7 +1696,7 @@ export default function StudentsPage() {
   };
 
   const handleViewerReset = () => {
-    setViewerScale(visualMode === "staticLobby" ? 0.5 : 1.0);
+    setViewerScale(1.0);
     setViewerOffset({ x: 0, y: 0 });
   };
 
@@ -2112,68 +2117,7 @@ export default function StudentsPage() {
         </div>
       )}
 
-      {/* Mode 3: Static High-Res Memorial Lobby CG (with Mobile Pinch-Zoom & PC Wheel/Drag) */}
-      {visualMode === "staticLobby" && (
-        <div
-          ref={bindViewerPreventPageZoom}
-          className="relative w-full h-full flex items-center justify-center bg-slate-950 overflow-hidden touch-none overscroll-none cursor-grab active:cursor-grabbing"
-          onPointerDown={handleViewerPointerDown}
-          onPointerMove={handleViewerPointerMove}
-          onPointerUp={handleViewerPointerUp}
-          onPointerCancel={handleViewerPointerUp}
-          onTouchStart={handleViewerTouchStart}
-          onTouchMove={handleViewerTouchMove}
-          onTouchEnd={handleViewerTouchEnd}
-        >
-          <img
-            src={lobbyImageUrl}
-            alt={`${selectedStudent.name} メモリアルロビー`}
-            draggable={false}
-            className="w-full h-full object-contain pointer-events-none"
-            style={{
-              transform: `translate(${viewerOffset.x}px, ${viewerOffset.y}px) scale(${viewerScale})`,
-              transformOrigin: "center center",
-            }}
-          />
-          <div
-            className="absolute top-3 left-3 z-20 flex items-center gap-1.5"
-            onPointerDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-          >
-            <span className="bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/15">
-              静止画メモリアルロビー
-            </span>
-            <div className="inline-flex items-center bg-slate-950/80 backdrop-blur-md rounded-full border border-white/15 shadow-md overflow-hidden">
-              <button
-                type="button"
-                onClick={() => handleViewerZoomStep(-0.2)}
-                className="px-2 py-1 text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
-                title="縮小"
-              >
-                <ZoomOut className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleViewerReset}
-                className="px-2 py-1 text-[10px] font-bold text-sky-300 hover:text-white transition cursor-pointer"
-                title="位置・ズームをリセット"
-              >
-                {Math.round(viewerScale * 100)}%
-              </button>
-              <button
-                type="button"
-                onClick={() => handleViewerZoomStep(0.2)}
-                className="px-2 py-1 text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
-                title="拡大"
-              >
-                <ZoomIn className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Mode 4: Interactive 3D SD Chibi Model Viewer (Three.js + Cafe/Combat Animations) */}
+      {/* Mode 3: Interactive 3D SD Chibi Model Viewer (Three.js + Cafe/Combat Animations) */}
       {visualMode === "sd3d" && (
         <div className="w-full h-full">
           {sdModelInfo ? (
@@ -2237,19 +2181,7 @@ export default function StudentsPage() {
             }`}
           >
             <Film className="w-3.5 h-3.5" />
-            動くメモロビ
-          </button>
-          <button
-            type="button"
-            onClick={() => setVisualMode("staticLobby")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
-              visualMode === "staticLobby"
-                ? "bg-indigo-500 text-white shadow-sm"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <ImageIcon className="w-3.5 h-3.5" />
-            静止画
+            メモロビ
           </button>
           <button
             type="button"
@@ -2270,8 +2202,8 @@ export default function StudentsPage() {
           </button>
         </div>
 
-        {/* Memorial Lobby BGM Player Button */}
-        {selectedStudent.memoryLobbyBGM && (
+        {/* Memorial Lobby BGM Player Button (メモロビ専用) */}
+        {visualMode === "spine" && selectedStudent.memoryLobbyBGM && (
           <button
             type="button"
             onClick={handleToggleMemoryBgm}
@@ -2839,7 +2771,7 @@ export default function StudentsPage() {
           </div>
 
           {/* Student Nameplate + Visual Showcase + Alt Costumes Card */}
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-md border-t-2 border-t-[#00aeef] border border-slate-200/90 p-4 sm:p-5 space-y-4">
+          <div className="bg-white rounded-2xl shadow-md border-t-2 border-t-[#00aeef] border border-slate-200/90 p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <img
@@ -3968,7 +3900,7 @@ export default function StudentsPage() {
                     className="inline-flex items-center gap-1 text-xs font-bold text-pink-600 hover:underline cursor-pointer"
                   >
                     <Film className="w-3.5 h-3.5" />
-                    メモロビボイスは上部の「動くメモロビ」で再生可能
+                    メモロビボイスは上部の「メモロビ」で再生可能
                   </button>
                 </div>
 
@@ -5099,7 +5031,7 @@ export default function StudentsPage() {
 
       {/* Grand Fullscreen Theater Modal (大画面シアターモード) */}
       {showTheaterModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col p-3 sm:p-6">
+        <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col p-3 sm:p-6">
           <div className="flex items-center justify-between gap-4 pb-3 text-white">
             <div className="flex items-center gap-3">
               <img

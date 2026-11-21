@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { getSdModelGlbUrl } from "@/lib/sdModelUrl";
+import { R2_PUBLIC_BASE_URL } from "@/lib/r2Assets";
 import {
   applyClipPropVisibility,
   attachDetachedHaloToHead,
@@ -39,7 +40,33 @@ import {
   Armchair,
   Users,
   User,
+  Maximize2,
+  Minimize2,
+  SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  Eye,
+  EyeOff,
 } from "lucide-react";
+
+const CAFE_STAGE_BGM_MAP: Record<number, { label: string; src: string }> = {
+  210354: {
+    label: "ステージBGM (ライブステージ)",
+    src: `${R2_PUBLIC_BASE_URL}/cafe-bgm/v1/idolstage_241023.m4a`,
+  },
+  15305: {
+    label: "ステージBGM (グランドピアノ)",
+    src: `${R2_PUBLIC_BASE_URL}/cafe-bgm/v1/hina_piano_40sec.m4a`,
+  },
+  17304: {
+    label: "ステージBGM (DJライブ)",
+    src: `${R2_PUBLIC_BASE_URL}/cafe-bgm/v1/djstage_240722.m4a`,
+  },
+};
+
+function isFurnitureBackdropMesh(name: string): boolean {
+  return /_(sky|out|cover|hole)$/i.test(name);
+}
 
 type TaggedAnimationClip = THREE.AnimationClip & {
   __furnId?: number;
@@ -226,6 +253,7 @@ export function SdModelViewer({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const timeSliderRef = useRef<HTMLInputElement | null>(null);
   const timeTextRef = useRef<HTMLSpanElement | null>(null);
+  const stageAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const [loadPhase, setLoadPhase] = useState<"loading" | "ready" | "error">("loading");
   const [loadProgress, setLoadProgress] = useState<{
@@ -246,6 +274,10 @@ export function SdModelViewer({
   const [hasDualBody, setHasDualBody] = useState<boolean>(false);
   const [bodyVariant, setBodyVariant] = useState<SdBodyVariantMode>("auto");
   const [copiedPose, setCopiedPose] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [fullscreenUiHidden, setFullscreenUiHidden] = useState<boolean>(false);
+  const [showDisplaySettings, setShowDisplaySettings] = useState<boolean>(false);
+  const [stageBgmMuted, setStageBgmMuted] = useState<boolean>(false);
 
   // Interactive Cafe Furniture & Multi-Student State
   const [studentFurnitures, setStudentFurnitures] = useState<CafeFurnitureMeta[]>([]);
@@ -405,6 +437,7 @@ export function SdModelViewer({
       } else {
         activeFurnitureIdRef.current = null;
         setActiveFurnitureId(null);
+        ctx.cafeStageGroup.position.set(0, 0, 0);
         if (ctx.model) {
           ctx.model.position.copy(ctx.soloOffset);
         }
@@ -459,7 +492,7 @@ export function SdModelViewer({
       stageTheme === "tactical" ? 0x0f172a : stageTheme === "cafe" ? 0xfcf6ed : 0xe9f4fc
     );
 
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 80);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.03, 90);
     camera.position.set(0.9, 1.0, 2.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -474,9 +507,10 @@ export function SdModelViewer({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 0.55;
-    controls.maxDistance = 18.0;
-    controls.maxPolarAngle = Math.PI * 0.6;
+    controls.minDistance = 0.22;
+    controls.maxDistance = 24.0;
+    controls.minPolarAngle = 0.05;
+    controls.maxPolarAngle = Math.PI * 0.88;
     controls.target.set(0, 0.55, 0);
     controls.update();
 
@@ -938,6 +972,7 @@ export function SdModelViewer({
     const seq = ++cafeStageSeqRef.current;
 
     if (!activeFurnitureId || !showCafeFurniture) {
+      ctx.cafeStageGroup.position.set(0, 0, 0);
       ctx.model.position.copy(ctx.soloOffset);
       ctx.cafeStageGroup.visible = false;
       setCafeStageLoading(false);
@@ -947,6 +982,7 @@ export function SdModelViewer({
     const furn = studentFurnitures.find((f) => f.id === activeFurnitureId);
     if (!furn) return;
 
+    ctx.cafeStageGroup.position.set(0, 0, 0);
     ctx.model.position.set(0, 0, 0);
     ctx.cafeStageGroup.visible = true;
 
@@ -991,11 +1027,14 @@ export function SdModelViewer({
           const fRoot = fGltf.scene;
           const remDummy: THREE.Object3D[] = [];
           fRoot.traverse((obj) => {
-            if (
-              (obj as THREE.Mesh).isMesh &&
-              /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(obj.name || "")
-            ) {
-              remDummy.push(obj);
+            if ((obj as THREE.Mesh).isMesh) {
+              const nameCandidate = `${obj.name || ""} ${obj.parent?.name || ""}`;
+              if (
+                /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(obj.name || "") ||
+                /(?:^|\s)[^\s]*_(cover|hole)(?:\s|$)/i.test(nameCandidate)
+              ) {
+                remDummy.push(obj);
+              }
             }
           });
           for (const d of remDummy) d.parent?.remove(d);
@@ -1135,15 +1174,60 @@ export function SdModelViewer({
 
         if (seq !== cafeStageSeqRef.current || !threeRef.current) return;
 
-        // Sync mixers immediately & frame combined scene on initial enter
+        // Sync mixers at current clip time, then lift wall/window furniture & students so nothing penetrates below floor y=0
         syncCafeStageToTime(ctx.activeAction?.time || 0);
+
+        ctx.cafeStageGroup.position.set(0, 0, 0);
+        if (ctx.model) ctx.model.position.set(0, 0, 0);
+        ctx.cafeStageGroup.updateMatrixWorld(true);
+        ctx.model?.updateMatrixWorld(true);
+
+        const groundRefBox = new THREE.Box3();
+        let hasBackdropPlane = false;
+        ctx.cafeStageGroup.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh || !mesh.visible) return;
+          const mName = `${mesh.name || ""} ${mesh.parent?.name || ""}`;
+          if (isFurnitureBackdropMesh(mesh.name || "") || isFurnitureBackdropMesh(mesh.parent?.name || "")) {
+            if (/_(sky|out)(?:\s|$)/i.test(mName)) hasBackdropPlane = true;
+            return;
+          }
+          groundRefBox.expandByObject(mesh, true);
+        });
+        if (ctx.model) {
+          const stuGroundBox = computeVisibleBoundingBox(ctx.model);
+          if (!stuGroundBox.isEmpty() && stuGroundBox.min.y > -4.0) {
+            groundRefBox.union(stuGroundBox);
+          }
+        }
+        for (const co of ctx.coActors.values()) {
+          if (!co.visible) continue;
+          const coGroundBox = computeVisibleBoundingBox(co.model);
+          if (!coGroundBox.isEmpty() && coGroundBox.min.y > -4.0) {
+            groundRefBox.union(coGroundBox);
+          }
+        }
+
+        if (!groundRefBox.isEmpty() && groundRefBox.min.y < -0.08 && groundRefBox.min.y > -4.0) {
+          const liftY = -groundRefBox.min.y;
+          ctx.cafeStageGroup.position.y = liftY;
+          if (ctx.model) ctx.model.position.y = liftY;
+          ctx.cafeStageGroup.updateMatrixWorld(true);
+          ctx.model?.updateMatrixWorld(true);
+        }
 
         if (hasFramedFurnIdRef.current !== furn.id) {
           hasFramedFurnIdRef.current = furn.id;
-          ctx.cafeStageGroup.updateMatrixWorld(true);
-          const comboBox = computeVisibleBoundingBox(ctx.cafeStageGroup);
+          const comboBox = new THREE.Box3();
+          ctx.cafeStageGroup.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh || !mesh.visible) return;
+            if (isFurnitureBackdropMesh(mesh.name || "") || isFurnitureBackdropMesh(mesh.parent?.name || "")) {
+              return;
+            }
+            comboBox.expandByObject(mesh, true);
+          });
           if (ctx.model) {
-            ctx.model.updateMatrixWorld(true);
             const stuBox = computeVisibleBoundingBox(ctx.model);
             if (!stuBox.isEmpty()) comboBox.union(stuBox);
           }
@@ -1156,11 +1240,9 @@ export function SdModelViewer({
               2.6
             );
             const camTarget = new THREE.Vector3(c.x, Math.max(c.y, 0.45), c.z);
-            const camPos = new THREE.Vector3(
-              c.x + dist * 0.44,
-              c.y + dist * 0.36,
-              c.z + dist * 0.86
-            );
+            const camPos = hasBackdropPlane
+              ? new THREE.Vector3(c.x - dist * 0.78, c.y + dist * 0.22, c.z + dist * 0.56)
+              : new THREE.Vector3(c.x + dist * 0.44, c.y + dist * 0.36, c.z + dist * 0.86);
             ctx.cafeTarget = camTarget;
             ctx.cafeCamPos = camPos;
             ctx.controls.target.copy(camTarget);
@@ -1187,6 +1269,68 @@ export function SdModelViewer({
     studentId,
     studentFurnitures,
   ]);
+
+  // Effect C: Play & sync musical Cafe furniture stage BGM (Idol Live Stage 210354, Dress Hina Piano 15305, DJ Stage 17304)
+  useEffect(() => {
+    const bgmInfo =
+      loadPhase === "ready" && activeFurnitureId && showCafeFurniture
+        ? CAFE_STAGE_BGM_MAP[activeFurnitureId]
+        : undefined;
+
+    if (!bgmInfo) {
+      if (stageAudioRef.current) {
+        stageAudioRef.current.pause();
+        stageAudioRef.current.src = "";
+        stageAudioRef.current = null;
+      }
+      return;
+    }
+
+    let audio = stageAudioRef.current;
+    if (!audio || audio.dataset.furnId !== String(activeFurnitureId)) {
+      if (audio) {
+        audio.pause();
+        audio.src = "";
+      }
+      audio = new Audio(bgmInfo.src);
+      audio.loop = true;
+      audio.volume = 0.55;
+      audio.dataset.furnId = String(activeFurnitureId);
+      stageAudioRef.current = audio;
+    }
+
+    if (isPlaying && !stageBgmMuted) {
+      void audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  }, [loadPhase, activeFurnitureId, showCafeFurniture, isPlaying, stageBgmMuted]);
+
+  useEffect(() => {
+    return () => {
+      if (stageAudioRef.current) {
+        stageAudioRef.current.pause();
+        stageAudioRef.current.src = "";
+        stageAudioRef.current = null;
+      }
+    };
+  }, [modelFile]);
+
+  // Escape key & scroll lock for fullscreen 3D viewer mode
+  useEffect(() => {
+    if (!isFullscreen) return;
+    setFullscreenUiHidden(false);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isFullscreen]);
 
   const handleSitOnFurniture = (furn: CafeFurnitureMeta) => {
     const ctx = threeRef.current;
@@ -1389,7 +1533,11 @@ export function SdModelViewer({
 
   return (
     <div
-      className="flex flex-col w-full h-full bg-slate-900 text-slate-800 select-none overflow-hidden"
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-[9999] w-screen h-[100dvh] flex flex-col bg-slate-950 text-slate-800 select-none overflow-hidden"
+          : "flex flex-col w-full h-full bg-slate-900 text-slate-800 select-none overflow-hidden"
+      }
       onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >
@@ -1410,104 +1558,56 @@ export function SdModelViewer({
           )}
         </div>
 
-        {/* Bottom Stage / Camera / Popout Toolbar */}
-        <div className="absolute bottom-2.5 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1 bg-slate-950/75 backdrop-blur-md px-2 py-1 rounded-xl border border-white/15 shadow-lg">
-            {(
-              [
-                ["cafe", "カフェ床"],
-                ["studio", "スタジオ"],
-                ["tactical", "戦術暗転"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setStageTheme(id)}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition cursor-pointer ${
-                  stageTheme === id
-                    ? "bg-[#00aeef] text-white"
-                    : "text-slate-300 hover:bg-white/10"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-            <span className="h-3 w-px bg-white/15 mx-0.5" />
+        {/* Fullscreen Toggle & UI Hide Controls (Top-Right of 3D Canvas, positioned below parent mode pills when not fullscreen) */}
+        <div
+          className={`absolute right-3 z-20 flex items-center gap-1.5 ${
+            isFullscreen ? "top-3" : "bottom-2.5"
+          }`}
+        >
+          {activeFurnitureId && CAFE_STAGE_BGM_MAP[activeFurnitureId] && showCafeFurniture && (
             <button
               type="button"
-              onClick={() =>
-                setLightMode((m) => (m === "anime" ? "studio3d" : "anime"))
-              }
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold text-amber-200 hover:bg-white/10 transition cursor-pointer"
-              title="照明の雰囲気を切替"
+              onClick={() => setStageBgmMuted((m) => !m)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10.5px] font-black border backdrop-blur-md shadow-lg transition cursor-pointer ${
+                !stageBgmMuted
+                  ? "bg-pink-500/90 text-white border-pink-300"
+                  : "bg-slate-950/80 text-slate-300 border-white/15 hover:bg-slate-900"
+              }`}
+              title={CAFE_STAGE_BGM_MAP[activeFurnitureId].label}
             >
-              <Sun className="w-3 h-3" />
-              {lightMode === "anime" ? "アニメ調" : "立体影"}
+              {stageBgmMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+              <span>{stageBgmMuted ? "音楽 OFF" : "音楽 ON"}</span>
             </button>
-            {hasDualBody && (
+          )}
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={() => setFullscreenUiHidden((v) => !v)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-950/80 hover:bg-slate-800 text-slate-200 text-[10.5px] font-bold border border-white/20 shadow-lg backdrop-blur-md transition cursor-pointer"
+              title={fullscreenUiHidden ? "操作パネルを表示" : "操作パネルを隠す"}
+            >
+              {fullscreenUiHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              <span>{fullscreenUiHidden ? "UI表示" : "UI隠す"}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsFullscreen((f) => !f)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-950/80 hover:bg-[#00aeef] text-white text-[10.5px] font-black border border-white/20 shadow-lg backdrop-blur-md transition cursor-pointer"
+            title={isFullscreen ? "全画面表示を終了 (Esc)" : "画面全体を3Dビューにする"}
+          >
+            {isFullscreen ? (
               <>
-                <span className="h-3 w-px bg-white/15 mx-0.5" />
-                {(
-                  [
-                    ["auto", "衣装:自動"],
-                    ["body01", "制服"],
-                    ["body02", "ステージ"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setBodyVariant(mode)}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition cursor-pointer ${
-                      bodyVariant === mode
-                        ? "bg-amber-400 text-slate-950"
-                        : "text-slate-300 hover:bg-white/10"
-                    }`}
-                    title="表示衣装切替（モデル重なり防止）"
-                  >
-                    {label}
-                  </button>
-                ))}
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>閉じる</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>全画面</span>
               </>
             )}
-          </div>
-
-          <div className="pointer-events-auto inline-flex items-center gap-1 bg-slate-950/75 backdrop-blur-md px-2 py-1 rounded-xl border border-white/15 shadow-lg">
-            <button
-              type="button"
-              onClick={() => setAutoRotate((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold transition cursor-pointer ${
-                autoRotate
-                  ? "bg-emerald-500 text-white"
-                  : "text-slate-300 hover:bg-white/10"
-              }`}
-            >
-              <Sparkles className="w-3 h-3" />
-              自動回転
-            </button>
-            <button
-              type="button"
-              onClick={handleResetCamera}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold text-sky-300 hover:bg-white/10 transition cursor-pointer"
-              title="視点をリセット"
-            >
-              <RotateCcw className="w-3 h-3" />
-              視点リセット
-            </button>
-            {showPopoutLink && (
-              <a
-                href={`/sd-viewer?id=${studentId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/15 hover:bg-white/25 text-white transition"
-                title="専用ウィンドウ / タブで大きく開く"
-              >
-                <ExternalLink className="w-3 h-3" />
-                別ウィンドウ
-              </a>
-            )}
-          </div>
+          </button>
         </div>
 
         {/* Loading Overlay */}
@@ -1551,9 +1651,14 @@ export function SdModelViewer({
       </div>
 
       {/* Bottom Animation Playback & Motion Selector Panel */}
+      {(!isFullscreen || !fullscreenUiHidden) && (
       <div
         className={`bg-white border-t border-sky-200/80 px-3 ${
-          compact ? "py-2 space-y-2" : "py-3 space-y-2.5"
+          isFullscreen
+            ? "py-2 space-y-2 max-h-[38vh] overflow-y-auto"
+            : compact
+            ? "py-2 space-y-2"
+            : "py-3 space-y-2.5"
         }`}
       >
         {/* Play / Pause / Frame Step (-1F/+1F) / Timeline Scrubber / Pose Copy / Speed */}
@@ -1663,6 +1768,115 @@ export function SdModelViewer({
                 {spd}x
               </button>
             ))}
+          </div>
+
+          {/* Collapsible Display / Stage / Camera Settings Menu */}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowDisplaySettings((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold transition cursor-pointer ${
+                showDisplaySettings || stageTheme !== "cafe" || lightMode !== "anime" || autoRotate
+                  ? "bg-sky-50 border-sky-300 text-sky-800"
+                  : "bg-slate-50 hover:bg-sky-50 border-slate-200 text-slate-700"
+              }`}
+              title="背景床・照明・自動回転・視点リセットなどをまとめて設定"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>表示・カメラ設定</span>
+            </button>
+
+            {showDisplaySettings && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-slate-900 text-white text-[10.5px] shadow-md">
+                <span className="text-slate-400 font-bold">床:</span>
+                {(
+                  [
+                    ["cafe", "カフェ床"],
+                    ["studio", "スタジオ"],
+                    ["tactical", "戦術暗転"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setStageTheme(id)}
+                    className={`px-2 py-0.5 rounded-md font-bold transition cursor-pointer ${
+                      stageTheme === id
+                        ? "bg-[#00aeef] text-white"
+                        : "bg-white/10 text-slate-300 hover:bg-white/20"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <span className="h-3 w-px bg-white/20 mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => setLightMode((m) => (m === "anime" ? "studio3d" : "anime"))}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold bg-white/10 hover:bg-white/20 text-amber-200 cursor-pointer"
+                >
+                  <Sun className="w-3 h-3" />
+                  {lightMode === "anime" ? "アニメ調" : "立体影"}
+                </button>
+                {hasDualBody && (
+                  <>
+                    <span className="h-3 w-px bg-white/20 mx-0.5" />
+                    {(
+                      [
+                        ["auto", "衣装:自動"],
+                        ["body01", "制服"],
+                        ["body02", "ステージ"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setBodyVariant(mode)}
+                        className={`px-2 py-0.5 rounded-md font-bold cursor-pointer ${
+                          bodyVariant === mode
+                            ? "bg-amber-400 text-slate-950"
+                            : "bg-white/10 text-slate-300 hover:bg-white/20"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </>
+                )}
+                <span className="h-3 w-px bg-white/20 mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => setAutoRotate((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold cursor-pointer ${
+                    autoRotate
+                      ? "bg-emerald-500 text-white"
+                      : "bg-white/10 text-slate-300 hover:bg-white/20"
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  自動回転
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetCamera}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold bg-white/10 hover:bg-white/20 text-sky-300 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  視点リセット
+                </button>
+                {showPopoutLink && (
+                  <a
+                    href={`/sd-viewer?id=${studentId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold bg-white/10 hover:bg-white/20 text-white"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    別タブ
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -1841,6 +2055,7 @@ export function SdModelViewer({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

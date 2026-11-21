@@ -109,9 +109,16 @@ export function applyClipPropVisibility(
   const clipName = String(clip?.name || "");
   const cleanClipName = clipName.replace(/^\d+_/, "");
   const hasShieldTrack = trackNames.some((n) => n.includes("shield"));
-  const hasWeaponScaleTrack = trackNames.some(
-    (n) => n.includes("weapon") && n.endsWith(".scale")
-  );
+  const hasVisibleWeaponScaleTrack = (clip?.tracks || []).some((t) => {
+    const tName = t.name.toLowerCase();
+    if (!tName.includes("weapon") || !tName.endsWith(".scale")) return false;
+    const vals = (t as THREE.KeyframeTrack).values;
+    if (!vals || vals.length === 0) return false;
+    for (let i = 0; i < vals.length; i++) {
+      if (Math.abs(vals[i]) > 0.05) return true;
+    }
+    return false;
+  });
   const isCafeClip =
     Boolean((clip as { __furnId?: number } | null)?.__furnId) ||
     /(?:^|_)(?:Cafe|Rearrange|my_)/i.test(cleanClipName);
@@ -178,7 +185,7 @@ export function applyClipPropVisibility(
 
     if (
       isCafeClip &&
-      !hasWeaponScaleTrack &&
+      !hasVisibleWeaponScaleTrack &&
       /_(Weapon(?:_\d+)?|Bag_Prop_Outline|Sword_Prop_Outline)$/i.test(mName)
     ) {
       mesh.visible = false;

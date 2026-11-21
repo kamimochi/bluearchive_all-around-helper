@@ -87,20 +87,10 @@ export default function HomePage() {
   const [selectedEpId, setSelectedEpId] = useState<string>("");
   const [activeCategory, setActiveCategory] = useState<StoryCategory>("main");
 
-  // メインストーリー階層ツリー開閉ステート（部 ➔ 編 ➔ 章）
-  const [openParts, setOpenParts] = useState<Record<string, boolean>>({
-    第1部: true,
-    最終編: false,
-    第2部: false,
-  });
-  const [openVolumes, setOpenVolumes] = useState<Record<string, boolean>>({
-    "第1部::プロローグ": true,
-    "第1部::Vol.1 対策委員会編": true,
-  });
-  const [openChapters, setOpenChapters] = useState<Record<string, boolean>>({
-    "第1部::プロローグ::プロローグ": true,
-    "第1部::Vol.1 対策委員会編::1章 対策委員会の奇妙な一日": true,
-  });
+  // メインストーリー階層ツリー開閉ステート（初期状態はすべて閉じる）
+  const [openParts, setOpenParts] = useState<Record<string, boolean>>({});
+  const [openVolumes, setOpenVolumes] = useState<Record<string, boolean>>({});
+  const [openChapters, setOpenChapters] = useState<Record<string, boolean>>({});
 
   // 絆ストーリー・他タブの折りたたみ＆フィルタ用ステート
   const [sidebarFilter, setSidebarFilter] = useState<string>("");
@@ -181,11 +171,6 @@ export default function HomePage() {
         : null;
       if (targetEp) {
         selectEpisodeAndSyncTree(targetEp);
-      } else if (cached.db.episodes.length > 0 && !selectedEpId) {
-        const firstMain =
-          cached.db.episodes.find((e) => e.category === "main") ||
-          cached.db.episodes[0];
-        setSelectedEpId(firstMain.id);
       }
       return;
     }
@@ -216,10 +201,6 @@ export default function HomePage() {
         : null;
       if (targetEp) {
         selectEpisodeAndSyncTree(targetEp);
-      } else if (data.episodes.length > 0 && !selectedEpId) {
-        const firstMain =
-          data.episodes.find((e) => e.category === "main") || data.episodes[0];
-        setSelectedEpId(firstMain.id);
       }
       fetch("/api/official-import", {
         headers: trimmedCode ? { "x-passcode": trimmedCode } : undefined,
@@ -509,9 +490,30 @@ export default function HomePage() {
   }, [db, activeCategory, bondStudentGroups]);
 
   const currentEpisode = useMemo(() => {
-    if (!db) return null;
-    return db.episodes.find((ep) => ep.id === selectedEpId) || db.episodes[0] || null;
+    if (!db || !selectedEpId) return null;
+    return db.episodes.find((ep) => ep.id === selectedEpId) || null;
   }, [db, selectedEpId]);
+
+  // メイン画面用のエピソードタイトル・登場生徒・編/章タイトル横断フィルタ
+  const mainEpisodeMatches = useMemo(() => {
+    if (!db) return [];
+    const q = searchQuery.trim();
+    if (!q) return [];
+    const parsed = parseSearchQuery(q);
+    return db.episodes
+      .filter((ep) =>
+        matchesParsedQuery(parsed, {
+          text: `${ep.part || ""} ${ep.volume} ${ep.chapter} ${ep.episodeNumber} ${ep.title} ${ep.summary || ""}`,
+          fields: {
+            title: ep.title,
+            volume: ep.volume,
+            chapter: ep.chapter,
+            cat: ep.category,
+          },
+        })
+      )
+      .slice(0, 36);
+  }, [db, searchQuery]);
 
   const hasDb = Boolean(db);
   useEffect(() => {
@@ -1644,8 +1646,127 @@ export default function HomePage() {
           </div>
         </aside>
 
-        {/* 右メイン：ストーリーリーダー */}
-        <main className="flex-1 min-w-0">
+        {/* 右メイン：メイン検索バー＋ストーリーリーダー */}
+        <main className="flex-1 min-w-0 space-y-4">
+          {/* メイン画面 ストーリー・セリフ検索バー */}
+          <div className="bg-white rounded-xl border border-sky-200/80 p-3 sm:p-4 shadow-2xs space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="w-4 h-4 text-[#00aeef] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ストーリータイトル・編・章・登場生徒・セリフ本文を検索..."
+                  className="w-full pl-9 pr-9 py-2 rounded-xl bg-sky-50/70 focus:bg-white border border-sky-200/90 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#00aeef] transition"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setHighlightBlockId(null);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    title="検索をクリア"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              {currentEpisode && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedEpId("")}
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer shrink-0"
+                >
+                  一覧・検索画面へ戻る
+                </button>
+              )}
+            </div>
+
+            {searchQuery.trim() && (
+              <div className="border-t border-slate-100 pt-3 space-y-3">
+                {/* 話数タイトル・登場生徒ヒット */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-black text-slate-600">
+                    <span>
+                      エピソード名・章・生徒で一致 ({mainEpisodeMatches.length}
+                      {mainEpisodeMatches.length >= 36 ? "+" : ""}話)
+                    </span>
+                  </div>
+                  {mainEpisodeMatches.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                      {mainEpisodeMatches.map((ep) => (
+                        <button
+                          key={ep.id}
+                          type="button"
+                          onClick={() => {
+                            selectEpisodeAndSyncTree(ep);
+                            setShowSearchModal(false);
+                          }}
+                          className="text-left p-2 rounded-lg border border-sky-100 bg-sky-50/40 hover:bg-sky-100/70 transition cursor-pointer"
+                        >
+                          <div className="text-[10px] font-bold text-sky-700 truncate">
+                            {ep.volume} {ep.chapter ? `/ ${ep.chapter}` : ""}
+                          </div>
+                          <div className="text-xs font-black text-slate-800 truncate">
+                            <span className="text-sky-600 mr-1">{ep.episodeNumber}</span>
+                            {ep.title}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-slate-400">
+                      タイトル・章名・生徒名で直接一致するエピソードはありません。下のセリフ検索をご確認ください。
+                    </div>
+                  )}
+                </div>
+
+                {/* 本文・セリフ横断検索ヒット */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-black text-slate-600">
+                    セリフ・本文で一致 ({isSearching ? "検索中..." : `${searchHits.length}${searchHits.length >= 80 ? "+" : ""}件`})
+                  </div>
+                  {isSearching ? (
+                    <div className="py-4 text-center text-xs text-slate-400">検索中...</div>
+                  ) : searchError ? (
+                    <div className="py-3 text-xs text-rose-600 font-bold">{searchError}</div>
+                  ) : searchHits.length === 0 ? (
+                    <div className="text-[11px] text-slate-400">
+                      一致するセリフが見つかりませんでした。
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-1">
+                      {searchHits.map((hit, idx) => (
+                        <button
+                          key={`main-hit-${hit.blockId}-${idx}`}
+                          type="button"
+                          onClick={() => jumpToBlock(hit.episodeId, hit.blockId)}
+                          className="text-left p-2.5 rounded-lg border border-slate-200/80 hover:border-sky-300 hover:bg-sky-50/50 transition cursor-pointer space-y-0.5"
+                        >
+                          <div className="flex items-center justify-between gap-1 text-[10px] text-slate-500">
+                            <span className="truncate font-semibold">
+                              {hit.volume} / {hit.episodeNumber}「{hit.episodeTitle}」
+                            </span>
+                            {hit.isBranch && (
+                              <span className="px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-bold shrink-0">
+                                {hit.isBranch}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs font-black text-slate-800">{hit.speaker}</div>
+                          <div className="text-[11px] text-slate-600 line-clamp-2">{hit.text}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           {currentEpisode ? (
             <div className="space-y-4">
               {/* エピソードタイトルヘッダー */}
@@ -1795,8 +1916,39 @@ export default function HomePage() {
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400">
-              表示するエピソードがありません。左側のメニューからエピソードを選択してください。
+            <div className="bg-white rounded-2xl border border-sky-200/80 p-6 sm:p-10 space-y-6 shadow-2xs">
+              <div className="text-center space-y-2 max-w-xl mx-auto">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 text-[#0284c7] border border-sky-200 text-xs font-black">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  ストーリーアーカイブ
+                </div>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                  読みたいストーリーを検索、または左の目次から選択してください
+                </h2>
+                <p className="text-xs text-slate-500">
+                  上の検索バーからエピソード名・キャラクター名・劇中のセリフをまとめて検索できます。モバイルでは左上のメニューボタンから目次を開けます。
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                {CATEGORY_TABS.map((tab) => {
+                  const count = db.episodes.filter((e) => e.category === tab.key).length;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => {
+                        setActiveCategory(tab.key);
+                        setMobileSidebarOpen(true);
+                      }}
+                      className="p-3 rounded-xl border border-slate-200/90 hover:border-[#00aeef] bg-sky-50/35 hover:bg-sky-50 text-left transition cursor-pointer space-y-1"
+                    >
+                      <div className="text-xs font-black text-slate-800">{tab.label}</div>
+                      <div className="text-[11px] font-bold text-[#0284c7]">{count}話</div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </main>

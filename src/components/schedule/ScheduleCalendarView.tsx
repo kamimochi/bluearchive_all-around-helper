@@ -103,7 +103,8 @@ function getScheduleCategoryTier(item: ScheduleItem): { tier: number; subRank: n
 /** Groups a year's non-permanent schedules into month bands where Events align cleanly with their Pickup Gachas and follow unified priority rules across all years. */
 function buildMonthlyCardBands(
   filteredItems: ScheduleItem[],
-  year: number
+  year: number,
+  nowUnix: number
 ): [string, MonthBand[]][] {
   const timed = filteredItems.filter((i) => !i.isPermanentPool);
   const allEvents = timed
@@ -142,6 +143,7 @@ function buildMonthlyCardBands(
   const rawEntries: {
     month: number;
     anchorStart: number;
+    bandEndAt: number;
     priorityTier: number;
     subRank: number;
     orderWeight: number;
@@ -166,9 +168,11 @@ function buildMonthlyCardBands(
       }
     }
 
+    const evMaxEnd = Math.max(ev.endAt, ...gachas.map((g) => g.endAt));
     rawEntries.push({
       month: p.month,
       anchorStart: ev.startAt,
+      bandEndAt: evMaxEnd,
       priorityTier: 0,
       subRank: 0,
       orderWeight: 0,
@@ -201,6 +205,7 @@ function buildMonthlyCardBands(
     rawEntries.push({
       month: p.month,
       anchorStart: ordered[0].startAt,
+      bandEndAt: Math.max(...ordered.map((g) => g.endAt)),
       priorityTier: 1,
       subRank: 0,
       orderWeight: 1,
@@ -243,6 +248,7 @@ function buildMonthlyCardBands(
     rawEntries.push({
       month: p.month,
       anchorStart: m.startAt,
+      bandEndAt: m.isPermanentAddition ? 0 : m.endAt,
       priorityTier: tier,
       subRank,
       orderWeight: 2,
@@ -255,7 +261,8 @@ function buildMonthlyCardBands(
     });
   }
 
-  // Group into months (12 -> 1), applying unified priority rule inside every past/present/future month
+  // Group into months (12 -> 1), applying unified priority rule and moving ended items below active items in current month
+  const nowParts = getJstParts(nowUnix);
   const byMonth = new Map<number, typeof rawEntries>();
   for (const e of rawEntries) {
     const arr = byMonth.get(e.month) || [];
@@ -265,13 +272,18 @@ function buildMonthlyCardBands(
 
   const monthsSorted = [...byMonth.keys()].sort((a, b) => b - a);
   return monthsSorted.map((monthNum) => {
-    const entries = (byMonth.get(monthNum) || []).sort(
-      (a, b) =>
+    const checkEndedInMonth = year === nowParts.year && monthNum === nowParts.month;
+    const entries = (byMonth.get(monthNum) || []).sort((a, b) => {
+      const aEnded = checkEndedInMonth && a.bandEndAt > 0 && a.bandEndAt < nowUnix ? 1 : 0;
+      const bEnded = checkEndedInMonth && b.bandEndAt > 0 && b.bandEndAt < nowUnix ? 1 : 0;
+      return (
+        aEnded - bEnded ||
         a.priorityTier - b.priorityTier ||
         a.subRank - b.subRank ||
         b.anchorStart - a.anchorStart ||
         a.orderWeight - b.orderWeight
-    );
+      );
+    });
     const merged: MonthBand[] = [];
     for (const ent of entries) {
       const prev = merged[merged.length - 1];
@@ -492,6 +504,7 @@ export default function ScheduleCalendarView({
     }
 
     const groups: {
+      endedRank: number;
       tier: number;
       statusRank: number;
       subRank: number;
@@ -504,10 +517,14 @@ export default function ScheduleCalendarView({
     for (const ev of timedEvents) {
       const evStartDay = getJstDayStartUnix(ev.startAt);
       const evEndDay = getJstDayStartUnix(ev.endAt);
+      const evStatus = getStatusRank(ev);
+      const evEnded = evStatus === 2;
       const rows: ScheduleItem[] = [ev];
 
       const startGachas = gachas.filter((g) => {
         if (consumedGachas.has(g.id)) return false;
+        // 開催中のイベント内でも、すでに終了した第1弾PU等は下側の終了済みエリアへ送る
+        if (!evEnded && getStatusRank(g) === 2) return false;
         const gDay = getJstDayStartUnix(g.startAt);
         return (
           gDay === evStartDay ||
@@ -538,6 +555,7 @@ export default function ScheduleCalendarView({
 
       const midGachas = gachas.filter((g) => {
         if (consumedGachas.has(g.id)) return false;
+        if (!evEnded && getStatusRank(g) === 2) return false;
         const gDay = getJstDayStartUnix(g.startAt);
         return gDay > evStartDay && gDay <= evEndDay;
       });
@@ -547,9 +565,9 @@ export default function ScheduleCalendarView({
         rows.push(g);
       }
 
-      const evStatus = getStatusRank(ev);
       const tier = !viewingCurrentWindow ? 0 : evStatus === 0 ? 0 : 9;
       groups.push({
+        endedRank: evStatus === 2 ? 1 : 0,
         tier,
         statusRank: evStatus,
         subRank: 0,
@@ -570,6 +588,7 @@ export default function ScheduleCalendarView({
       const st = hasLiveGacha ? 0 : hasUpcomingGacha ? 1 : getStatusRank(p);
       const tier = !viewingCurrentWindow ? 1 : st === 0 ? 1 : 9;
       groups.push({
+        endedRank: st === 2 ? 1 : 0,
         tier,
         statusRank: st,
         subRank: 0,
@@ -579,12 +598,13 @@ export default function ScheduleCalendarView({
       });
     }
 
-    // 3. イベントに紐付かないピックアップ
+    // 3. イベントに紐付かないピックアップ（および終了済みPU）
     for (const g of gachas) {
       if (consumedGachas.has(g.id)) continue;
       const st = getStatusRank(g);
       const tier = !viewingCurrentWindow ? 1 : st === 0 ? 1 : 9;
       groups.push({
+        endedRank: st === 2 ? 1 : 0,
         tier,
         statusRank: st,
         subRank: 1,
@@ -600,6 +620,7 @@ export default function ScheduleCalendarView({
       const st = getStatusRank(perm);
       if (perm.category === "custom" || perm.category === "external") {
         groups.push({
+          endedRank: st === 2 ? 1 : 0,
           tier: 10,
           statusRank: st,
           subRank: perm.category === "custom" ? 0 : 1,
@@ -609,6 +630,7 @@ export default function ScheduleCalendarView({
         });
       } else {
         groups.push({
+          endedRank: st === 2 ? 1 : 0,
           tier: 2,
           statusRank: st,
           subRank: isStoryAdditionItem(perm) ? 0 : 1,
@@ -644,9 +666,10 @@ export default function ScheduleCalendarView({
       }
 
       groups.push({
+        endedRank: st === 2 ? 1 : 0,
         tier,
-        // Keep active raids at the top of each category tier, then chronological by start date
-        statusRank: tier >= 4 && tier <= 8 ? (st === 0 ? 0 : 1) : st,
+        // Keep active raids at the top of each category tier, upcoming next, and already ended grouped cleanly at the bottom
+        statusRank: st,
         subRank,
         anchorDay: getJstDayStartUnix(item.startAt),
         key: item.id,
@@ -656,6 +679,7 @@ export default function ScheduleCalendarView({
 
     groups.sort(
       (a, b) =>
+        a.endedRank - b.endedRank ||
         a.tier - b.tier ||
         a.statusRank - b.statusRank ||
         a.subRank - b.subRank ||
@@ -673,8 +697,8 @@ export default function ScheduleCalendarView({
   }, [filteredItems, windowStartUnix, windowEndUnix, todayDayStartUnix, nowUnix]);
 
   const monthlyCardGroups = useMemo(
-    () => buildMonthlyCardBands(filteredItems, timelineYear),
-    [filteredItems, timelineYear]
+    () => buildMonthlyCardBands(filteredItems, timelineYear, nowUnix),
+    [filteredItems, timelineYear, nowUnix]
   );
 
   const externalCount = useMemo(

@@ -643,7 +643,7 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
     const height = Math.max(container.clientHeight, 260);
 
     const threeScene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.05, 80);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.03, 80);
     const camPos = activeCut.cameraPos || [0.3, 1.3, 3.4];
     const camTarget = activeCut.cameraTarget || [0, 0.52, 0];
     camera.position.set(camPos[0], camPos[1], camPos[2]);
@@ -666,9 +666,10 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 0.9;
-    controls.maxDistance = 9.0;
-    controls.maxPolarAngle = Math.PI * 0.56;
+    controls.minDistance = 0.35;
+    controls.maxDistance = 16.0;
+    controls.minPolarAngle = 0.05;
+    controls.maxPolarAngle = Math.PI * 0.85;
     controls.target.set(camTarget[0], camTarget[1], camTarget[2]);
     controls.update();
 

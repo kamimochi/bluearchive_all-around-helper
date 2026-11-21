@@ -199,7 +199,7 @@ export function Asset3dViewer({
     scene.background = new THREE.Color(cfg.bg);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 500);
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.03, 500);
     camera.position.set(0, 2, 6);
     cameraRef.current = camera;
 
@@ -218,6 +218,8 @@ export function Asset3dViewer({
     controls.dampingFactor = 0.08;
     controls.maxDistance = 120;
     controls.minDistance = 0.2;
+    controls.minPolarAngle = 0.05;
+    controls.maxPolarAngle = Math.PI * 0.88;
     controlsRef.current = controls;
 
     // Bright Blue Archive anime / studio lighting
@@ -250,8 +252,28 @@ export function Asset3dViewer({
           (gltf) => {
             if (cancelled) return;
             const root = gltf.scene;
+            if (kind === "furniture") {
+              root.traverse((obj) => {
+                if ((obj as THREE.Mesh).isMesh) {
+                  const nameCandidate = `${obj.name || ""} ${obj.parent?.name || ""}`;
+                  if (
+                    /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(obj.name || "") ||
+                    /(?:^|\s)[^\s]*_(cover|hole)(?:\s|$)/i.test(nameCandidate)
+                  ) {
+                    obj.visible = false;
+                  }
+                }
+              });
+            }
             // Compute bounding box & normalize so floor sits on y=0 and model fits cleanly
-            const box = new THREE.Box3().setFromObject(root);
+            const box = new THREE.Box3();
+            root.updateMatrixWorld(true);
+            root.traverse((obj) => {
+              if ((obj as THREE.Mesh).isMesh && obj.visible) {
+                box.expandByObject(obj, true);
+              }
+            });
+            if (box.isEmpty()) box.setFromObject(root);
             const size = new THREE.Vector3();
             const center = new THREE.Vector3();
             box.getSize(size);
