@@ -14,6 +14,15 @@ import {
   type SdBodyVariantMode,
 } from "@/lib/sdModelHelpers";
 import {
+  buildMotionSequencePresets,
+  getSequenceStepStartOffset,
+  getSequenceTotalDuration,
+  getStepDuration,
+  resolveSequenceGlobalTime,
+  shouldIgnoreSpaceShortcut,
+  type MotionSequenceStep,
+} from "@/lib/sdMotionSequences";
+import {
   type CafeFurnitureMeta,
   type CafeInteractionPack,
   deserializeAnimationClip,
@@ -47,6 +56,10 @@ import {
   VolumeX,
   Eye,
   EyeOff,
+  ListVideo,
+  Repeat,
+  Plus,
+  X,
 } from "lucide-react";
 
 const CAFE_STAGE_BGM_MAP: Record<number, { label: string; src: string }> = {
@@ -103,6 +116,7 @@ interface ParsedClipItem {
   label: string;
   category: SdAnimCategory;
   duration: number;
+  isFurnitureClip?: boolean;
 }
 
 const ANIM_CATEGORY_TABS: { key: SdAnimCategory; label: string }[] = [
@@ -264,7 +278,7 @@ export function SdModelViewer({
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   const [clips, setClips] = useState<ParsedClipItem[]>([]);
-  const [activeCategory, setActiveCategory] = useState<SdAnimCategory>("cafe");
+  const [activeCategory, setActiveCategory] = useState<SdAnimCategory | "sequence">("cafe");
   const [activeClipIdx, setActiveClipIdx] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
@@ -278,6 +292,16 @@ export function SdModelViewer({
   const [fullscreenUiHidden, setFullscreenUiHidden] = useState<boolean>(false);
   const [showDisplaySettings, setShowDisplaySettings] = useState<boolean>(false);
   const [stageBgmMuted, setStageBgmMuted] = useState<boolean>(false);
+
+  // Sequential Motion Chain Playback State
+  const [activeSeqPresetId, setActiveSeqPresetId] = useState<string | null>(null);
+  const [seqSteps, setSeqSteps] = useState<MotionSequenceStep[]>([]);
+  const [seqCurrentStepIdx, setSeqCurrentStepIdx] = useState<number>(0);
+  const [seqLoop, setSeqLoop] = useState<boolean>(true);
+  const [seqMoveLoops, setSeqMoveLoops] = useState<number>(3);
+  const [seqShootLoops, setSeqShootLoops] = useState<number>(3);
+  const [seqIncludeDelay, setSeqIncludeDelay] = useState<boolean>(true);
+  const [seqAddClipIdx, setSeqAddClipIdx] = useState<string>("");
 
   // Interactive Cafe Furniture & Multi-Student State
   const [studentFurnitures, setStudentFurnitures] = useState<CafeFurnitureMeta[]>([]);
@@ -327,6 +351,20 @@ export function SdModelViewer({
   const cafeStageSeqRef = useRef(0);
   const hasFramedFurnIdRef = useRef<number | null>(null);
   const isScrubbingRef = useRef(false);
+  const seqRuntimeRef = useRef<{
+    active: boolean;
+    steps: MotionSequenceStep[];
+    stepIndex: number;
+    stepElapsed: number;
+    loopSequence: boolean;
+  }>({
+    active: false,
+    steps: [],
+    stepIndex: 0,
+    stepElapsed: 0,
+    loopSequence: true,
+  });
+
   isPlayingRef.current = isPlaying;
   speedRef.current = playbackSpeed;
   autoRotateRef.current = autoRotate;
@@ -335,6 +373,7 @@ export function SdModelViewer({
   showCafeFurnitureRef.current = showCafeFurniture;
   cafeGroupModeRef.current = cafeGroupMode;
   studentFurnituresRef.current = studentFurnitures;
+  seqRuntimeRef.current.loopSequence = seqLoop;
 
   const formatTime = (t: number) => `${Math.max(0, t).toFixed(2)}s`;
 
@@ -356,10 +395,23 @@ export function SdModelViewer({
     }
   };
 
+  const stopSequenceMode = useCallback(() => {
+    seqRuntimeRef.current.active = false;
+    seqRuntimeRef.current.steps = [];
+    seqRuntimeRef.current.stepIndex = 0;
+    seqRuntimeRef.current.stepElapsed = 0;
+    setActiveSeqPresetId(null);
+    setSeqSteps([]);
+    setSeqCurrentStepIdx(0);
+  }, []);
+
   const applyClipSelection = useCallback(
-    (idx: number, autoPlay = true, preserveCoSelection = false) => {
+    (idx: number, autoPlay = true, preserveCoSelection = false, keepSequence = false) => {
       const ctx = threeRef.current;
       if (!ctx || !ctx.mixer || !ctx.rawClips[idx]) return;
+      if (!keepSequence && seqRuntimeRef.current.active) {
+        stopSequenceMode();
+      }
       const clip = ctx.rawClips[idx];
       if (ctx.model) {
         applyClipPropVisibility(ctx.model, clip, bodyVariantRef.current);
@@ -368,31 +420,33 @@ export function SdModelViewer({
       const prevWasFurn = Boolean(
         (ctx.activeAction?.getClip() as TaggedAnimationClip | undefined)?.__furnId
       );
-      if (ctx.activeAction && ctx.activeAction !== nextAction) {
-        if (prevWasFurn || clip.__furnId) {
-          ctx.activeAction.stop();
-        } else {
-          ctx.activeAction.fadeOut(0.16);
-        }
+      if (keepSequence || prevWasFurn || clip.__furnId) {
+        ctx.mixer.stopAllAction();
+      } else if (ctx.activeAction && ctx.activeAction !== nextAction) {
+        ctx.activeAction.fadeOut(0.16);
       }
       nextAction.reset();
       nextAction.enabled = true;
       nextAction.setEffectiveTimeScale(1);
       nextAction.setEffectiveWeight(1);
+      nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.paused = !autoPlay;
       nextAction.play();
       if (!autoPlay) {
         ctx.mixer.update(0);
       }
       ctx.activeAction = nextAction;
+      isPlayingRef.current = autoPlay;
       setActiveClipIdx(idx);
       setIsPlaying(autoPlay);
-      if (timeSliderRef.current) {
-        timeSliderRef.current.max = String(Math.max(0.01, clip.duration));
-        timeSliderRef.current.value = "0";
-      }
-      if (timeTextRef.current) {
-        timeTextRef.current.textContent = `0.00s / ${formatTime(clip.duration)}`;
+      if (!keepSequence) {
+        if (timeSliderRef.current) {
+          timeSliderRef.current.max = String(Math.max(0.01, clip.duration));
+          timeSliderRef.current.value = "0";
+        }
+        if (timeTextRef.current) {
+          timeTextRef.current.textContent = `0.00s / ${formatTime(clip.duration)}`;
+        }
       }
 
       // Coordinate Cafe furniture mode sync when selecting any clip
@@ -450,7 +504,38 @@ export function SdModelViewer({
         }
       }
     },
-    [studentId, modelFile]
+    [studentId, modelFile, stopSequenceMode]
+  );
+
+  const startSequence = useCallback(
+    (presetId: string, steps: MotionSequenceStep[], startStepIdx = 0) => {
+      const ctx = threeRef.current;
+      if (!ctx?.mixer || steps.length === 0) return;
+      const safeIdx = Math.min(Math.max(startStepIdx, 0), steps.length - 1);
+      const step = steps[safeIdx];
+      seqRuntimeRef.current.active = true;
+      seqRuntimeRef.current.steps = steps;
+      seqRuntimeRef.current.stepIndex = safeIdx;
+      seqRuntimeRef.current.stepElapsed = 0;
+
+      setActiveSeqPresetId(presetId);
+      setSeqSteps(steps);
+      setSeqCurrentStepIdx(safeIdx);
+      setActiveCategory("sequence");
+
+      applyClipSelection(step.clipIndex, true, false, true);
+
+      const totalDur = Math.max(0.01, getSequenceTotalDuration(steps));
+      const startOffset = getSequenceStepStartOffset(steps, safeIdx);
+      if (timeSliderRef.current) {
+        timeSliderRef.current.max = String(totalDur);
+        timeSliderRef.current.value = String(startOffset);
+      }
+      if (timeTextRef.current) {
+        timeTextRef.current.textContent = `${formatTime(startOffset)} / ${formatTime(totalDur)}`;
+      }
+    },
+    [applyClipSelection]
   );
 
   const handleResetCamera = useCallback(() => {
@@ -483,6 +568,8 @@ export function SdModelViewer({
     setBodyVariant("auto");
     bodyVariantRef.current = "auto";
     setIsPlaying(true);
+    isPlayingRef.current = true;
+    stopSequenceMode();
 
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 320);
@@ -582,6 +669,50 @@ export function SdModelViewer({
     });
     resizeObserver.observe(container);
 
+    const advanceSequenceToStep = (
+      nextStepIdx: number,
+      overflowSec: number
+    ) => {
+      const seq = seqRuntimeRef.current;
+      const nextStep = seq.steps[nextStepIdx];
+      const nextClip = nextStep ? ctxObj.rawClips[nextStep.clipIndex] : undefined;
+      if (!ctxObj.mixer || !nextStep || !nextClip) return;
+
+      if (ctxObj.model) {
+        applyClipPropVisibility(ctxObj.model, nextClip, bodyVariantRef.current);
+      }
+
+      const prevAction = ctxObj.activeAction;
+      const prevDur = Math.max(0.01, prevAction?.getClip().duration || 0.5);
+      const nextDur = Math.max(0.01, nextClip.duration || 0.5);
+      const nextAction = ctxObj.mixer.clipAction(nextClip);
+      const initialStepElapsed = Math.min(Math.max(0, overflowSec), Math.max(0, nextDur * 0.1));
+
+      nextAction.reset();
+      nextAction.enabled = true;
+      nextAction.setEffectiveTimeScale(1);
+      nextAction.setEffectiveWeight(1);
+      nextAction.setLoop(THREE.LoopRepeat, Infinity);
+      nextAction.time = initialStepElapsed % nextDur;
+      nextAction.play();
+      nextAction.paused = false;
+
+      if (prevAction && prevAction !== nextAction) {
+        const fadeSec = Math.min(0.1, prevDur * 0.2, nextDur * 0.2);
+        nextAction.crossFadeFrom(prevAction, fadeSec, false);
+      } else {
+        ctxObj.mixer.update(0);
+      }
+
+      ctxObj.activeAction = nextAction;
+      seq.stepIndex = nextStepIdx;
+      seq.stepElapsed = initialStepElapsed;
+      if (!disposed) {
+        setSeqCurrentStepIdx(nextStepIdx);
+        setActiveClipIdx(nextStep.clipIndex);
+      }
+    };
+
     const clock = new THREE.Clock();
     const renderLoop = () => {
       if (disposed) return;
@@ -590,17 +721,59 @@ export function SdModelViewer({
 
       if (ctxObj.mixer && ctxObj.activeAction) {
         if (isPlayingRef.current && !isScrubbingRef.current) {
+          const dt = delta * speedRef.current;
           ctxObj.activeAction.paused = false;
-          ctxObj.mixer.update(delta * speedRef.current);
-          const clipDur = Math.max(0.01, ctxObj.activeAction.getClip().duration);
-          const rawTime = ctxObj.activeAction.time;
-          syncCafeStageToTime(rawTime);
-          const curTime = rawTime % clipDur;
-          if (timeSliderRef.current) {
-            timeSliderRef.current.value = String(curTime);
-          }
-          if (timeTextRef.current) {
-            timeTextRef.current.textContent = `${formatTime(curTime)} / ${formatTime(clipDur)}`;
+          ctxObj.mixer.update(dt);
+
+          if (seqRuntimeRef.current.active && seqRuntimeRef.current.steps.length > 0) {
+            const seq = seqRuntimeRef.current;
+            const curStep = seq.steps[seq.stepIndex];
+            if (curStep) {
+              const curStepDur = getStepDuration(curStep);
+              seq.stepElapsed += dt;
+              if (seq.stepElapsed >= curStepDur) {
+                const overflow = seq.stepElapsed - curStepDur;
+                const nextIdx = seq.stepIndex + 1;
+                if (nextIdx < seq.steps.length) {
+                  advanceSequenceToStep(nextIdx, overflow);
+                } else if (seq.loopSequence) {
+                  advanceSequenceToStep(0, overflow);
+                } else {
+                  seq.stepElapsed = curStepDur;
+                  ctxObj.activeAction.paused = true;
+                  isPlayingRef.current = false;
+                  if (!disposed) setIsPlaying(false);
+                }
+              }
+
+              const activeStepNow = seq.steps[seq.stepIndex];
+              if (activeStepNow) {
+                const totalDur = Math.max(0.01, getSequenceTotalDuration(seq.steps));
+                const globalTime = Math.min(
+                  totalDur,
+                  getSequenceStepStartOffset(seq.steps, seq.stepIndex) +
+                    Math.min(seq.stepElapsed, getStepDuration(activeStepNow))
+                );
+                if (timeSliderRef.current) {
+                  timeSliderRef.current.max = String(totalDur);
+                  timeSliderRef.current.value = String(globalTime);
+                }
+                if (timeTextRef.current) {
+                  timeTextRef.current.textContent = `${formatTime(globalTime)} / ${formatTime(totalDur)}`;
+                }
+              }
+            }
+          } else {
+            const clipDur = Math.max(0.01, ctxObj.activeAction.getClip().duration);
+            const rawTime = ctxObj.activeAction.time;
+            syncCafeStageToTime(rawTime);
+            const curTime = rawTime % clipDur;
+            if (timeSliderRef.current) {
+              timeSliderRef.current.value = String(curTime);
+            }
+            if (timeTextRef.current) {
+              timeTextRef.current.textContent = `${formatTime(curTime)} / ${formatTime(clipDur)}`;
+            }
           }
         }
       }
@@ -744,6 +917,7 @@ export function SdModelViewer({
               label: formatAnimLabel(c.name || `Motion_${index}`),
               category: classifyClipCategory(c.name || ""),
               duration: c.duration || 0,
+              isFurnitureClip: false,
             }));
 
             setClips(parsed);
@@ -943,6 +1117,7 @@ export function SdModelViewer({
             ),
             category: "cafe",
             duration: c.duration || 0,
+            isFurnitureClip: true,
           };
         }
         return {
@@ -951,6 +1126,7 @@ export function SdModelViewer({
           label: formatAnimLabel(c.name || `Motion_${index}`),
           category: classifyClipCategory(c.name || ""),
           duration: c.duration || 0,
+          isFurnitureClip: false,
         };
       });
       studentFurnituresRef.current = furnList;
@@ -1453,13 +1629,62 @@ export function SdModelViewer({
     return map;
   }, [clips]);
 
+  const sequencePresets = useMemo(
+    () =>
+      buildMotionSequencePresets(clips, {
+        moveLoops: seqMoveLoops,
+        shootLoops: seqShootLoops,
+        includeAttackDelay: seqIncludeDelay,
+      }),
+    [clips, seqMoveLoops, seqShootLoops, seqIncludeDelay]
+  );
+
+  const sequenceAddableClips = useMemo(
+    () => clips.filter((c) => !c.isFurnitureClip),
+    [clips]
+  );
+
+  const rebuildActivePresetIfAuto = (
+    nextMoveLoops: number,
+    nextShootLoops: number,
+    nextIncludeDelay: boolean
+  ) => {
+    if (!activeSeqPresetId || activeSeqPresetId === "custom") return;
+    const rebuilt = buildMotionSequencePresets(clips, {
+      moveLoops: nextMoveLoops,
+      shootLoops: nextShootLoops,
+      includeAttackDelay: nextIncludeDelay,
+    });
+    const found = rebuilt.find((p) => p.id === activeSeqPresetId);
+    if (found) {
+      startSequence(found.id, found.steps, 0);
+    }
+  };
+
   const visibleClips = useMemo(() => {
+    if (activeCategory === "sequence") return [];
     return clips.filter((c) => c.category === activeCategory);
   }, [clips, activeCategory]);
 
-  const handleTogglePlay = () => {
+  const handleTogglePlay = useCallback(() => {
     const ctx = threeRef.current;
-    const next = !isPlaying;
+    const seq = seqRuntimeRef.current;
+    const next = !isPlayingRef.current;
+
+    if (next && seq.active && !seq.loopSequence && seq.steps.length > 0) {
+      const lastIdx = seq.steps.length - 1;
+      const curStep = seq.steps[seq.stepIndex];
+      if (
+        curStep &&
+        seq.stepIndex >= lastIdx &&
+        seq.stepElapsed >= getStepDuration(curStep) - 0.005
+      ) {
+        startSequence(activeSeqPresetId || "custom", seq.steps, 0);
+        return;
+      }
+    }
+
+    isPlayingRef.current = next;
     setIsPlaying(next);
     if (ctx?.activeAction) {
       ctx.activeAction.paused = !next;
@@ -1472,13 +1697,76 @@ export function SdModelViewer({
         if (co.action) co.action.paused = !next;
       }
     }
-  };
+  }, [activeSeqPresetId, startSequence]);
+
+  // PC Spacebar Play/Pause shortcut when model is ready
+  useEffect(() => {
+    if (loadPhase !== "ready") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.code === "Space" || e.key === " ") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (shouldIgnoreSpaceShortcut(e.target)) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        handleTogglePlay();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [loadPhase, handleTogglePlay]);
 
   const handleScrub = (nextSec: number) => {
     const ctx = threeRef.current;
-    if (!ctx?.activeAction || !ctx.mixer) return;
+    if (!ctx?.mixer) return;
+    const seq = seqRuntimeRef.current;
+
+    if (seq.active && seq.steps.length > 0) {
+      const totalDur = Math.max(0.01, getSequenceTotalDuration(seq.steps));
+      const clamped = Math.min(Math.max(nextSec, 0), totalDur);
+      const { stepIndex, stepElapsed, clipLocalTime } = resolveSequenceGlobalTime(
+        seq.steps,
+        clamped
+      );
+      const step = seq.steps[stepIndex];
+      const clip = step ? ctx.rawClips[step.clipIndex] : undefined;
+      if (!step || !clip) return;
+
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      ctx.mixer.stopAllAction();
+      if (ctx.model) {
+        applyClipPropVisibility(ctx.model, clip, bodyVariantRef.current);
+      }
+      const act = ctx.mixer.clipAction(clip);
+      act.reset();
+      act.enabled = true;
+      act.setEffectiveTimeScale(1);
+      act.setEffectiveWeight(1);
+      act.setLoop(THREE.LoopRepeat, Infinity);
+      act.time = clipLocalTime;
+      act.play();
+      ctx.mixer.update(0);
+      act.paused = true;
+      ctx.activeAction = act;
+
+      seq.stepIndex = stepIndex;
+      seq.stepElapsed = stepElapsed;
+      setSeqCurrentStepIdx(stepIndex);
+      setActiveClipIdx(step.clipIndex);
+
+      if (timeSliderRef.current) {
+        timeSliderRef.current.max = String(totalDur);
+        timeSliderRef.current.value = String(clamped);
+      }
+      if (timeTextRef.current) {
+        timeTextRef.current.textContent = `${formatTime(clamped)} / ${formatTime(totalDur)}`;
+      }
+      return;
+    }
+
+    if (!ctx.activeAction) return;
     const dur = Math.max(0.01, ctx.activeAction.getClip().duration);
     const clamped = Math.min(Math.max(nextSec, 0), dur);
+    isPlayingRef.current = false;
     setIsPlaying(false);
     ctx.activeAction.paused = false;
     ctx.activeAction.time = clamped;
@@ -1495,6 +1783,21 @@ export function SdModelViewer({
 
   const handleStepFrame = (deltaFrames: number) => {
     const ctx = threeRef.current;
+    const seq = seqRuntimeRef.current;
+    if (seq.active && seq.steps.length > 0) {
+      const totalDur = Math.max(0.01, getSequenceTotalDuration(seq.steps));
+      const curStep = seq.steps[seq.stepIndex];
+      const curGlobal = curStep
+        ? getSequenceStepStartOffset(seq.steps, seq.stepIndex) +
+          Math.min(seq.stepElapsed, getStepDuration(curStep))
+        : 0;
+      let next = curGlobal + deltaFrames / 30;
+      if (next < 0) next = totalDur + next;
+      if (next > totalDur) next = next % totalDur;
+      handleScrub(Math.min(Math.max(next, 0), totalDur));
+      return;
+    }
+
     if (!ctx?.activeAction) return;
     const dur = Math.max(0.01, ctx.activeAction.getClip().duration);
     const cur = ctx.activeAction.time % dur;
@@ -1553,7 +1856,13 @@ export function SdModelViewer({
           </span>
           {loadPhase === "ready" && (
             <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-slate-950/60 backdrop-blur-md text-slate-200 text-[10px] font-semibold border border-white/10">
-              左ドラッグ回転 ・ 右ドラッグ移動 ・ ホイール/ピンチ拡大縮小
+              左ドラッグ回転 ・ 右ドラッグ移動 ・ ホイール拡大縮小 ・ Space 再生/停止
+            </span>
+          )}
+          {loadPhase === "ready" && activeSeqPresetId && seqSteps[seqCurrentStepIdx] && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600/90 backdrop-blur-md text-white text-[10.5px] font-black border border-emerald-300/40 shadow">
+              <ListVideo className="w-3 h-3" />
+              一連再生 {seqCurrentStepIdx + 1}/{seqSteps.length}: {seqSteps[seqCurrentStepIdx].label}
             </span>
           )}
         </div>
@@ -1667,6 +1976,7 @@ export function SdModelViewer({
             type="button"
             onClick={handleTogglePlay}
             disabled={loadPhase !== "ready"}
+            title="再生 / 一時停止 (Space)"
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00aeef] hover:bg-[#0095cf] disabled:opacity-40 text-white text-[11px] font-black transition cursor-pointer shrink-0"
           >
             {isPlaying ? (
@@ -2006,7 +2316,7 @@ export function SdModelViewer({
           );
         })()}
 
-        {/* Motion Category Tabs */}
+        {/* Motion Category Tabs & Sequential Motion Playback */}
         {clips.length > 0 && (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-1">
@@ -2029,29 +2339,364 @@ export function SdModelViewer({
                   );
                 }
               )}
+
+              <button
+                type="button"
+                onClick={() => setActiveCategory("sequence")}
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black border transition cursor-pointer ${
+                  activeCategory === "sequence"
+                    ? activeSeqPresetId
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-[#163a63] text-white border-[#163a63]"
+                    : activeSeqPresetId
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50"
+                }`}
+                title="移動号令→走り→停止、攻撃号令→開始→射撃→リロードなどの連続動作を繋げて再生"
+              >
+                <ListVideo className="w-3 h-3" />
+                一連の動作
+                {activeSeqPresetId && (
+                  <span className="ml-0.5 px-1 rounded bg-black/15 text-[9px]">
+                    再生中
+                  </span>
+                )}
+              </button>
             </div>
 
-            {/* Motion Clip Chips */}
-            <div className="flex flex-wrap items-center gap-1 max-h-[68px] overflow-y-auto pr-1">
-              {visibleClips.map((c) => {
-                const active = activeClipIdx === c.index;
-                return (
+            {activeCategory === "sequence" ? (
+              <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/45 p-2 space-y-1.5">
+                {/* Preset Buttons */}
+                <div className="flex flex-wrap items-center gap-1">
+                  {sequencePresets.map((preset) => {
+                    const active = activeSeqPresetId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => startSequence(preset.id, preset.steps, 0)}
+                        title={`${preset.shortDesc} (${getSequenceTotalDuration(preset.steps).toFixed(2)}s)`}
+                        className={`px-2 py-0.5 rounded-lg text-[10.5px] font-black border transition cursor-pointer ${
+                          active
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                            : "bg-white text-slate-700 border-emerald-200 hover:bg-emerald-50 hover:border-emerald-400"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+
                   <button
-                    key={c.index}
                     type="button"
-                    onClick={() => applyClipSelection(c.index, true)}
-                    title={`${c.rawName} (${c.duration.toFixed(2)}s)`}
+                    onClick={() => {
+                      if (seqSteps.length > 0) {
+                        startSequence("custom", seqSteps, 0);
+                      } else {
+                        const cur =
+                          clips.find((c) => c.index === activeClipIdx && !c.isFurnitureClip) ||
+                          sequenceAddableClips[0];
+                        if (!cur) return;
+                        startSequence(
+                          "custom",
+                          [
+                            {
+                              id: `custom_${Date.now()}_${cur.index}`,
+                              clipIndex: cur.index,
+                              rawName: cur.rawName,
+                              label: cur.label,
+                              repeat: 1,
+                              duration: Math.max(0.01, cur.duration || 0.01),
+                            },
+                          ],
+                          0
+                        );
+                      }
+                    }}
                     className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                      active
-                        ? "bg-sky-500 text-white border-sky-500 shadow-2xs"
-                        : "bg-white text-slate-700 border-slate-200 hover:border-sky-300 hover:bg-sky-50/50"
+                      activeSeqPresetId === "custom"
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-indigo-50"
                     }`}
                   >
-                    {c.label}
+                    カスタム
                   </button>
-                );
-              })}
-            </div>
+
+                  {activeSeqPresetId && (
+                    <button
+                      type="button"
+                      onClick={() => stopSequenceMode()}
+                      className="ml-auto px-2 py-0.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold transition cursor-pointer"
+                    >
+                      一連停止
+                    </button>
+                  )}
+                </div>
+
+                {/* Compact Sequence Options & Clip Append */}
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                  {sequencePresets.some((p) => p.hasDelayClip) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextDelay = !seqIncludeDelay;
+                        setSeqIncludeDelay(nextDelay);
+                        rebuildActivePresetIfAuto(seqMoveLoops, seqShootLoops, nextDelay);
+                      }}
+                      title="ゲーム内戦闘のように射撃と射撃の間に攻撃待機(Attack_Delay)を挟みます"
+                      className={`px-2 py-0.5 rounded-md font-bold border transition cursor-pointer ${
+                        seqIncludeDelay
+                          ? "bg-amber-100 text-amber-900 border-amber-300"
+                          : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      攻撃待機: {seqIncludeDelay ? "挟む" : "なし"}
+                    </button>
+                  )}
+
+                  {sequencePresets.some((p) => p.hasMove) && (
+                    <div className="inline-flex items-center gap-0.5 bg-white rounded-md border border-slate-200 px-1 py-0.5">
+                      <span className="text-slate-500 font-bold px-0.5">移動:</span>
+                      {[2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => {
+                            setSeqMoveLoops(n);
+                            rebuildActivePresetIfAuto(n, seqShootLoops, seqIncludeDelay);
+                          }}
+                          className={`px-1.5 py-0 rounded font-black cursor-pointer ${
+                            seqMoveLoops === n
+                              ? "bg-emerald-600 text-white"
+                              : "text-slate-600 hover:bg-emerald-50"
+                          }`}
+                        >
+                          ×{n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {sequencePresets.some((p) => p.hasAttack) && (
+                    <div className="inline-flex items-center gap-0.5 bg-white rounded-md border border-slate-200 px-1 py-0.5">
+                      <span className="text-slate-500 font-bold px-0.5">射撃:</span>
+                      {[2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => {
+                            setSeqShootLoops(n);
+                            rebuildActivePresetIfAuto(seqMoveLoops, n, seqIncludeDelay);
+                          }}
+                          className={`px-1.5 py-0 rounded font-black cursor-pointer ${
+                            seqShootLoops === n
+                              ? "bg-emerald-600 text-white"
+                              : "text-slate-600 hover:bg-emerald-50"
+                          }`}
+                        >
+                          ×{n}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSeqLoop((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold border transition cursor-pointer ${
+                      seqLoop
+                        ? "bg-sky-100 text-sky-800 border-sky-300"
+                        : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Repeat className="w-3 h-3" />
+                    {seqLoop ? "ループON" : "1回再生"}
+                  </button>
+
+                  {sequenceAddableClips.length > 0 && (
+                    <div className="inline-flex items-center gap-1 ml-auto">
+                      <select
+                        value={seqAddClipIdx}
+                        onChange={(e) => setSeqAddClipIdx(e.target.value)}
+                        className="max-w-[140px] px-1.5 py-0.5 rounded-md border border-slate-200 bg-white text-[10px] font-bold text-slate-700 outline-none focus:border-sky-400"
+                      >
+                        <option value="">＋モーションを追加...</option>
+                        {sequenceAddableClips.map((c) => (
+                          <option key={c.index} value={String(c.index)}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={!seqAddClipIdx}
+                        onClick={() => {
+                          const targetIdx = Number(seqAddClipIdx);
+                          const clip = sequenceAddableClips.find((c) => c.index === targetIdx);
+                          if (!clip) return;
+                          const newStep: MotionSequenceStep = {
+                            id: `custom_${Date.now()}_${clip.index}_${seqSteps.length}`,
+                            clipIndex: clip.index,
+                            rawName: clip.rawName,
+                            label: clip.label,
+                            repeat: 1,
+                            duration: Math.max(0.01, clip.duration || 0.01),
+                          };
+                          const updated = [...seqSteps, newStep];
+                          setSeqAddClipIdx("");
+                          if (seqRuntimeRef.current.active && seqSteps.length > 0) {
+                            seqRuntimeRef.current.steps = updated;
+                            setSeqSteps(updated);
+                            setActiveSeqPresetId("custom");
+                            if (timeSliderRef.current) {
+                              timeSliderRef.current.max = String(
+                                Math.max(0.01, getSequenceTotalDuration(updated))
+                              );
+                            }
+                          } else {
+                            startSequence("custom", updated, 0);
+                          }
+                        }}
+                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-[#00aeef] hover:bg-[#0095cf] disabled:opacity-40 text-white font-black transition cursor-pointer"
+                        title="選択したモーションを流れの末尾に追加"
+                      >
+                        <Plus className="w-3 h-3" />
+                        追加
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Sequence Step Flow Strip */}
+                {seqSteps.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1 max-h-[78px] overflow-y-auto pt-0.5">
+                    {seqSteps.map((step, idx) => {
+                      const isCur = Boolean(activeSeqPresetId) && seqCurrentStepIdx === idx;
+                      return (
+                        <React.Fragment key={step.id}>
+                          {idx > 0 && (
+                            <span className="text-[10px] font-black text-emerald-500">→</span>
+                          )}
+                          <div
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10.5px] font-bold transition ${
+                              isCur
+                                ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => startSequence(activeSeqPresetId || "custom", seqSteps, idx)}
+                              title={`${step.label} (${step.duration.toFixed(2)}s × ${step.repeat}回) / クリックでこの工程から再生`}
+                              className="cursor-pointer hover:underline text-left"
+                            >
+                              {step.label}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const nextRep = step.repeat >= 5 ? 1 : step.repeat + 1;
+                                const updated = seqSteps.map((s, i) =>
+                                  i === idx ? { ...s, repeat: nextRep } : s
+                                );
+                                setSeqSteps(updated);
+                                setActiveSeqPresetId("custom");
+                                if (seqRuntimeRef.current.active) {
+                                  seqRuntimeRef.current.steps = updated;
+                                  if (
+                                    idx === seqRuntimeRef.current.stepIndex &&
+                                    seqRuntimeRef.current.stepElapsed >= getStepDuration(updated[idx])
+                                  ) {
+                                    seqRuntimeRef.current.stepElapsed %= Math.max(
+                                      0.01,
+                                      updated[idx].duration
+                                    );
+                                  }
+                                  if (timeSliderRef.current) {
+                                    timeSliderRef.current.max = String(
+                                      Math.max(0.01, getSequenceTotalDuration(updated))
+                                    );
+                                  }
+                                }
+                              }}
+                              title="クリックで繰り返し回数を変更 (1〜5回)"
+                              className={`px-1 rounded text-[9.5px] font-black cursor-pointer ${
+                                isCur
+                                  ? "bg-white/25 text-white hover:bg-white/35"
+                                  : "bg-slate-100 text-slate-700 hover:bg-amber-100"
+                              }`}
+                            >
+                              ×{step.repeat}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const updated = seqSteps.filter((_, i) => i !== idx);
+                                if (updated.length === 0) {
+                                  stopSequenceMode();
+                                  return;
+                                }
+                                if (seqRuntimeRef.current.active && idx <= seqCurrentStepIdx) {
+                                  const nextIdx = Math.min(seqCurrentStepIdx, updated.length - 1);
+                                  startSequence("custom", updated, nextIdx);
+                                } else {
+                                  setSeqSteps(updated);
+                                  setActiveSeqPresetId("custom");
+                                  if (seqRuntimeRef.current.active) {
+                                    seqRuntimeRef.current.steps = updated;
+                                    if (timeSliderRef.current) {
+                                      timeSliderRef.current.max = String(
+                                        Math.max(0.01, getSequenceTotalDuration(updated))
+                                      );
+                                    }
+                                  }
+                                }
+                              }}
+                              title="このステップを削除"
+                              className={`rounded p-0.5 cursor-pointer ${
+                                isCur
+                                  ? "text-white/80 hover:text-white"
+                                  : "text-slate-400 hover:text-rose-500"
+                              }`}
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-[10px] font-semibold text-slate-500">
+                    上のプリセット（例: 「移動→攻撃」「攻撃一連」「移動一連」）を選ぶか、右の「＋追加」から連続再生を作成できます。ステップの「×N」クリックで回数調整、Spaceキーでいつでも再生/停止できます。
+                  </p>
+                )}
+              </div>
+            ) : (
+              /* Motion Clip Chips */
+              <div className="flex flex-wrap items-center gap-1 max-h-[68px] overflow-y-auto pr-1">
+                {visibleClips.map((c) => {
+                  const active = !activeSeqPresetId && activeClipIdx === c.index;
+                  return (
+                    <button
+                      key={c.index}
+                      type="button"
+                      onClick={() => applyClipSelection(c.index, true)}
+                      title={`${c.rawName} (${c.duration.toFixed(2)}s)`}
+                      className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
+                        active
+                          ? "bg-sky-500 text-white border-sky-500 shadow-2xs"
+                          : "bg-white text-slate-700 border-slate-200 hover:border-sky-300 hover:bg-sky-50/50"
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

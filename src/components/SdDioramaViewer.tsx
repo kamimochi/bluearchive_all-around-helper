@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { getSdModelGlbUrl } from "@/lib/sdModelUrl";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { applyClipPropVisibility, attachDetachedHaloToHead, computeVisibleBoundingBox } from "@/lib/sdModelHelpers";
+import { shouldIgnoreSpaceShortcut } from "@/lib/sdMotionSequences";
 import type {
   DioramaActorPreset,
   DioramaCutPreset,
@@ -549,6 +550,7 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
   const handleTogglePlay = useCallback(() => {
     const rt = runtimeRef.current;
     const next = !isPlayingRef.current;
+    isPlayingRef.current = next;
     setIsPlaying(next);
     if (rt) {
       for (const act of rt.actors) {
@@ -556,6 +558,20 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (loadPhase !== "ready") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.code === "Space" || e.key === " ") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (shouldIgnoreSpaceShortcut(e.target)) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        handleTogglePlay();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [loadPhase, handleTogglePlay]);
 
   const handleToggleAutoTransition = useCallback(() => {
     const rt = runtimeRef.current;
@@ -1304,6 +1320,7 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
             type="button"
             onClick={handleTogglePlay}
             disabled={loadPhase !== "ready"}
+            title="再生 / 一時停止 (Space)"
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00aeef] hover:bg-[#0095cf] disabled:opacity-40 text-white text-[11px] font-black transition cursor-pointer shrink-0"
           >
             {isPlaying ? (

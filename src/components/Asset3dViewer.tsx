@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Sun,
 } from "lucide-react";
+import { shouldIgnoreSpaceShortcut } from "@/lib/sdMotionSequences";
 
 const R2_PUBLIC_BASE = "https://pub-44491666e4a44d81a755ae3f0e64b83f.r2.dev";
 const MAX_GLB_CACHE = 8;
@@ -131,6 +132,20 @@ export function Asset3dViewer({
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
+
+  useEffect(() => {
+    if (clips.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.code === "Space" || e.key === " ") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (shouldIgnoreSpaceShortcut(e.target)) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        setIsPlaying((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [clips.length]);
 
   useEffect(() => {
     lightModeRef.current = lightMode;
@@ -586,6 +601,7 @@ export function Asset3dViewer({
 
         <div className="pointer-events-none absolute bottom-2 left-2.5 px-2 py-0.5 rounded-md bg-slate-900/55 text-white/90 text-[10px] font-semibold">
           ドラッグ: 360°回転 ・ 右ドラッグ: 移動 ・ ホイール: 拡大縮小
+          {clips.length > 0 ? " ・ Space: 再生/停止" : ""}
         </div>
       </div>
 
@@ -596,6 +612,7 @@ export function Asset3dViewer({
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
+              title="再生 / 一時停止 (Space)"
               className="px-2.5 py-1 rounded-lg bg-[#00aeef] hover:bg-[#0284c7] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
               {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
