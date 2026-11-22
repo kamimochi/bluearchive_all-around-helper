@@ -5,6 +5,7 @@ import Link from "next/link";
 import SchaleHeader from "@/components/SchaleHeader";
 import { LabSubNav } from "@/components/lab/LabSubNav";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJson, fetchCachedJsonStrict } from "@/lib/clientDataCache";
 import { useGlobalBgmJukebox } from "@/components/BgmJukeboxModal";
 import type { ScheduleCatalogData, ScheduleItem } from "@/types/schedule";
 import {
@@ -200,14 +201,11 @@ export default function AnalyticsPage() {
     let cancelled = false;
     setLoading(true);
     Promise.all([
-      fetch("/data/studentsCatalog.json").then((r) => {
-        if (!r.ok) throw new Error(`studentsCatalog HTTP ${r.status}`);
-        return r.json();
-      }),
+      fetchCachedJsonStrict<RawStudentForAnalytics[]>("/data/studentsCatalog.json"),
       fetchScheduleCatalog(),
-      fetch("/data/galleryCharacters.json")
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => []),
+      fetchCachedJson<RawGalleryCharItem[]>("/data/galleryCharacters.json").then(
+        (d) => d || []
+      ),
     ])
       .then(
         ([stData, scData, gcData]: [

@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import {
   Box,
   Calculator,
@@ -172,9 +173,8 @@ export function BossEncyclopediaView({ initialBossId }: { initialBossId?: string
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/data/bossCatalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: BossCatalogData | null) => {
+    fetchCachedJson<BossCatalogData>("/data/bossCatalog.json")
+      .then((j) => {
         if (cancelled) return;
         setData(j);
         if (j?.bosses?.length) {

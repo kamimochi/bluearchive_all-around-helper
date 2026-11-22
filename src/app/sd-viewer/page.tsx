@@ -8,6 +8,7 @@ import { includesHiragana } from "@/lib/searchQueryParser";
 import { SD_MODEL_CATALOG, getSdModelInfo } from "@/lib/sdModelUrl";
 import { SD_DIORAMA_SCENES } from "@/lib/sdDioramaScenes";
 import { toR2AssetUrl } from "@/lib/r2Assets";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import type { BossCatalogData, BossEntry } from "@/components/lab/BossEncyclopediaView";
 import type { FurnitureEntry } from "@/components/lab/ItemsFurnitureView";
 import {
@@ -106,8 +107,7 @@ export default function SdViewerPage() {
     }
 
     let cancelled = false;
-    fetch("/data/studentsIndex.json")
-      .then((r) => (r.ok ? r.json() : null))
+    fetchCachedJson<{ rows?: unknown[][] }>("/data/studentsIndex.json")
       .then((raw) => {
         if (cancelled) return;
         const rows: unknown[][] = Array.isArray(raw?.rows) ? raw.rows : [];
@@ -144,49 +144,54 @@ export default function SdViewerPage() {
     };
   }, []);
 
-  // Lazy-load boss models when Boss 3D tab opens
+  // Lazy-load lightweight boss 3D index (~17 KB) when Boss 3D tab opens
   useEffect(() => {
     if (viewerMode !== "boss" || bossModels.length > 0) return;
     let cancelled = false;
     setBossLoading(true);
-    fetch("/data/bossCatalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: BossCatalogData | null) => {
-        if (cancelled) return;
-        const seen = new Set<string>();
-        const flat: FlatBossModelItem[] = [];
-        for (const b of (j?.bosses || []) as BossEntry[]) {
-          const bossBaseName = b.baseName || b.name;
-          for (const m of b.models || []) {
-            if (seen.has(m.key)) continue;
-            seen.add(m.key);
-            const displayLabel =
-              bossBaseName && !m.label.includes(bossBaseName)
-                ? `${bossBaseName}・${m.label}`
-                : m.label;
-            flat.push({
-              key: m.key,
-              label: displayLabel,
-              bossId: b.id,
-              bossName: bossBaseName,
-              kind: b.kind,
-              armorType: b.armorType,
-              portraitUrl: b.portraitUrl,
-              file: m.file,
-              sizeKB: m.sizeKB,
-              animCount: m.animCount,
-            });
+    (async () => {
+      try {
+        const idxJson = await fetchCachedJson<{ models?: FlatBossModelItem[] }>(
+          "/data/bossModelsIndex.json"
+        );
+        let flat: FlatBossModelItem[] = Array.isArray(idxJson?.models) ? idxJson.models : [];
+        if (flat.length === 0) {
+          const full = await fetchCachedJson<BossCatalogData>("/data/bossCatalog.json");
+          const seen = new Set<string>();
+          for (const b of (full?.bosses || []) as BossEntry[]) {
+            const bossBaseName = b.baseName || b.name;
+            for (const m of b.models || []) {
+              if (seen.has(m.key)) continue;
+              seen.add(m.key);
+              const displayLabel =
+                bossBaseName && !m.label.includes(bossBaseName)
+                  ? `${bossBaseName}・${m.label}`
+                  : m.label;
+              flat.push({
+                key: m.key,
+                label: displayLabel,
+                bossId: b.id,
+                bossName: bossBaseName,
+                kind: b.kind,
+                armorType: b.armorType,
+                portraitUrl: b.portraitUrl,
+                file: m.file,
+                sizeKB: m.sizeKB,
+                animCount: m.animCount,
+              });
+            }
           }
         }
+        if (cancelled) return;
         setBossModels(flat);
         setSelectedBossKey((prev) =>
           flat.some((x) => x.key === prev) ? prev : flat[0]?.key || ""
         );
         setBossLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setBossLoading(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -197,9 +202,8 @@ export default function SdViewerPage() {
     if (viewerMode !== "furniture" || furnItems.length > 0) return;
     let cancelled = false;
     setFurnLoading(true);
-    fetch("/data/furnitureCatalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { furniture?: FurnitureEntry[] } | null) => {
+    fetchCachedJson<{ furniture?: FurnitureEntry[] }>("/data/furnitureCatalog.json")
+      .then((j) => {
         if (cancelled) return;
         const with3d = (j?.furniture || []).filter((f) => Boolean(f.model3d));
         setFurnItems(with3d);

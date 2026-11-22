@@ -18,7 +18,6 @@ import {
   hasSpritePortraitConfig,
   getWikiFileUrl,
 } from "@/lib/spritePortraits";
-import bgmCatalogRaw from "@/lib/bgmCatalog.json";
 import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
 import { findDioramaSceneByCutsceneId } from "@/lib/sdDioramaScenes";
 import { includesHiragana } from "@/lib/searchQueryParser";
@@ -46,26 +45,49 @@ interface BgmCatalogEntry {
   src: string;
 }
 
-const bgmCatalog = bgmCatalogRaw as {
+interface BgmCatalogData {
   tracks: BgmCatalogEntry[];
   byBgmId: Record<string, BgmCatalogEntry>;
-};
+}
 
-function resolveBgmCatalogEntry(titleOrId: string): BgmCatalogEntry | null {
-  if (!titleOrId) return null;
+let bgmCatalogCache: BgmCatalogData | null = null;
+let bgmCatalogPromise: Promise<BgmCatalogData | null> | null = null;
+
+function loadBgmCatalog(): Promise<BgmCatalogData | null> {
+  if (bgmCatalogCache) return Promise.resolve(bgmCatalogCache);
+  if (!bgmCatalogPromise) {
+    bgmCatalogPromise = import("@/lib/bgmCatalog.json")
+      .then((mod) => {
+        const data = ((mod as { default?: BgmCatalogData }).default || mod) as BgmCatalogData;
+        bgmCatalogCache = data;
+        return data;
+      })
+      .catch(() => {
+        bgmCatalogPromise = null;
+        return null;
+      });
+  }
+  return bgmCatalogPromise;
+}
+
+function resolveBgmCatalogEntry(
+  catalog: BgmCatalogData | null,
+  titleOrId: string
+): BgmCatalogEntry | null {
+  if (!catalog || !titleOrId) return null;
   const trimmed = titleOrId.trim();
-  if (bgmCatalog.byBgmId[trimmed]) return bgmCatalog.byBgmId[trimmed];
+  if (catalog.byBgmId[trimmed]) return catalog.byBgmId[trimmed];
   const m = trimmed.match(/^(?:Theme_|BGM_?|BGM #)(\d+)$/i);
   if (m) {
     const numStr = String(parseInt(m[1], 10));
-    if (bgmCatalog.byBgmId[numStr]) return bgmCatalog.byBgmId[numStr];
-    const byTrack = bgmCatalog.tracks.find((t) => t.trackNo === parseInt(m[1], 10));
+    if (catalog.byBgmId[numStr]) return catalog.byBgmId[numStr];
+    const byTrack = catalog.tracks.find((t) => t.trackNo === parseInt(m[1], 10));
     if (byTrack) return byTrack;
   }
   const lower = trimmed.toLowerCase();
-  const byTitle = bgmCatalog.tracks.find((t) => t.title.toLowerCase() === lower);
+  const byTitle = catalog.tracks.find((t) => t.title.toLowerCase() === lower);
   if (byTitle) return byTitle;
-  const byIdTitle = Object.values(bgmCatalog.byBgmId).find(
+  const byIdTitle = Object.values(catalog.byBgmId).find(
     (t) => t.title.toLowerCase() === lower
   );
   return byIdTitle || null;
@@ -133,11 +155,23 @@ function BGMPlayerBlock({
   const [muted, setMuted] = useState(false);
   const [loop, setLoop] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [catalogData, setCatalogData] = useState<BgmCatalogData | null>(bgmCatalogCache);
+
+  useEffect(() => {
+    if (catalogData) return;
+    let cancelled = false;
+    void loadBgmCatalog().then((d) => {
+      if (!cancelled && d) setCatalogData(d);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [catalogData]);
 
   const matchedAsset = assets?.find(
     (a) => a.kind === "bgm" && a.title.toLowerCase() === block.title.toLowerCase()
   );
-  const catalogEntry = resolveBgmCatalogEntry(block.title);
+  const catalogEntry = resolveBgmCatalogEntry(catalogData, block.title);
   const resolvedSrc = toR2AssetUrl(
     block.src || matchedAsset?.src || catalogEntry?.src || ""
   );

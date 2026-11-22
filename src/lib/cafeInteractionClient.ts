@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { R2_PUBLIC_BASE_URL } from "@/lib/r2Assets";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 
 export interface CafeParticipantMeta {
   studentId: number;
@@ -113,9 +114,9 @@ export function prepareSdStudentMaterials(
 
 export function fetchCafeInteractionsCatalog(): Promise<CafeInteractionsCatalog | null> {
   if (!catalogPromise) {
-    catalogPromise = fetch("/data/cafeInteractionsCatalog.json")
-      .then((res) => (res.ok ? (res.json() as Promise<CafeInteractionsCatalog>) : null))
-      .catch(() => null);
+    catalogPromise = fetchCachedJson<CafeInteractionsCatalog>(
+      "/data/cafeInteractionsCatalog.json"
+    );
   }
   return catalogPromise;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -128,10 +128,15 @@ export function Asset3dViewer({
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);
   const isPlayingRef = useRef(true);
   const scrubTimeRef = useRef<number | null>(null);
+  const dirtyFramesRef = useRef<number>(4);
+  const markDirty = useCallback((frames = 4) => {
+    dirtyFramesRef.current = Math.max(dirtyFramesRef.current, frames);
+  }, []);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
-  }, [isPlaying]);
+    markDirty(4);
+  }, [isPlaying, markDirty]);
 
   useEffect(() => {
     if (clips.length === 0) return;
@@ -157,7 +162,8 @@ export function Asset3dViewer({
     lights.hemi.groundColor.setHex(p.hemiGround);
     lights.keyLight.intensity = p.key;
     lights.fillLight.intensity = p.fill;
-  }, [lightMode]);
+    markDirty(4);
+  }, [lightMode, markDirty]);
 
   useEffect(() => {
     const scene = sceneRef.current;
@@ -173,7 +179,8 @@ export function Asset3dViewer({
       scene.add(nextGrid);
       gridRef.current = nextGrid;
     }
-  }, [stageTheme, showGrid]);
+    markDirty(4);
+  }, [stageTheme, showGrid, markDirty]);
 
   useEffect(() => {
     const root = modelRootRef.current;
@@ -190,7 +197,8 @@ export function Asset3dViewer({
         }
       }
     });
-  }, [wireframe]);
+    markDirty(4);
+  }, [wireframe, markDirty]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -236,6 +244,8 @@ export function Asset3dViewer({
     controls.minPolarAngle = 0.05;
     controls.maxPolarAngle = Math.PI * 0.88;
     controlsRef.current = controls;
+    const onControlChange = () => markDirty(4);
+    controls.addEventListener("change", onControlChange);
 
     // Bright Blue Archive anime / studio lighting
     const lp = LIGHT_PRESETS[lightModeRef.current];
@@ -393,6 +403,7 @@ export function Asset3dViewer({
             }
 
             setLoading(false);
+            markDirty(4);
           },
           (err) => {
             if (cancelled) return;
@@ -408,32 +419,60 @@ export function Asset3dViewer({
       });
 
     const clock = new THREE.Clock();
+    const prevCamPos = new THREE.Vector3();
+    const prevTarget = new THREE.Vector3();
+    const onVisibilityChange = () => {
+      clock.getDelta();
+      if (typeof document !== "undefined" && !document.hidden) {
+        markDirty(4);
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+
     let uiTimer = 0;
 
     const animate = () => {
       if (cancelled) return;
       rafId = requestAnimationFrame(animate);
+      if (typeof document !== "undefined" && document.hidden) {
+        clock.getDelta();
+        return;
+      }
       const dt = Math.min(clock.getDelta(), 0.05);
+      prevCamPos.copy(camera.position);
+      prevTarget.copy(controls.target);
       controls.update();
+
+      const camMoved =
+        prevCamPos.distanceToSquared(camera.position) > 1e-10 ||
+        prevTarget.distanceToSquared(controls.target) > 1e-10;
 
       const mixer = mixerRef.current;
       const act = activeActionRef.current;
+      const hasScrub = scrubTimeRef.current !== null;
+      const animActive = Boolean(mixer && act && isPlayingRef.current);
+
       if (mixer && act) {
-        if (scrubTimeRef.current !== null) {
-          act.time = scrubTimeRef.current;
+        if (hasScrub) {
+          act.time = scrubTimeRef.current!;
           mixer.update(0);
           scrubTimeRef.current = null;
         } else if (isPlayingRef.current) {
           mixer.update(dt);
-        }
-        uiTimer += dt;
-        if (uiTimer >= 0.08) {
-          uiTimer = 0;
-          setCurrentTime(act.time);
+          uiTimer += dt;
+          if (uiTimer >= 0.08) {
+            uiTimer = 0;
+            setCurrentTime(act.time);
+          }
         }
       }
 
-      renderer.render(scene, camera);
+      if (animActive || hasScrub || camMoved || dirtyFramesRef.current > 0) {
+        if (dirtyFramesRef.current > 0) dirtyFramesRef.current -= 1;
+        renderer.render(scene, camera);
+      }
     };
     animate();
 
@@ -445,6 +484,7 @@ export function Asset3dViewer({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        markDirty(4);
       }
     });
     ro.observe(container);
@@ -453,7 +493,15 @@ export function Asset3dViewer({
       cancelled = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      controls.removeEventListener("change", onControlChange);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
       controls.dispose();
+      if (mixerRef.current && modelRootRef.current) {
+        mixerRef.current.stopAllAction();
+        mixerRef.current.uncacheRoot(modelRootRef.current);
+      }
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           (obj as THREE.Mesh).geometry?.dispose();
@@ -462,8 +510,11 @@ export function Asset3dViewer({
             : [(obj as THREE.Mesh).material as THREE.Material];
           for (const m of mats) {
             if (!m) continue;
-            const std = m as THREE.MeshStandardMaterial;
-            std.map?.dispose();
+            for (const val of Object.values(m)) {
+              if (val && typeof val === "object" && (val as THREE.Texture).isTexture) {
+                (val as THREE.Texture).dispose();
+              }
+            }
             m.dispose();
           }
         }
@@ -483,6 +534,7 @@ export function Asset3dViewer({
     setSelectedClipIdx(idx);
     setDuration(clips[idx]?.duration || 0);
     setCurrentTime(0);
+    markDirty(4);
   };
 
   const handleResetCamera = () => {
@@ -490,6 +542,7 @@ export function Asset3dViewer({
     cameraRef.current.position.copy(defaultCamRef.current.pos);
     controlsRef.current.target.copy(defaultCamRef.current.target);
     controlsRef.current.update();
+    markDirty(4);
   };
 
   return (
@@ -652,6 +705,7 @@ export function Asset3dViewer({
                 setIsPlaying(false);
                 setCurrentTime(t);
                 scrubTimeRef.current = t;
+                markDirty(4);
               }}
               className="w-full accent-[#00aeef] h-1.5 cursor-pointer"
             />

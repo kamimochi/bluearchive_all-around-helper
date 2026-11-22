@@ -14,9 +14,19 @@ import {
   GROUP_STORY_NAMES,
   EVENT_STORY_CATALOG,
 } from "@/lib/storyCatalog";
-import { StoryBlocks } from "@/components/StoryBlocks";
 import { SchaleHeader } from "@/components/SchaleHeader";
 
+const StoryBlocks = dynamic(
+  () => import("@/components/StoryBlocks").then((m) => m.StoryBlocks),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="py-10 text-center text-xs font-bold text-slate-400">
+        ストーリー本文を読み込み中...
+      </div>
+    ),
+  }
+);
 const MomoTalkWindowModal = dynamic(
   () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
   { ssr: false }

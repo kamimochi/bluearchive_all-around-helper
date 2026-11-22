@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import {
   ARMOR_TYPES,
   ATTACK_TYPES,
@@ -159,9 +160,8 @@ export function DamageCalculator({ initialStudentId }: { initialStudentId?: numb
 
   useEffect(() => {
     if (cachedCatalog) return;
-    fetch("/data/studentsCatalog.json")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: SlimCatalogStudent[]) => {
+    fetchCachedJson<SlimCatalogStudent[]>("/data/studentsCatalog.json")
+      .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           cachedCatalog = data;
           setStudents(data);

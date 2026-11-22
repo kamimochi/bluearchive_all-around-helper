@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { SchaleHeader } from "@/components/SchaleHeader";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import { MomoPreviewPane } from "@/components/momotalk/MomoPreviewPane";
 import { MomoCastPickerModal } from "@/components/momotalk/MomoCastPickerModal";
 import { renderMomoThreadToPngDataUrl } from "@/lib/momotalkImageExport";
@@ -132,10 +133,9 @@ export default function MomoTalkStudioPage() {
   useEffect(() => {
     if (!stillTargetMsgId || stills !== null || stillsLoading) return;
     setStillsLoading(true);
-    fetch("/data/galleryStills.json")
-      .then((r) => (r.ok ? r.json() : []))
+    fetchCachedJson<GalleryStillEntry[]>("/data/galleryStills.json")
       .then((data) => {
-        setStills(Array.isArray(data) ? (data as GalleryStillEntry[]) : []);
+        setStills(Array.isArray(data) ? data : []);
       })
       .catch(() => setStills([]))
       .finally(() => setStillsLoading(false));

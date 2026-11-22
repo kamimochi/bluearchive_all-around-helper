@@ -77,6 +77,28 @@ const CAFE_STAGE_BGM_MAP: Record<number, { label: string; src: string }> = {
   },
 };
 
+const MAX_STUDENT_GLB_CACHE = 8;
+const studentGlbCache = new Map<string, ArrayBuffer>();
+
+function getCachedStudentGlb(modelFile: string): ArrayBuffer | null {
+  const hit = studentGlbCache.get(modelFile);
+  if (!hit) return null;
+  // Refresh LRU order
+  studentGlbCache.delete(modelFile);
+  studentGlbCache.set(modelFile, hit);
+  return hit;
+}
+
+function setCachedStudentGlb(modelFile: string, buf: ArrayBuffer) {
+  if (studentGlbCache.has(modelFile)) {
+    studentGlbCache.delete(modelFile);
+  } else if (studentGlbCache.size >= MAX_STUDENT_GLB_CACHE) {
+    const oldest = studentGlbCache.keys().next().value;
+    if (oldest !== undefined) studentGlbCache.delete(oldest);
+  }
+  studentGlbCache.set(modelFile, buf);
+}
+
 function isFurnitureBackdropMesh(name: string): boolean {
   return /_(sky|out|cover|hole)$/i.test(name);
 }
@@ -351,6 +373,10 @@ export function SdModelViewer({
   const cafeStageSeqRef = useRef(0);
   const hasFramedFurnIdRef = useRef<number | null>(null);
   const isScrubbingRef = useRef(false);
+  const dirtyFramesRef = useRef<number>(4);
+  const markDirty = useCallback((frames = 4) => {
+    dirtyFramesRef.current = Math.max(dirtyFramesRef.current, frames);
+  }, []);
   const seqRuntimeRef = useRef<{
     active: boolean;
     steps: MotionSequenceStep[];
@@ -503,8 +529,9 @@ export function SdModelViewer({
           ctx.controls.update();
         }
       }
+      markDirty(4);
     },
-    [studentId, modelFile, stopSequenceMode]
+    [studentId, modelFile, stopSequenceMode, markDirty]
   );
 
   const startSequence = useCallback(
@@ -549,7 +576,8 @@ export function SdModelViewer({
       ctx.controls.target.copy(ctx.defaultTarget);
     }
     ctx.controls.update();
-  }, []);
+    markDirty(4);
+  }, [markDirty]);
 
   // Main Three.js setup & GLB fetch/parse effect
   useEffect(() => {
@@ -665,9 +693,13 @@ export function SdModelViewer({
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        markDirty(4);
       }
     });
     resizeObserver.observe(container);
+
+    const onControlChange = () => markDirty(4);
+    controls.addEventListener("change", onControlChange);
 
     const advanceSequenceToStep = (
       nextStepIdx: number,
@@ -714,13 +746,35 @@ export function SdModelViewer({
     };
 
     const clock = new THREE.Clock();
+    const prevCamPos = new THREE.Vector3();
+    const prevTarget = new THREE.Vector3();
+    const onVisibilityChange = () => {
+      clock.getDelta();
+      if (typeof document !== "undefined" && !document.hidden) {
+        markDirty(4);
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+
     const renderLoop = () => {
       if (disposed) return;
       rafId = requestAnimationFrame(renderLoop);
+      if (typeof document !== "undefined" && document.hidden) {
+        clock.getDelta();
+        return;
+      }
       const delta = Math.min(clock.getDelta(), 0.05);
 
-      if (ctxObj.mixer && ctxObj.activeAction) {
-        if (isPlayingRef.current && !isScrubbingRef.current) {
+      const animActive = Boolean(
+        ctxObj.mixer &&
+          ctxObj.activeAction &&
+          isPlayingRef.current &&
+          !isScrubbingRef.current
+      );
+
+      if (ctxObj.mixer && ctxObj.activeAction && animActive) {
           const dt = delta * speedRef.current;
           ctxObj.activeAction.paused = false;
           ctxObj.mixer.update(dt);
@@ -743,6 +797,7 @@ export function SdModelViewer({
                   ctxObj.activeAction.paused = true;
                   isPlayingRef.current = false;
                   if (!disposed) setIsPlaying(false);
+                  markDirty(2);
                 }
               }
 
@@ -775,13 +830,22 @@ export function SdModelViewer({
               timeTextRef.current.textContent = `${formatTime(curTime)} / ${formatTime(clipDur)}`;
             }
           }
-        }
       }
 
+      prevCamPos.copy(camera.position);
+      prevTarget.copy(controls.target);
       controls.autoRotate = autoRotateRef.current;
       controls.autoRotateSpeed = 2.0;
       controls.update();
-      renderer.render(scene, camera);
+
+      const camMoved =
+        prevCamPos.distanceToSquared(camera.position) > 1e-10 ||
+        prevTarget.distanceToSquared(controls.target) > 1e-10;
+
+      if (animActive || autoRotateRef.current || camMoved || dirtyFramesRef.current > 0) {
+        if (dirtyFramesRef.current > 0) dirtyFramesRef.current -= 1;
+        renderer.render(scene, camera);
+      }
     };
     rafId = requestAnimationFrame(renderLoop);
 
@@ -789,44 +853,52 @@ export function SdModelViewer({
 
     (async () => {
       try {
-        const url = getSdModelGlbUrl(modelFile);
-        const res = await fetch(url, { signal: abortController.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        let arrayBuf = getCachedStudentGlb(modelFile);
+        if (arrayBuf) {
+          if (!disposed) {
+            setLoadProgress({ loadedBytes: arrayBuf.byteLength, totalBytes: arrayBuf.byteLength });
+          }
+        } else {
+          const url = getSdModelGlbUrl(modelFile);
+          const res = await fetch(url, { signal: abortController.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        const contentLen = Number(res.headers.get("content-length") || 0) || (sizeKB || 0) * 1024;
-        let arrayBuf: ArrayBuffer;
-
-        if (res.body) {
-          const reader = res.body.getReader();
-          const chunks: Uint8Array[] = [];
-          let received = 0;
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              chunks.push(value);
-              received += value.byteLength;
-              if (!disposed) {
-                setLoadProgress({ loadedBytes: received, totalBytes: contentLen });
+          const contentLen = Number(res.headers.get("content-length") || 0) || (sizeKB || 0) * 1024;
+          if (res.body) {
+            const reader = res.body.getReader();
+            const chunks: Uint8Array[] = [];
+            let received = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value) {
+                chunks.push(value);
+                received += value.byteLength;
+                if (!disposed) {
+                  setLoadProgress({ loadedBytes: received, totalBytes: contentLen });
+                }
               }
             }
+            const merged = new Uint8Array(received);
+            let offset = 0;
+            for (const chunk of chunks) {
+              merged.set(chunk, offset);
+              offset += chunk.byteLength;
+            }
+            arrayBuf = merged.buffer;
+          } else {
+            arrayBuf = await res.arrayBuffer();
           }
-          const merged = new Uint8Array(received);
-          let offset = 0;
-          for (const chunk of chunks) {
-            merged.set(chunk, offset);
-            offset += chunk.byteLength;
+          if (!disposed) {
+            setCachedStudentGlb(modelFile, arrayBuf);
           }
-          arrayBuf = merged.buffer;
-        } else {
-          arrayBuf = await res.arrayBuffer();
         }
 
-        if (disposed) return;
+        if (disposed || !arrayBuf) return;
 
         const loader = new GLTFLoader();
         loader.parse(
-          arrayBuf,
+          arrayBuf.slice(0),
           "",
           (gltf) => {
             if (disposed) {
@@ -934,6 +1006,7 @@ export function SdModelViewer({
               timeTextRef.current.textContent = `0.00s / ${formatTime(firstDur)}`;
             }
             setLoadPhase("ready");
+            markDirty(4);
           },
           (parseErr) => {
             if (disposed) return;
@@ -956,7 +1029,23 @@ export function SdModelViewer({
       abortController.abort();
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      controls.removeEventListener("change", onControlChange);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
       controls.dispose();
+      if (ctxObj.mixer && loadedRoot) {
+        ctxObj.mixer.stopAllAction();
+        ctxObj.mixer.uncacheRoot(loadedRoot);
+      }
+      if (ctxObj.furnitureMixer && ctxObj.furnitureModel) {
+        ctxObj.furnitureMixer.stopAllAction();
+        ctxObj.furnitureMixer.uncacheRoot(ctxObj.furnitureModel);
+      }
+      for (const co of ctxObj.coActors.values()) {
+        co.mixer.stopAllAction();
+        co.mixer.uncacheRoot(co.model);
+      }
       if (loadedRoot) disposeObjectResources(loadedRoot);
       disposeObjectResources(cafeStageGroup);
       ctxObj.coActors.clear();
@@ -983,7 +1072,8 @@ export function SdModelViewer({
     ctx.hemiLight.intensity = lightMode === "anime" ? 1.55 : 0.9;
     ctx.keyLight.intensity = lightMode === "anime" ? 0.95 : 1.75;
     ctx.rimLight.intensity = lightMode === "anime" ? 0.45 : 0.75;
-  }, [stageTheme, lightMode]);
+    markDirty(4);
+  }, [stageTheme, lightMode, markDirty]);
 
   useEffect(() => {
     const ctx = threeRef.current;
@@ -998,7 +1088,8 @@ export function SdModelViewer({
         applyClipPropVisibility(co.model, co.action?.getClip() || null, bodyVariant);
       }
     }
-  }, [bodyVariant]);
+    markDirty(4);
+  }, [bodyVariant, markDirty]);
 
   // Effect A: Load Cafe Furniture Catalog & Inject Furniture-Attached Clips for Active Student
   useEffect(() => {
@@ -1152,6 +1243,7 @@ export function SdModelViewer({
       ctx.model.position.copy(ctx.soloOffset);
       ctx.cafeStageGroup.visible = false;
       setCafeStageLoading(false);
+      markDirty(4);
       return;
     }
 
@@ -1179,14 +1271,17 @@ export function SdModelViewer({
 
         // 1. Load or swap 3D furniture GLB at (0,0,0)
         if (ctx.loadedFurnId !== furn.id) {
+          if (ctx.furnitureMixer) {
+            ctx.furnitureMixer.stopAllAction();
+            if (ctx.furnitureModel) {
+              ctx.furnitureMixer.uncacheRoot(ctx.furnitureModel);
+            }
+            ctx.furnitureMixer = null;
+          }
           if (ctx.furnitureModel) {
             ctx.cafeStageGroup.remove(ctx.furnitureModel);
             disposeObjectResources(ctx.furnitureModel);
             ctx.furnitureModel = null;
-          }
-          if (ctx.furnitureMixer) {
-            ctx.furnitureMixer.stopAllAction();
-            ctx.furnitureMixer = null;
           }
           ctx.furnitureAction = null;
           ctx.furnitureClips = [];
@@ -1431,6 +1526,7 @@ export function SdModelViewer({
       } finally {
         if (seq === cafeStageSeqRef.current) {
           setCafeStageLoading(false);
+          markDirty(4);
         }
       }
     })();
@@ -1697,7 +1793,8 @@ export function SdModelViewer({
         if (co.action) co.action.paused = !next;
       }
     }
-  }, [activeSeqPresetId, startSequence]);
+    markDirty(4);
+  }, [activeSeqPresetId, startSequence, markDirty]);
 
   // PC Spacebar Play/Pause shortcut when model is ready
   useEffect(() => {
@@ -1760,6 +1857,7 @@ export function SdModelViewer({
       if (timeTextRef.current) {
         timeTextRef.current.textContent = `${formatTime(clamped)} / ${formatTime(totalDur)}`;
       }
+      markDirty(4);
       return;
     }
 
@@ -1779,6 +1877,7 @@ export function SdModelViewer({
     if (timeTextRef.current) {
       timeTextRef.current.textContent = `${formatTime(clamped)} / ${formatTime(dur)}`;
     }
+    markDirty(4);
   };
 
   const handleStepFrame = (deltaFrames: number) => {

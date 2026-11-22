@@ -982,7 +982,7 @@ async function main() {
     byFurnitureId,
     byStudentId,
   };
-  fs.writeFileSync(CATALOG_OUT_PATH, JSON.stringify(catalogObj, null, 2));
+  fs.writeFileSync(CATALOG_OUT_PATH, JSON.stringify(catalogObj));
 
   console.log("=== BUILD SUMMARY ===");
   console.log(`Catalog written: ${CATALOG_OUT_PATH}`);

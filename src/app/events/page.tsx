@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { StoryDatabase } from "@/types/story";
 import eventsCatalogRaw from "@/lib/eventsCatalog.json";
 import { parseSearchQuery, matchesParsedQuery } from "@/lib/searchQueryParser";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import {
   getCachedDb,
   loadStoryDatabaseWithCache,
@@ -132,9 +133,10 @@ async function fetchEventsEpisodeIndex(): Promise<Record<
 > | null> {
   if (cachedEpisodeIndex) return cachedEpisodeIndex;
   if (!episodeIndexPromise) {
-    episodeIndexPromise = fetch("/data/eventsEpisodeIndex.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: Record<string, CompactEpisodeMeta[]> | null) => {
+    episodeIndexPromise = fetchCachedJson<Record<string, CompactEpisodeMeta[]>>(
+      "/data/eventsEpisodeIndex.json"
+    )
+      .then((data) => {
         if (data && typeof data === "object") {
           cachedEpisodeIndex = data;
           return data;

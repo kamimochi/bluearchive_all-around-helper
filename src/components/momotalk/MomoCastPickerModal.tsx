@@ -13,6 +13,7 @@ import {
 } from "@/lib/momotalkStudio";
 import { getFastThumbUrl, getWikiFileUrl } from "@/lib/wikiImageUrl";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 
 interface StudentMiniItem {
   id: number;
@@ -89,11 +90,10 @@ export function MomoCastPickerModal({
   useEffect(() => {
     if (tab !== "mobs" || mobs !== null || mobsLoading) return;
     setMobsLoading(true);
-    fetch("/data/galleryMobs.json")
-      .then((r) => (r.ok ? r.json() : []))
+    fetchCachedJson<GalleryMobItem[]>("/data/galleryMobs.json")
       .then((data) => {
         if (Array.isArray(data)) {
-          setMobs(data as GalleryMobItem[]);
+          setMobs(data);
         } else {
           setMobs([]);
         }

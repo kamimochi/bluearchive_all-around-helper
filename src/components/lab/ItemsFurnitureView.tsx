@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import {
   Armchair,
   Box,
@@ -112,9 +113,8 @@ export function ItemsFurnitureView({
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/data/furnitureCatalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: FurnitureCatalogResponse | null) => {
+    fetchCachedJson<FurnitureCatalogResponse>("/data/furnitureCatalog.json")
+      .then((j) => {
         if (cancelled) return;
         setFurnData(j);
         if (j?.furniture?.length) {
@@ -135,9 +135,8 @@ export function ItemsFurnitureView({
     if (subTab !== "items" || itemsData) return;
     let cancelled = false;
     setItemsLoading(true);
-    fetch("/data/itemsCatalog.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: ItemsCatalogResponse | null) => {
+    fetchCachedJson<ItemsCatalogResponse>("/data/itemsCatalog.json")
+      .then((j) => {
         if (cancelled) return;
         setItemsData(j);
         if (j?.items?.length) setSelectedItemId(j.items[0].id);

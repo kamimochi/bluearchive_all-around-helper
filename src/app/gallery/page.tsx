@@ -5,6 +5,7 @@ import Link from "next/link";
 import eventsCatalogRaw from "@/lib/eventsCatalog.json";
 import { SchaleHeader } from "@/components/SchaleHeader";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { fetchCachedJsonStrict } from "@/lib/clientDataCache";
 import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
 import {
   getWikiFileUrl,
@@ -175,12 +176,10 @@ const galleryDataCache: {
 async function loadGalleryEpisodes(): Promise<EpisodeAppearance[]> {
   if (galleryDataCache.episodes) return galleryDataCache.episodes;
   if (!galleryDataCache.episodesPromise) {
-    galleryDataCache.episodesPromise = fetch("/data/galleryEpisodes.json")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((eps: EpisodeAppearance[]) => {
+    galleryDataCache.episodesPromise = fetchCachedJsonStrict<EpisodeAppearance[]>(
+      "/data/galleryEpisodes.json"
+    )
+      .then((eps) => {
         galleryDataCache.episodes = eps;
         return eps;
       })
@@ -310,10 +309,14 @@ export default function GalleryPage() {
       };
       const [episodes, rawJson] = await Promise.all([
         loadGalleryEpisodes(),
-        fetch(urlMap[tab]).then((res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
-        }),
+        fetchCachedJsonStrict<
+          Array<
+            (GallerySpriteItem | GalleryImageItem) & {
+              appearances?: EpisodeAppearance[];
+              a?: number[];
+            }
+          >
+        >(urlMap[tab]),
       ]);
 
       const hydrateAppearances = <T extends { appearances?: EpisodeAppearance[]; a?: number[] }>(

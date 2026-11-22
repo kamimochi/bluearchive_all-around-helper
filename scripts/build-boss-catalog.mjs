@@ -299,6 +299,41 @@ async function main() {
   fs.writeFileSync(OUT_PATH, JSON.stringify(payload), "utf8");
   const kb = (fs.statSync(OUT_PATH).size / 1024).toFixed(1);
   console.log(`Wrote ${OUT_PATH} (${kb} KB): raids=${payload.raidCount}, mfr=${payload.mfrCount}, 3D models=${payload.model3dCount}`);
+
+  // Also emit lightweight 3D model index (~15 KB vs full bossCatalog.json ~1.7 MB) for /sd-viewer
+  const seenModels = new Set();
+  const flatModels = [];
+  for (const b of bosses) {
+    const bossBaseName = b.baseName || b.name;
+    for (const m of b.models || []) {
+      if (seenModels.has(m.key)) continue;
+      seenModels.add(m.key);
+      const displayLabel =
+        bossBaseName && !m.label.includes(bossBaseName)
+          ? `${bossBaseName}・${m.label}`
+          : m.label;
+      flatModels.push({
+        key: m.key,
+        label: displayLabel,
+        bossId: b.id,
+        bossName: bossBaseName,
+        kind: b.kind,
+        armorType: b.armorType,
+        portraitUrl: b.portraitUrl,
+        file: m.file,
+        sizeKB: m.sizeKB,
+        animCount: m.animCount,
+      });
+    }
+  }
+  const modelsIndexPath = path.join(path.dirname(OUT_PATH), "bossModelsIndex.json");
+  fs.writeFileSync(
+    modelsIndexPath,
+    JSON.stringify({ generatedAt: payload.generatedAt, models: flatModels }),
+    "utf8"
+  );
+  const idxKb = (fs.statSync(modelsIndexPath).size / 1024).toFixed(1);
+  console.log(`Wrote ${modelsIndexPath} (${idxKb} KB, ${flatModels.length} models)`);
 }
 
 main().catch((err) => {

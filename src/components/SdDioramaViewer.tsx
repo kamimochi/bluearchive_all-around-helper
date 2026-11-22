@@ -423,13 +423,19 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
   autoTransitionRef.current = autoTransition;
   onAutoStatusChangeRef.current = setAutoStatusText;
 
+  const dirtyFramesRef = useRef<number>(4);
+  const markDirty = useCallback((frames = 4) => {
+    dirtyFramesRef.current = Math.max(dirtyFramesRef.current, frames);
+  }, []);
+
   const handleResetCamera = useCallback(() => {
     const rt = runtimeRef.current;
     if (!rt) return;
     rt.camera.position.copy(rt.defaultCamPos);
     rt.controls.target.copy(rt.defaultTarget);
     rt.controls.update();
-  }, []);
+    markDirty(4);
+  }, [markDirty]);
 
   const applySyncTime = useCallback(
     (nextSyncSec: number, wrap = true) => {
@@ -478,8 +484,9 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
       }
 
       syncDomDisplay(resolved, maxDur);
+      markDirty(4);
     },
-    [syncDomDisplay]
+    [syncDomDisplay, markDirty]
   );
 
   const handleResetAll = useCallback(() => {
@@ -545,7 +552,8 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
     rt.camera.position.copy(rt.defaultCamPos);
     rt.controls.target.copy(rt.defaultTarget);
     rt.controls.update();
-  }, [activeCut, syncDomDisplay]);
+    markDirty(4);
+  }, [activeCut, syncDomDisplay, markDirty]);
 
   const handleTogglePlay = useCallback(() => {
     const rt = runtimeRef.current;
@@ -557,7 +565,8 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
         if (act.activeAction) act.activeAction.paused = !next;
       }
     }
-  }, []);
+    markDirty(4);
+  }, [markDirty]);
 
   useEffect(() => {
     if (loadPhase !== "ready") return;
@@ -729,17 +738,38 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        markDirty(4);
       }
     });
     resizeObserver.observe(container);
 
+    const onControlChange = () => markDirty(4);
+    controls.addEventListener("change", onControlChange);
+
     const clock = new THREE.Clock();
+    const prevCamPos = new THREE.Vector3();
+    const prevTarget = new THREE.Vector3();
+    const onVisibilityChange = () => {
+      clock.getDelta();
+      if (typeof document !== "undefined" && !document.hidden) {
+        markDirty(4);
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+
     const renderLoop = () => {
       if (disposed) return;
       rafId = requestAnimationFrame(renderLoop);
+      if (typeof document !== "undefined" && document.hidden) {
+        clock.getDelta();
+        return;
+      }
       const delta = Math.min(clock.getDelta(), 0.05);
 
-      if (isPlayingRef.current && rtObj.actors.length > 0) {
+      const animActive = isPlayingRef.current && rtObj.actors.length > 0;
+      if (animActive) {
         const dt = delta * speedRef.current;
 
         if (autoTransitionRef.current) {
@@ -800,10 +830,20 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
         }
       }
 
+      prevCamPos.copy(camera.position);
+      prevTarget.copy(controls.target);
       controls.autoRotate = autoRotateRef.current;
       controls.autoRotateSpeed = 0.85;
       controls.update();
-      renderer.render(threeScene, camera);
+
+      const camMoved =
+        prevCamPos.distanceToSquared(camera.position) > 1e-10 ||
+        prevTarget.distanceToSquared(controls.target) > 1e-10;
+
+      if (animActive || autoRotateRef.current || camMoved || dirtyFramesRef.current > 0) {
+        if (dirtyFramesRef.current > 0) dirtyFramesRef.current -= 1;
+        renderer.render(threeScene, camera);
+      }
     };
     rafId = requestAnimationFrame(renderLoop);
 
@@ -953,6 +993,7 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
         syncDomDisplay(0, maxDur);
         setActorClipNames(clipCatalog);
         setLoadPhase("ready");
+        markDirty(4);
       } catch (err: unknown) {
         if (disposed) return;
         setErrorMessage(
@@ -966,14 +1007,22 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
       disposed = true;
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      controls.removeEventListener("change", onControlChange);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
       controls.dispose();
+      for (const act of rtObj.actors) {
+        act.mixer.stopAllAction();
+        act.mixer.uncacheRoot(act.model);
+      }
       disposeObjectTree(actorsGroup);
       disposeObjectTree(floorHolder);
       disposeObjectTree(fxHolder);
       renderer.dispose();
       runtimeRef.current = null;
     };
-  }, [scenePreset.id, cutIdx, activeCut, reloadNonce, syncDomDisplay]);
+  }, [scenePreset.id, cutIdx, activeCut, reloadNonce, syncDomDisplay, markDirty]);
 
   // Toggle Clash FX dynamically without reloading models
   useEffect(() => {
@@ -984,7 +1033,8 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
     if (showClashFx) {
       rt.fxHolder.add(buildClashFxGroup());
     }
-  }, [showClashFx]);
+    markDirty(4);
+  }, [showClashFx, markDirty]);
 
   // Live update actor placement / pose from editor without reloading GLBs
   const updateActorLive = (idx: number, patch: Partial<DioramaActorPreset>) => {
@@ -1130,6 +1180,7 @@ export function SdDioramaViewer({ scene: scenePreset }: SdDioramaViewerProps) {
       rt.model.position.z = updated.z;
       rt.model.rotation.y = updated.rotationY;
     }
+    markDirty(4);
   };
 
   const selectedActor = actorOverrides[selectedActorIdx];

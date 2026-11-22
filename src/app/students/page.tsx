@@ -15,6 +15,7 @@ import {
 } from "@/lib/searchQueryParser";
 import { getWikiFileUrl, getFastThumbUrl } from "@/lib/wikiImageUrl";
 import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
+import { fetchCachedJson } from "@/lib/clientDataCache";
 import { getSdModelInfo } from "@/lib/sdModelUrl";
 import {
   S2_POSE_LABELS,
@@ -457,8 +458,7 @@ let cachedCatalogPromise: Promise<StudentCatalogItem[]> | null = null;
 function fetchStudentsIndex(): Promise<StudentCatalogItem[]> {
   if (cachedIndexData) return Promise.resolve(cachedIndexData);
   if (cachedIndexPromise) return cachedIndexPromise;
-  cachedIndexPromise = fetch("/data/studentsIndex.json")
-    .then((r) => (r.ok ? r.json() : null))
+  cachedIndexPromise = fetchCachedJson<unknown>("/data/studentsIndex.json")
     .then((raw) => {
       const items = hydrateStudentIndexPayload(raw);
       if (items.length > 0) cachedIndexData = items;
@@ -471,13 +471,13 @@ function fetchStudentsIndex(): Promise<StudentCatalogItem[]> {
 function fetchStudentsCatalog(): Promise<StudentCatalogItem[]> {
   if (cachedCatalogData) return Promise.resolve(cachedCatalogData);
   if (cachedCatalogPromise) return cachedCatalogPromise;
-  cachedCatalogPromise = fetch("/data/studentsCatalog.json")
-    .then((r) => (r.ok ? r.json() : []))
-    .then((data: StudentCatalogItem[]) => {
+  cachedCatalogPromise = fetchCachedJson<StudentCatalogItem[]>("/data/studentsCatalog.json")
+    .then((data) => {
       if (Array.isArray(data) && data.length > 0) {
         cachedCatalogData = data;
+        return data;
       }
-      return data;
+      return [];
     })
     .catch(() => []);
   return cachedCatalogPromise;
