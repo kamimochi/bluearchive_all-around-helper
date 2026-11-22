@@ -104,7 +104,8 @@ function getScheduleCategoryTier(item: ScheduleItem): { tier: number; subRank: n
   if (item.category === "grand_assault") return { tier: 5, subRank: 0 };
   if (item.category === "jfd") return { tier: 6, subRank: 0 };
   if (item.category === "limit_break") return { tier: 7, subRank: 0 };
-  if (isTacticalChallengeItem(item)) return { tier: 8, subRank: 0 };
+  if (item.category === "campaign") return { tier: 8, subRank: 0 };
+  if (isTacticalChallengeItem(item)) return { tier: 9, subRank: 0 };
   return { tier: 10, subRank: 1 };
 }
 
@@ -370,6 +371,7 @@ export default function ScheduleCalendarView({
     grand_assault: true,
     jfd: true,
     limit_break: true,
+    campaign: true,
     tactical_challenge: true,
     custom: true,
     external: false,
@@ -388,6 +390,7 @@ export default function ScheduleCalendarView({
         grand_assault: false,
         jfd: false,
         limit_break: false,
+        campaign: false,
         tactical_challenge: false,
         custom: true,
         external: false,
@@ -400,6 +403,7 @@ export default function ScheduleCalendarView({
         grand_assault: true,
         jfd: true,
         limit_break: true,
+        campaign: true,
         tactical_challenge: true,
         custom: true,
         external: false,
@@ -457,9 +461,10 @@ export default function ScheduleCalendarView({
       grand_assault: 3,
       jfd: 4,
       limit_break: 5,
-      tactical_challenge: 6,
-      custom: 7,
-      external: 8,
+      campaign: 6,
+      tactical_challenge: 7,
+      custom: 8,
+      external: 9,
     };
     live.sort((a, b) => catWeight[a.category] - catWeight[b.category] || a.endAt - b.endAt);
     return [...live, ...soon].slice(0, 6);
@@ -728,8 +733,10 @@ export default function ScheduleCalendarView({
         tier = 6;
       } else if (item.category === "limit_break") {
         tier = 7;
-      } else if (isTacticalChallengeItem(item)) {
+      } else if (item.category === "campaign") {
         tier = 8;
+      } else if (isTacticalChallengeItem(item)) {
+        tier = 9;
       } else if (item.category === "custom") {
         tier = 10;
         subRank = 0;

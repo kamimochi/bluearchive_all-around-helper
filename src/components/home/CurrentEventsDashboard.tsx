@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Globe,
   Sparkles,
+  Tag,
 } from "lucide-react";
 import type { ScheduleItem } from "@/types/schedule";
 import { ScheduleCoverImage } from "@/components/schedule/ScheduleCoverImage";
@@ -21,7 +22,6 @@ import {
 import {
   formatDetailedCountdown,
   formatJstCompactDateTime,
-  getNextJstResetCountdown,
   getUpcomingBirthdays,
   type StudentBirthdayEntry,
 } from "@/lib/birthdayHelpers";
@@ -57,27 +57,29 @@ export function CurrentEventsDashboard({
 }: CurrentEventsDashboardProps) {
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [selectedEventIdx, setSelectedEventIdx] = useState<number>(0);
+  const [selectedRaidIdx, setSelectedRaidIdx] = useState<number>(0);
 
   useEffect(() => {
     setNowMs(Date.now());
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
-    }, 1000);
+    }, 15000);
     return () => window.clearInterval(timer);
   }, []);
 
   const nowSec = nowMs !== null ? Math.floor(nowMs / 1000) : null;
-  const resetCountdown = nowMs !== null ? getNextJstResetCountdown(nowMs) : "--:--:--";
 
   const {
     featureEvents,
     eventsAreUpcoming,
-    featureRaid,
+    featureRaids,
     raidIsUpcoming,
     featureLimitBreak,
     limitBreakIsUpcoming,
     featureGachas,
     gachasAreUpcoming,
+    featureCampaigns,
+    campaignsAreUpcoming,
     activeOthers,
     upcomingBirthdays,
   } = useMemo(() => {
@@ -85,12 +87,14 @@ export function CurrentEventsDashboard({
       return {
         featureEvents: [] as ScheduleItem[],
         eventsAreUpcoming: false,
-        featureRaid: null as ScheduleItem | null,
+        featureRaids: [] as ScheduleItem[],
         raidIsUpcoming: false,
         featureLimitBreak: null as ScheduleItem | null,
         limitBreakIsUpcoming: false,
         featureGachas: [] as ScheduleItem[],
         gachasAreUpcoming: false,
+        featureCampaigns: [] as ScheduleItem[],
+        campaignsAreUpcoming: false,
         activeOthers: [] as ScheduleItem[],
         upcomingBirthdays: [],
       };
@@ -110,18 +114,32 @@ export function CurrentEventsDashboard({
     const chosenEvents = activeEvs.length > 0 ? activeEvs : upcomingEvs.slice(0, 2);
     const evUpcoming = activeEvs.length === 0 && upcomingEvs.length > 0;
 
-    // 総力戦 / 大決戦（現在開催中を優先、なければ直近の開催予定を表示）
+    // 総力戦 / 大決戦 / 合同火力演習（現在開催中を優先、なければ直近の開催予定を表示）
     const raidFilter = (i: ScheduleItem) =>
-      i.category === "total_assault" || i.category === "grand_assault";
+      i.category === "total_assault" ||
+      i.category === "grand_assault" ||
+      i.category === "jfd";
+    const raidOrderRank = (c: string) =>
+      c === "total_assault" ? 0 : c === "grand_assault" ? 1 : 2;
     const activeRaids = timed
       .filter((i) => raidFilter(i) && i.startAt <= nowSec && i.endAt >= nowSec)
-      .sort((a, b) => a.endAt - b.endAt || a.id.localeCompare(b.id));
+      .sort(
+        (a, b) =>
+          raidOrderRank(a.category) - raidOrderRank(b.category) ||
+          a.endAt - b.endAt ||
+          a.id.localeCompare(b.id)
+      );
     const upcomingRaids = timed
       .filter((i) => raidFilter(i) && i.startAt > nowSec)
-      .sort((a, b) => a.startAt - b.startAt || a.id.localeCompare(b.id));
+      .sort((a, b) => a.startAt - b.startAt || raidOrderRank(a.category) - raidOrderRank(b.category) || a.id.localeCompare(b.id));
 
-    const chosenRaid = activeRaids[0] ?? upcomingRaids[0] ?? null;
-    const raidUpcoming = activeRaids.length === 0 && Boolean(chosenRaid);
+    const chosenRaids =
+      activeRaids.length > 0
+        ? activeRaids
+        : upcomingRaids.length > 0
+          ? [upcomingRaids[0]]
+          : [];
+    const raidUpcoming = activeRaids.length === 0 && chosenRaids.length > 0;
 
     // 制約解除決戦
     const activeLbs = timed
@@ -145,9 +163,24 @@ export function CurrentEventsDashboard({
     const chosenGachas = activeGachas.length > 0 ? activeGachas : upcomingGachas.slice(0, 3);
     const gachaUpcoming = activeGachas.length === 0 && upcomingGachas.length > 0;
 
-    // その他の開催中コンテンツ（合火演・戦術対抗戦・マイ予定など）
-    const otherRank = (c: string) =>
-      c === "jfd" ? 0 : c === "tactical_challenge" ? 1 : 2;
+    // 開催中キャンペーン（ドロップ量2倍・先生経験値2倍 等）
+    const activeCamps = timed
+      .filter((i) => i.category === "campaign" && i.startAt <= nowSec && i.endAt >= nowSec)
+      .sort((a, b) => a.endAt - b.endAt || a.id.localeCompare(b.id));
+    const upcomingCamps = timed
+      .filter(
+        (i) =>
+          i.category === "campaign" &&
+          i.startAt > nowSec &&
+          i.startAt <= nowSec + 7 * 86400
+      )
+      .sort((a, b) => a.startAt - b.startAt || a.id.localeCompare(b.id));
+
+    const chosenCamps =
+      activeCamps.length > 0 ? activeCamps : upcomingCamps.slice(0, 2);
+    const campUpcoming = activeCamps.length === 0 && upcomingCamps.length > 0;
+
+    // その他の開催中コンテンツ（戦術対抗戦・マイ予定など）
     const others = timed
       .filter(
         (i) =>
@@ -155,23 +188,27 @@ export function CurrentEventsDashboard({
           i.category !== "gacha" &&
           i.category !== "total_assault" &&
           i.category !== "grand_assault" &&
+          i.category !== "jfd" &&
           i.category !== "limit_break" &&
+          i.category !== "campaign" &&
           i.startAt <= nowSec &&
           i.endAt >= nowSec
       )
-      .sort((a, b) => otherRank(a.category) - otherRank(b.category) || a.endAt - b.endAt);
+      .sort((a, b) => a.endAt - b.endAt || a.id.localeCompare(b.id));
 
     const upcomingBdays = getUpcomingBirthdays(birthdays, nowSec, 14);
 
     return {
       featureEvents: chosenEvents,
       eventsAreUpcoming: evUpcoming,
-      featureRaid: chosenRaid,
+      featureRaids: chosenRaids,
       raidIsUpcoming: raidUpcoming,
       featureLimitBreak: chosenLb,
       limitBreakIsUpcoming: lbUpcoming,
       featureGachas: chosenGachas,
       gachasAreUpcoming: gachaUpcoming,
+      featureCampaigns: chosenCamps,
+      campaignsAreUpcoming: campUpcoming,
       activeOthers: others,
       upcomingBirthdays: upcomingBdays,
     };
@@ -180,6 +217,10 @@ export function CurrentEventsDashboard({
   const safeEventIdx =
     featureEvents.length > 0 ? Math.min(selectedEventIdx, featureEvents.length - 1) : 0;
   const activeEvent = featureEvents[safeEventIdx] ?? null;
+
+  const safeRaidIdx =
+    featureRaids.length > 0 ? Math.min(selectedRaidIdx, featureRaids.length - 1) : 0;
+  const activeRaid = featureRaids[safeRaidIdx] ?? null;
 
   const renderFeatureCard = ({
     slotLabel,
@@ -209,13 +250,18 @@ export function CurrentEventsDashboard({
 
     const countdown = formatDetailedCountdown(item.startAt, item.endAt, nowSec);
     const hasImg = Boolean(getSchedulePrimaryImage(item));
-    const displayTitle = isBossCard
-      ? item.season && item.bossName
-        ? `シーズン${item.season}: ${item.bossName}`
-        : item.bossName || item.title
-      : item.isRerun
-        ? item.title.replace(/（復刻）$/, "")
-        : item.title;
+    const displayTitle =
+      item.category === "jfd"
+        ? item.season
+          ? `第${item.season}回: ${item.title.replace(/^合同火力演習[・]/, "")}`
+          : item.title
+        : isBossCard
+          ? item.season && item.bossName
+            ? `シーズン${item.season}: ${item.bossName}`
+            : item.bossName || item.title
+          : item.isRerun
+            ? item.title.replace(/（復刻）$/, "")
+            : item.title;
 
     const armorParts = item.armorType
       ? item.armorType
@@ -317,7 +363,7 @@ export function CurrentEventsDashboard({
 
   return (
     <section className="bg-white rounded-2xl border border-sky-200/80 p-4 sm:p-5 shadow-[0_2px_12px_-3px_rgba(14,165,233,0.1)] space-y-5">
-      {/* Top Centered Header + Server Reset Countdown (Japan / JST only) */}
+      {/* Top Centered Header (Japan / JST only) */}
       <div className="relative flex flex-col items-center text-center gap-1.5">
         <div className="flex items-center justify-center gap-2">
           <Globe className="w-5 h-5 text-[#163a63]" />
@@ -325,13 +371,6 @@ export function CurrentEventsDashboard({
             現在のイベント
           </h2>
         </div>
-
-        <p className="text-xs sm:text-[13px] font-bold text-slate-700">
-          <span className="font-mono font-black text-[#0284c7] tabular-nums">
-            {resetCountdown}
-          </span>
-          後（4:00 JST）にサーバーリセット
-        </p>
 
         {/* Quick actions anchored unobtrusively on right on desktop */}
         <div className="flex items-center gap-3 text-xs font-bold md:absolute md:right-0 md:top-0.5">
@@ -380,15 +419,36 @@ export function CurrentEventsDashboard({
 
         {renderFeatureCard({
           slotLabel:
-            featureRaid?.category === "total_assault"
+            activeRaid?.category === "total_assault"
               ? "総力戦"
-              : featureRaid?.category === "grand_assault"
+              : activeRaid?.category === "grand_assault"
                 ? "大決戦"
-                : "総力戦・大決戦",
-          item: featureRaid,
+                : activeRaid?.category === "jfd"
+                  ? "合同火力演習"
+                  : "総力戦・大決戦・合火演",
+          item: activeRaid,
           isUpcoming: raidIsUpcoming,
           href: "/events?view=calendar",
-          isBossCard: true,
+          isBossCard: activeRaid ? activeRaid.category !== "jfd" : true,
+          headerExtra:
+            featureRaids.length > 1 ? (
+              <div className="inline-flex items-center gap-1 ml-1">
+                {featureRaids.map((raid, idx) => (
+                  <button
+                    key={raid.id}
+                    type="button"
+                    onClick={() => setSelectedRaidIdx(idx)}
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black transition cursor-pointer ${
+                      idx === safeRaidIdx
+                        ? "bg-[#00aeef] text-white"
+                        : "bg-white border border-sky-200 text-sky-700 hover:bg-sky-50"
+                    }`}
+                  >
+                    #{idx + 1}
+                  </button>
+                ))}
+              </div>
+            ) : null,
         })}
 
         {renderFeatureCard({
@@ -399,6 +459,80 @@ export function CurrentEventsDashboard({
           isBossCard: true,
         })}
       </div>
+
+      {/* Active Campaigns Strip (ドロップ量2倍・先生経験値2倍 等) */}
+      {featureCampaigns.length > 0 && nowSec !== null && (
+        <div className="pt-3 border-t border-sky-100 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Tag className="w-3.5 h-3.5 text-teal-600" />
+              <h3 className="text-xs sm:text-sm font-black text-[#163a63]">
+                {campaignsAreUpcoming
+                  ? "近日開始予定のキャンペーン"
+                  : "開催中のキャンペーン"}
+              </h3>
+              {campaignsAreUpcoming && (
+                <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-black leading-none">
+                  次回予定
+                </span>
+              )}
+            </div>
+            <Link
+              href="/events?view=calendar"
+              className="text-[11px] font-bold text-[#0284c7] hover:underline flex items-center gap-0.5"
+            >
+              キャンペーン予定を見る
+              <ChevronRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            {featureCampaigns.map((camp) => {
+              const countdown = formatDetailedCountdown(
+                camp.startAt,
+                camp.endAt,
+                nowSec
+              );
+              const isTriple = camp.tag === "3倍" || camp.title.includes("3倍");
+              return (
+                <Link
+                  key={camp.id}
+                  href="/events?view=calendar"
+                  className="group inline-flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 py-2 rounded-xl border border-teal-200/80 hover:border-[#00aeef] bg-teal-50/45 hover:bg-white shadow-2xs transition"
+                >
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-black leading-none shrink-0 ${
+                      isTriple
+                        ? "bg-amber-500 text-white"
+                        : "bg-teal-600 text-white"
+                    }`}
+                  >
+                    {camp.tag || "2倍"}
+                  </span>
+                  <span className="text-xs font-black text-slate-800 group-hover:text-[#0284c7]">
+                    {camp.title}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                    {formatJstCompactDateTime(camp.startAt).replace(" JST", "")} -{" "}
+                    {formatJstCompactDateTime(camp.endAt).replace(" JST", "")}
+                  </span>
+                  <span
+                    className={`text-[11px] font-black tabular-nums ${
+                      countdown.isEndingSoon
+                        ? "text-rose-600"
+                        : countdown.status === "soon"
+                          ? "text-[#0284c7]"
+                          : "text-teal-700"
+                    }`}
+                  >
+                    ({countdown.text})
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Active Pickup Gachas Section */}
       {featureGachas.length > 0 && nowSec !== null && (

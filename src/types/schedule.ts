@@ -5,6 +5,7 @@ export type ScheduleCategory =
   | "grand_assault"
   | "jfd"
   | "limit_break"
+  | "campaign"
   | "tactical_challenge"
   | "external"
   | "custom";

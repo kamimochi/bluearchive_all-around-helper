@@ -56,6 +56,23 @@ const JFD_BANNER_BY_TYPE = {
   "Escort Exercise": "/images/jfd/escort.webp",
 };
 
+const CAMPAIGN_NAME_JA = {
+  "Double Normal Missions rewards": { title: "任務（Normal）ドロップ量2倍", tag: "2倍", slug: "normal-2x" },
+  "Triple Normal Missions rewards": { title: "任務（Normal）ドロップ量3倍", tag: "3倍", slug: "normal-3x" },
+  "Double Hard Missions rewards": { title: "任務（Hard）ドロップ量2倍", tag: "2倍", slug: "hard-2x" },
+  "Triple Hard Missions rewards": { title: "任務（Hard）ドロップ量3倍", tag: "3倍", slug: "hard-3x" },
+  "Double Commissions rewards": { title: "特別依頼ドロップ量2倍", tag: "2倍", slug: "commissions-2x" },
+  "Triple Commissions rewards": { title: "特別依頼ドロップ量3倍", tag: "3倍", slug: "commissions-3x" },
+  "Double Bounty Hunts rewards": { title: "指名手配ドロップ量2倍", tag: "2倍", slug: "bounty-2x" },
+  "Triple Bounty Hunts rewards": { title: "指名手配ドロップ量3倍", tag: "3倍", slug: "bounty-3x" },
+  "Double Schedule rewards": { title: "スケジュール報酬2倍", tag: "2倍", slug: "schedule-2x" },
+  "Triple Schedule rewards": { title: "スケジュール報酬3倍", tag: "3倍", slug: "schedule-3x" },
+  "Double Scrimmage rewards": { title: "学園交流会ドロップ量2倍", tag: "2倍", slug: "scrimmage-2x" },
+  "Triple Scrimmage rewards": { title: "学園交流会ドロップ量3倍", tag: "3倍", slug: "scrimmage-3x" },
+  "Double level EXP": { title: "先生経験値獲得量2倍", tag: "2倍", slug: "exp-2x" },
+  "Triple level EXP": { title: "先生経験値獲得量3倍", tag: "3倍", slug: "exp-3x" },
+};
+
 // Explicit WikiTide -> SchaleDB JP Student Id overrides where Wiki EN naming differs
 const RATEUP_ID_OVERRIDES = {
   Arisu: 10015,
@@ -883,6 +900,58 @@ async function main() {
     }
   }
 
+  // 5b. Reward / Drop / EXP Campaigns (ドロップ量2倍/3倍・経験値2倍キャンペーン) from WikiTide BlueBucket
+  try {
+    const campaignQuery =
+      '{{#invoke:BlueBucket|get|events|select=NameEN,StartDate,EndDate|where=Server="JP" AND Category="Rewards"|order by=StartDate DESC|limit=1000|format=json|default=[]}}';
+    const campaignApi = await fetchJson(
+      `https://bluearchive.wiki/w/api.php?action=parse&text=${encodeURIComponent(
+        campaignQuery
+      )}&contentmodel=wikitext&prop=text&format=json`
+    );
+    const rawHtml = campaignApi?.parse?.text?.["*"] || "";
+    const decodedJson = rawHtml
+      .replace(/<[^>]+>/g, "")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&")
+      .replace(/&#039;/g, "'")
+      .trim();
+    const rewardRows = decodedJson.startsWith("[") ? JSON.parse(decodedJson) : [];
+    const seenCampaignKeys = new Set();
+    for (const row of rewardRows) {
+      const normalizedEn = String(row.NameEN || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const mapped = CAMPAIGN_NAME_JA[normalizedEn];
+      const startAt = parseIsoOrJstToUnix(row.StartDate);
+      const endAt = parseIsoOrJstToUnix(row.EndDate);
+      if (!startAt || !endAt) continue;
+      if (startAt > nowUnix + 14 * 86400) continue;
+      const title = mapped?.title || normalizedEn;
+      if (!title) continue;
+      const dedupKey = `${title}-${startAt}`;
+      if (seenCampaignKeys.has(dedupKey)) continue;
+      seenCampaignKeys.add(dedupKey);
+      const slug =
+        mapped?.slug ||
+        normalizedEn
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      items.push({
+        id: `campaign-${startAt}-${slug}`,
+        category: "campaign",
+        title,
+        subTitle: "ドロップ・経験値キャンペーン",
+        startAt,
+        endAt,
+        tag: mapped?.tag || "CP",
+      });
+    }
+  } catch (err) {
+    console.warn("Failed to fetch JP campaign schedule from WikiTide:", err.message);
+  }
+
   // 6. Verified Out-of-Game Events (JP Livestreams / FES / Official Collaborations)
   // Note: Strictly uses verified JP dates; toggleable in Calendar UI so it never clutters default view.
   const externalRaw = [
@@ -946,6 +1015,7 @@ async function main() {
     grand_assault: 0,
     limit_break: 0,
     jfd: 0,
+    campaign: 0,
     external: 0,
     custom: 0,
   };

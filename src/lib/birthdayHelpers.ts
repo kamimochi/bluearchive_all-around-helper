@@ -40,14 +40,16 @@ export async function fetchStudentBirthdays(): Promise<StudentBirthdayEntry[]> {
     birthdaysPromise = fetchCachedJson<RawStudentsIndexPayload>("/data/studentsIndex.json")
       .then((payload) => {
         const rows = Array.isArray(payload?.rows) ? payload.rows : [];
-        const entries: StudentBirthdayEntry[] = [];
+        const deduped = new Map<
+          string,
+          { entry: StudentBirthdayEntry; isNormalCostume: boolean }
+        >();
 
         for (const r of rows) {
           if (!Array.isArray(r)) continue;
           const id = Number(r[0]);
           const name = typeof r[2] === "string" ? r[2] : "";
-          const baseName =
-            typeof r[4] === "string" && r[4].trim() ? r[4].trim() : name;
+          const rawBaseName = typeof r[4] === "string" ? r[4].trim() : "";
           const school = typeof r[13] === "string" ? r[13] : "";
           const birthdayShort = typeof r[34] === "string" ? r[34].trim() : "";
 
@@ -61,18 +63,35 @@ export async function fetchStudentBirthdays(): Promise<StudentBirthdayEntry[]> {
 
           const mm = String(month).padStart(2, "0");
           const dd = String(day).padStart(2, "0");
-          entries.push({
+          const charKey =
+            rawBaseName || name.replace(/[（(][^）)]+[）)]$/, "").trim();
+          const dedupKey = `${mm}-${dd}::${charKey}`;
+          const isNormalCostume =
+            !rawBaseName && !/[（(][^）)]+[）)]$/.test(name);
+
+          const candidate: StudentBirthdayEntry = {
             id,
             name,
-            baseName,
+            baseName: charKey || name,
             school,
             month,
             day,
             mmdd: `${mm}/${dd}`,
             key: `${mm}-${dd}`,
-          });
+          };
+
+          const existing = deduped.get(dedupKey);
+          if (
+            !existing ||
+            (isNormalCostume && !existing.isNormalCostume) ||
+            (isNormalCostume === existing.isNormalCostume &&
+              candidate.id < existing.entry.id)
+          ) {
+            deduped.set(dedupKey, { entry: candidate, isNormalCostume });
+          }
         }
 
+        const entries = Array.from(deduped.values(), (v) => v.entry);
         entries.sort(
           (a, b) => a.month - b.month || a.day - b.day || a.id - b.id
         );
