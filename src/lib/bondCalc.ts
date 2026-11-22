@@ -32,6 +32,8 @@ export interface StudentFavorEntry {
 
 export interface BondGiftCatalog {
   generatedAt: string;
+  fpW?: number;
+  fpH?: number;
   commonTags: string[];
   gifts: BondGiftItem[];
   boxes: BondGiftBoxItem[];

@@ -18,11 +18,14 @@ import {
 import {
   analyzeGiftScreenshot,
   autoDetectGiftGrid,
+  mergeRecognizedScreenshots,
   type DetectedGridBounds,
   type RecognizedGiftTile,
 } from "@/lib/giftScreenshotOcr";
 import {
+  ArrowUpDown,
   Camera,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -31,11 +34,13 @@ import {
   Gift,
   Heart,
   ImagePlus,
+  Layers,
   Loader2,
   Package,
   RefreshCw,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -60,6 +65,20 @@ interface UploadedScreenshotItem {
   tiles: RecognizedGiftTile[];
   canvas: HTMLCanvasElement;
 }
+
+const MAIN_SCHOOL_ORDER = [
+  "トリニティ",
+  "ゲヘナ",
+  "ミレニアム",
+  "アビドス",
+  "百鬼夜行",
+  "山海経",
+  "レッドウィンター",
+  "ヴァルキューレ",
+  "アリウス",
+  "SRT",
+  "シャーレ",
+];
 
 const INVENTORY_STORAGE_KEY = "ba_bond_gift_inventory_v1";
 
@@ -121,7 +140,11 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
   const [catalog, setCatalog] = useState<BondGiftCatalog | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Student DB-style sidebar filters
   const [studentQuery, setStudentQuery] = useState("");
+  const [schoolFilter, setSchoolFilter] = useState<string>("ALL");
+  const [studentSort, setStudentSort] = useState<"default" | "name">("default");
+  const [mobileStudentListOpen, setMobileStudentListOpen] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<number>(
     initialStudentId || 10005
   );
@@ -137,6 +160,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
 
   // Screenshot OCR panel state
   const [showOcrPanel, setShowOcrPanel] = useState<boolean>(false);
+  const [ocrSubView, setOcrSubView] = useState<"merged" | "perImage">("merged");
   const [ocrItems, setOcrItems] = useState<UploadedScreenshotItem[]>([]);
   const [activeOcrIdx, setActiveOcrIdx] = useState<number>(0);
   const [ocrProgress, setOcrProgress] = useState<{
@@ -208,13 +232,38 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
     });
   }, []);
 
+  const schoolOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of students) {
+      if (!s.school) continue;
+      counts.set(s.school, (counts.get(s.school) || 0) + 1);
+    }
+    return [...counts.keys()].sort((a, b) => {
+      const ia = MAIN_SCHOOL_ORDER.indexOf(a);
+      const ib = MAIN_SCHOOL_ORDER.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a.localeCompare(b, "ja");
+    });
+  }, [students]);
+
   const filteredStudents = useMemo(() => {
     const q = studentQuery.trim();
-    if (!q) return students;
-    return students.filter((st) =>
-      includesHiragana(`${st.name} ${st.fullRuby} ${st.school} ${st.club}`, q)
-    );
-  }, [students, studentQuery]);
+    const list = students.filter((st) => {
+      if (schoolFilter !== "ALL" && st.school !== schoolFilter) return false;
+      if (q && !includesHiragana(`${st.name} ${st.fullRuby} ${st.school} ${st.club}`, q)) {
+        return false;
+      }
+      return true;
+    });
+    if (studentSort === "name") {
+      return [...list].sort((a, b) =>
+        (a.fullRuby || a.name).localeCompare(b.fullRuby || b.name, "ja")
+      );
+    }
+    return list;
+  }, [students, studentQuery, schoolFilter, studentSort]);
 
   const selectedStudent = useMemo(
     () =>
@@ -237,10 +286,26 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
   const itemInfoMap = useMemo(() => {
     const map = new Map<
       number,
-      { id: number; name: string; rarity: "SR" | "SSR"; icon: string }
+      { id: number; name: string; rarity: "SR" | "SSR"; icon: string; exp: number }
     >();
-    for (const g of evaluatedGifts) map.set(g.id, g);
-    for (const b of evaluatedBoxes) map.set(b.id, b);
+    for (const g of evaluatedGifts) {
+      map.set(g.id, {
+        id: g.id,
+        name: g.name,
+        rarity: g.rarity,
+        icon: g.icon,
+        exp: g.exp,
+      });
+    }
+    for (const b of evaluatedBoxes) {
+      map.set(b.id, {
+        id: b.id,
+        name: b.name,
+        rarity: b.rarity,
+        icon: b.icon,
+        exp: b.exp,
+      });
+    }
     return map;
   }, [evaluatedGifts, evaluatedBoxes]);
 
@@ -259,6 +324,12 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       })),
     ];
   }, [catalog, evaluatedGifts]);
+
+  // Deduplicated merged view across all uploaded screenshots
+  const mergedOcr = useMemo(
+    () => mergeRecognizedScreenshots(ocrItems),
+    [ocrItems]
+  );
 
   // EXP Totals & Breakdown
   const expBreakdown = useMemo(() => {
@@ -310,7 +381,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
     [currentRank, currentExpInRank, expBreakdown.totalAddedExp, targetRank]
   );
 
-  // Required count cheat-sheet
   const requiredReferenceRows = useMemo(() => {
     const expGap =
       expBreakdown.totalAddedExp > 0 && !sim.targetReached
@@ -340,7 +410,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
     };
   }, [evaluatedGifts, expBreakdown.totalAddedExp, sim]);
 
-  // Group gifts by EXP value for clear inspection
   const giftTierGroups = useMemo(() => {
     const groups: {
       tierKey: string;
@@ -417,7 +486,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
           const grid = autoDetectGiftGrid(canvas);
           loaded.push({
             id: `ocr_${Date.now()}_${i}`,
-            name: f.name || `スクリーンショット ${i + 1}`,
+            name: f.name || `画像 ${i + 1}`,
             dataUrl,
             width,
             height,
@@ -426,7 +495,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
             canvas,
           });
         } catch {
-          // Skip invalid image
+          // Skip unreadable image
         }
       }
       if (loaded.length === 0) return;
@@ -458,6 +527,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       }
 
       setOcrProgress({ running: false, done: 0, total: 0, phase: "" });
+      setOcrSubView("merged");
     },
     [catalog]
   );
@@ -518,33 +588,55 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
     setOcrProgress({ running: false, done: 0, total: 0, phase: "" });
   };
 
-  const applyOcrResults = (mode: "replace" | "add") => {
-    const aggregated: Record<number, number> = {};
-    for (const item of ocrItems) {
-      for (const tile of item.tiles) {
-        if (tile.excluded || tile.quantity <= 0) continue;
-        aggregated[tile.matchedItemId] =
-          (aggregated[tile.matchedItemId] || 0) + tile.quantity;
-      }
+  // Update quantity or exclusion across all occurrences of an itemId cleanly (Single Source of Truth)
+  const updateMergedItemQty = (itemId: number, qty: number) => {
+    const safe = Math.min(9999, Math.max(0, Math.floor(qty || 0)));
+    setOcrItems((prev) =>
+      prev.map((sc) => ({
+        ...sc,
+        tiles: sc.tiles.map((tl) =>
+          tl.matchedItemId === itemId
+            ? { ...tl, quantity: safe, quantityUncertain: false }
+            : tl
+        ),
+      }))
+    );
+  };
+
+  const excludeMergedItem = (itemId: number) => {
+    setOcrItems((prev) =>
+      prev.map((sc) => ({
+        ...sc,
+        tiles: sc.tiles.map((tl) =>
+          tl.matchedItemId === itemId ? { ...tl, excluded: true } : tl
+        ),
+      }))
+    );
+  };
+
+  const applyMergedOcrResults = (mode: "replace" | "merge") => {
+    const entries = mergedOcr.merged;
+    if (entries.length === 0) return;
+
+    const dedupMap: Record<number, number> = {};
+    for (const m of entries) {
+      if (m.quantity > 0) dedupMap[m.itemId] = m.quantity;
     }
-    const kindCount = Object.keys(aggregated).length;
+    const kindCount = Object.keys(dedupMap).length;
     if (kindCount === 0) return;
 
     if (mode === "replace") {
-      setInventory(aggregated);
-      setOcrApplyNotice(`${kindCount}種類のアイテム所持数を上書き反映しました`);
+      setInventory(dedupMap);
+      setOcrApplyNotice(
+        `${kindCount}種類の所持数を上書き反映しました（重複${mergedOcr.duplicateCount}件は自動除外）`
+      );
     } else {
-      setInventory((prev) => {
-        const next = { ...prev };
-        for (const [idStr, qty] of Object.entries(aggregated)) {
-          const id = Number(idStr);
-          next[id] = Math.min(99999, (next[id] || 0) + qty);
-        }
-        return next;
-      });
-      setOcrApplyNotice(`${kindCount}種類のアイテム所持数を現在の入力へ加算しました`);
+      setInventory((prev) => ({ ...prev, ...dedupMap }));
+      setOcrApplyNotice(
+        `${kindCount}種類の所持数を既存入力へ統合反映しました（重複${mergedOcr.duplicateCount}件は自動除外）`
+      );
     }
-    setTimeout(() => setOcrApplyNotice(""), 4000);
+    setTimeout(() => setOcrApplyNotice(""), 4500);
   };
 
   const curRankNeed = getBondExpToNext(currentRank);
@@ -559,105 +651,228 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
   }
 
   return (
-    <div className="space-y-4">
-      {/* SECTION A: Student Selector + Rank Setup + Live Bond Simulation Result */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: Student Picker & Rank Settings */}
-        <section className="lg:col-span-6 bg-white rounded-2xl border border-rose-200/80 p-4 shadow-2xs space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-rose-500" />
-              生徒・目標ランク設定
-            </h2>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      {/* LEFT SIDEBAR: Student DB-Style Vertical Grid Picker */}
+      <aside className="lg:col-span-4 bg-white rounded-2xl border border-rose-200/80 shadow-2xs overflow-hidden lg:sticky lg:top-20 flex flex-col">
+        {/* Mobile Toggle Bar */}
+        <button
+          type="button"
+          onClick={() => setMobileStudentListOpen((v) => !v)}
+          className="lg:hidden w-full px-3.5 py-2.5 flex items-center justify-between gap-2 bg-rose-50/70 border-b border-rose-100 text-left cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
             {selectedStudent && (
-              <Link
-                href={`/students?id=${selectedStudent.id}`}
-                className="text-xs font-bold text-[#0284c7] hover:underline inline-flex items-center gap-0.5"
-              >
-                <span>{selectedStudent.name}の詳細を開く</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
-            )}
-          </div>
-
-          {/* Selected Student Badge */}
-          {selectedStudent && (
-            <div className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/40 px-3 py-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={toR2AssetUrl(
                   `https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`
                 )}
                 alt={selectedStudent.name}
-                className="w-11 h-11 rounded-xl object-cover bg-white border border-rose-200 shrink-0"
+                className="w-9 h-9 rounded-xl object-cover bg-white border border-rose-200 shrink-0"
               />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-black text-slate-800 truncate">
-                  {selectedStudent.name}
-                </div>
-                <div className="text-[11px] font-bold text-slate-500 truncate">
-                  {selectedStudent.school} ・ {selectedStudent.club}
-                </div>
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-black text-slate-800 truncate">
+                {selectedStudent?.name || "生徒を選択"}
               </div>
+              <div className="text-[10px] font-bold text-slate-500 truncate">
+                {selectedStudent ? `${selectedStudent.school} ・ ${selectedStudent.club}` : ""}
+              </div>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-500 text-white text-[11px] font-black shrink-0">
+            <span>{mobileStudentListOpen ? "一覧を閉じる" : "生徒一覧"}</span>
+            {mobileStudentListOpen ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </span>
+        </button>
+
+        {/* Sidebar Body (always visible on lg+, toggleable on mobile) */}
+        <div
+          className={`${
+            mobileStudentListOpen ? "flex" : "hidden"
+          } lg:flex flex-col`}
+        >
+          <div className="p-3 border-b border-rose-100 space-y-2 bg-gradient-to-b from-rose-50/50 to-white">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#163a63]">
+                <Users className="w-4 h-4 text-rose-500" />
+                生徒名簿 ({filteredStudents.length} / {students.length}名)
+              </span>
               <button
                 type="button"
-                onClick={() => setShowOcrPanel((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1.5 border transition cursor-pointer shrink-0 ${
-                  showOcrPanel
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : "bg-white hover:bg-indigo-50 text-indigo-700 border-indigo-200"
-                }`}
+                onClick={() =>
+                  setStudentSort((s) => (s === "default" ? "name" : "default"))
+                }
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 text-[10.5px] font-bold text-slate-600 cursor-pointer"
+                title="並び順を切り替え"
               >
-                <Camera className="w-3.5 h-3.5" />
-                <span>画像から一括読込</span>
+                <ArrowUpDown className="w-3 h-3" />
+                <span>{studentSort === "default" ? "実装順" : "50音順"}</span>
               </button>
             </div>
-          )}
 
-          {/* Student Search & Strip */}
-          <div className="space-y-1.5">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={studentQuery}
                 onChange={(e) => setStudentQuery(e.target.value)}
-                placeholder="生徒名・ひらがな・学園・部活で検索..."
+                placeholder="名前・ひらがな・学園・部活で検索..."
                 className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-rose-400 outline-none text-xs"
               />
             </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-              {filteredStudents.slice(0, 80).map((st) => {
-                const active = st.id === (selectedStudent?.id || selectedStudentId);
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setSelectedStudentId(st.id)}
-                    className={`shrink-0 flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border text-[11px] font-bold transition cursor-pointer ${
-                      active
-                        ? "bg-rose-500 text-white border-rose-500 shadow-2xs"
-                        : "bg-slate-50 hover:bg-rose-50 text-slate-700 border-slate-200"
-                    }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={toR2AssetUrl(
-                        `https://schaledb.com/images/student/icon/${st.id}.webp`
-                      )}
-                      alt={st.name}
-                      loading="lazy"
-                      className="w-5 h-5 rounded-full object-cover bg-white"
-                    />
-                    <span>{st.name}</span>
-                  </button>
-                );
-              })}
+
+            {/* Compact School Filter Chips */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setSchoolFilter("ALL")}
+                className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                  schoolFilter === "ALL"
+                    ? "bg-[#163a63] text-white border-[#163a63]"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-rose-50"
+                }`}
+              >
+                すべて
+              </button>
+              {schoolOptions.map((sch) => (
+                <button
+                  key={sch}
+                  type="button"
+                  onClick={() => setSchoolFilter(sch)}
+                  className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                    schoolFilter === sch
+                      ? "bg-rose-500 text-white border-rose-500"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-rose-50"
+                  }`}
+                >
+                  {sch}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Bond Rank & EXP Inputs */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          {/* Portrait Card Grid (matches Student DB style) */}
+          <div className="p-2.5 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-1.5 max-h-[380px] lg:max-h-[calc(100vh-280px)] overflow-y-auto">
+            {filteredStudents.map((st) => {
+              const active = st.id === (selectedStudent?.id || selectedStudentId);
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedStudentId(st.id);
+                    setMobileStudentListOpen(false);
+                  }}
+                  className={`group rounded-xl border p-1.5 flex flex-col items-center text-center gap-1 transition cursor-pointer ${
+                    active
+                      ? "bg-rose-50 border-rose-500 ring-1 ring-rose-400/70 shadow-2xs"
+                      : "bg-white border-slate-200 hover:border-rose-300 hover:bg-rose-50/40"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={toR2AssetUrl(
+                      `https://schaledb.com/images/student/icon/${st.id}.webp`
+                    )}
+                    alt={st.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-12 h-12 rounded-xl object-cover bg-slate-50 border border-slate-100"
+                  />
+                  <div className="w-full min-w-0">
+                    <div
+                      className={`text-[10.5px] font-black truncate leading-tight ${
+                        active ? "text-rose-700" : "text-slate-800"
+                      }`}
+                    >
+                      {st.name}
+                    </div>
+                    <div className="text-[9px] font-bold text-slate-400 truncate">
+                      {st.school}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            {filteredStudents.length === 0 && (
+              <div className="col-span-full py-10 text-center text-xs font-bold text-slate-400">
+                該当する生徒が見つかりません
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* RIGHT MAIN WORKSPACE */}
+      <div className="lg:col-span-8 space-y-4">
+        {/* Selected Student Banner + Rank Settings + Result Card */}
+        <section className="bg-white rounded-2xl border border-rose-200/80 p-4 shadow-2xs space-y-3.5">
+          {/* Student Header & Action Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            {selectedStudent && (
+              <div className="flex items-center gap-3 min-w-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={toR2AssetUrl(
+                    `https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`
+                  )}
+                  alt={selectedStudent.name}
+                  className="w-12 h-12 rounded-xl object-cover bg-white border border-rose-200 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-black text-[#163a63] truncate">
+                      {selectedStudent.name}
+                    </h2>
+                    <Link
+                      href={`/students?id=${selectedStudent.id}`}
+                      className="text-[11px] font-bold text-[#0284c7] hover:underline inline-flex items-center gap-0.5 shrink-0"
+                    >
+                      <span>詳細</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                  <div className="text-[11px] font-bold text-slate-500 truncate">
+                    {selectedStudent.school} ・ {selectedStudent.club}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowOcrPanel((v) => !v)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 border transition cursor-pointer ${
+                  showOcrPanel
+                    ? "bg-indigo-600 text-white border-indigo-600"
+                    : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200"
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>画像から一括読込 (OCR)</span>
+              </button>
+
+              {expBreakdown.totalItemsUsed > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setInventory({})}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-[11px] font-bold transition cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>リセット</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Rank & Target Inputs */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className="flex flex-col gap-1 text-xs">
               <span className="font-bold text-slate-600 text-[11px]">
                 現在の絆ランク (1〜100)
@@ -762,33 +977,12 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               </button>
             ))}
           </div>
-        </section>
 
-        {/* Right: Live Result Summary & Required Gift Table */}
-        <section className="lg:col-span-6 bg-white rounded-2xl border border-rose-200/80 p-4 shadow-2xs space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
-              <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
-              絆ランク計算結果
-            </h2>
-            <div className="flex items-center gap-2">
-              {expBreakdown.totalItemsUsed > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setInventory({})}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-[10.5px] font-bold transition cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>個数リセット</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Big Result Banner */}
+          {/* Big Simulation Result Banner */}
           <div className="rounded-xl bg-gradient-to-r from-rose-50 via-pink-50/70 to-white border border-rose-200/80 p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="flex items-baseline gap-2">
+                <Heart className="w-4 h-4 text-rose-500 fill-rose-500 self-center" />
                 <span className="text-xs font-black text-slate-500">到達ランク</span>
                 <span className="text-lg font-black text-slate-600">
                   {sim.startRank}
@@ -814,7 +1008,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               </div>
             </div>
 
-            {/* Gauge Progress Bar */}
             <div className="space-y-1">
               <div className="w-full h-2.5 rounded-full bg-rose-100 overflow-hidden">
                 <div
@@ -822,7 +1015,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                   style={{ width: `${sim.progressPct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold text-slate-500">
                 <span>
                   {sim.resultRank >= BOND_MAX_RANK
                     ? "絆ランク上限 (100) 到達"
@@ -842,7 +1035,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               </div>
             </div>
 
-            {/* Breakdown Pills */}
             {expBreakdown.totalAddedExp > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
                 {expBreakdown.normalGiftExp > 0 && (
@@ -869,14 +1061,12 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
             )}
           </div>
 
-          {/* Cheat Sheet for Target Rank */}
+          {/* Required Count Cheat Sheet */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-black text-slate-600 flex items-center justify-between">
-              <span>
-                {requiredReferenceRows.isShortfall
-                  ? `目標 Rank ${sim.targetRank} までの不足分 (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`
-                  : `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`}
-              </span>
+            <div className="text-[11px] font-black text-slate-600">
+              {requiredReferenceRows.isShortfall
+                ? `目標 Rank ${sim.targetRank} までの不足分 (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`
+                : `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {requiredReferenceRows.rows.map((row) => (
@@ -891,734 +1081,848 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
             </div>
           </div>
         </section>
-      </div>
 
-      {/* SECTION B: Screenshot Upload + Auto Grid + Icon Match + Quantity OCR Panel */}
-      {showOcrPanel && (
-        <section className="bg-white rounded-2xl border-2 border-indigo-200 p-4 shadow-2xs space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-indigo-600" />
-                贈り物一覧スクリーンショット一括読込（クライアント OCR・無料処理）
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                ゲーム内の贈り物一覧やアイテム持ち物画面のスクショを選択／ドロップ／<kbd className="px-1 py-0.5 bg-slate-100 rounded border border-slate-200 text-[10px]">Ctrl+V</kbd> 貼付すると、アイコン判定＋所持数（×N）を読み取ります。
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowOcrPanel(false)}
-              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
-            >
-              閉じる
-            </button>
-          </div>
-
-          {/* Dropzone & Paste Trigger */}
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (e.dataTransfer.files?.length) {
-                void handleProcessFiles(e.dataTransfer.files);
-              }
-            }}
-            className="rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50/80 transition p-4 flex flex-col sm:flex-row items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 text-xs text-slate-700">
-              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                <ImagePlus className="w-5 h-5" />
+        {/* SECTION B: Multi-Screenshot OCR & Deduplication Panel */}
+        {showOcrPanel && (
+          <section className="bg-white rounded-2xl border-2 border-indigo-200 p-4 shadow-2xs space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
+                  <Camera className="w-4 h-4 text-indigo-600" />
+                  贈り物一覧スクショ一括読込（複数枚・重複自動除外対応）
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  スクロールした複数枚のスクショをそのまま追加しても、同じ贈り物どうしの重複は自動で統合して1回分だけ反映します。
+                </p>
               </div>
-              <div className="space-y-0.5">
-                <div className="font-black text-slate-800">
-                  スクショをドロップ、または複数ページまとめて選択
-                </div>
-                <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                  <ClipboardPaste className="w-3.5 h-3.5" />
-                  クリップボード画像をそのまま Ctrl+V で貼り付けも可能です
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(e) => {
-                  if (e.target.files?.length) {
-                    void handleProcessFiles(e.target.files);
-                    e.target.value = "";
-                  }
-                }}
-                className="hidden"
-              />
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                onClick={() => setShowOcrPanel(false)}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5" />
-                <span>画像を選択</span>
+                閉じる
               </button>
-              {ocrItems.length > 0 && (
+            </div>
+
+            {/* Upload / Drop / Paste Zone */}
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files?.length) {
+                  void handleProcessFiles(e.dataTransfer.files);
+                }
+              }}
+              className="rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50/80 transition p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 text-xs text-slate-700">
+                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                  <ImagePlus className="w-4 h-4" />
+                </div>
+                <div className="space-y-0.5">
+                  <div className="font-black text-slate-800">
+                    複数枚まとめて選択・ドロップ可能
+                  </div>
+                  <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+                    <ClipboardPaste className="w-3 h-3" />
+                    Ctrl+V でクリップボード画像の連続貼り付けもできます
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    if (e.target.files?.length) {
+                      void handleProcessFiles(e.target.files);
+                      e.target.value = "";
+                    }
+                  }}
+                  className="hidden"
+                />
                 <button
                   type="button"
-                  onClick={() => {
-                    setOcrItems([]);
-                    setActiveOcrIdx(0);
-                  }}
-                  className="px-2.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>クリア</span>
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>画像を追加・選択</span>
                 </button>
-              )}
+                {ocrItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOcrItems([]);
+                      setActiveOcrIdx(0);
+                      setOcrApplyNotice("");
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>全クリア</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
-          {ocrProgress.running && (
-            <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 flex items-center gap-2.5 text-xs font-bold text-indigo-800">
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              <span>{ocrProgress.phase}</span>
-            </div>
-          )}
+            {ocrProgress.running && (
+              <div className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 flex items-center gap-2.5 text-xs font-bold text-indigo-800">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>{ocrProgress.phase}</span>
+              </div>
+            )}
 
-          {ocrItems.length > 0 && activeOcrItem && (
-            <div className="space-y-3">
-              {/* Multi-screenshot switcher tabs */}
-              {ocrItems.length > 1 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {ocrItems.map((it, i) => (
+            {ocrItems.length > 0 && (
+              <div className="space-y-3">
+                {/* Summary & View Mode Switcher + Apply Actions */}
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                      key={it.id}
                       type="button"
-                      onClick={() => setActiveOcrIdx(i)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                        i === activeOcrIdx
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50"
+                      onClick={() => setOcrSubView("merged")}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 transition cursor-pointer ${
+                        ocrSubView === "merged"
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50"
                       }`}
                     >
-                      画像{i + 1}: {it.name} ({it.tiles.filter((t) => !t.excluded).length}件)
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>統合結果一覧 ({mergedOcr.merged.length}種)</span>
                     </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                {/* Visual Grid Overlay + Calibration Sliders */}
-                <div className="lg:col-span-5 space-y-2">
-                  <div className="relative rounded-xl overflow-hidden border border-slate-300 bg-slate-900">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={activeOcrItem.dataUrl}
-                      alt={activeOcrItem.name}
-                      className="w-full h-auto block"
-                    />
-                    {/* Green Grid Overlay */}
-                    <div
-                      className="absolute pointer-events-none border-2 border-emerald-400 bg-emerald-400/10 grid"
-                      style={{
-                        left: `${activeOcrItem.grid.left * 100}%`,
-                        top: `${activeOcrItem.grid.top * 100}%`,
-                        width: `${activeOcrItem.grid.width * 100}%`,
-                        height: `${activeOcrItem.grid.height * 100}%`,
-                        gridTemplateColumns: `repeat(${activeOcrItem.grid.cols}, minmax(0, 1fr))`,
-                        gridTemplateRows: `repeat(${activeOcrItem.grid.rows}, minmax(0, 1fr))`,
-                      }}
-                    >
-                      {Array.from({
-                        length: activeOcrItem.grid.cols * activeOcrItem.grid.rows,
-                      }).map((_, cellIdx) => (
-                        <div
-                          key={cellIdx}
-                          className="border border-emerald-400/60"
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Calibration Controls */}
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2 text-[11px]">
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex items-center justify-between gap-1 font-bold text-slate-700">
-                        <span>列数:</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={12}
-                          value={activeOcrItem.grid.cols}
-                          onChange={(e) =>
-                            updateActiveOcrGrid({
-                              cols: Math.min(12, Math.max(1, Number(e.target.value) || 1)),
-                            })
-                          }
-                          className="w-14 px-2 py-0.5 rounded border border-slate-300 bg-white text-center font-black"
-                        />
-                      </label>
-                      <label className="flex items-center justify-between gap-1 font-bold text-slate-700">
-                        <span>行数:</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={10}
-                          value={activeOcrItem.grid.rows}
-                          onChange={(e) =>
-                            updateActiveOcrGrid({
-                              rows: Math.min(10, Math.max(1, Number(e.target.value) || 1)),
-                            })
-                          }
-                          className="w-14 px-2 py-0.5 rounded border border-slate-300 bg-white text-center font-black"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                      <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
-                        <span className="w-6">左端</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={0.6}
-                          step={0.005}
-                          value={activeOcrItem.grid.left}
-                          onChange={(e) =>
-                            updateActiveOcrGrid({ left: Number(e.target.value) })
-                          }
-                          className="flex-1 accent-emerald-600"
-                        />
-                      </label>
-                      <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
-                        <span className="w-6">上端</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={0.6}
-                          step={0.005}
-                          value={activeOcrItem.grid.top}
-                          onChange={(e) =>
-                            updateActiveOcrGrid({ top: Number(e.target.value) })
-                          }
-                          className="flex-1 accent-emerald-600"
-                        />
-                      </label>
-                      <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
-                        <span className="w-6">横幅</span>
-                        <input
-                          type="range"
-                          min={0.2}
-                          max={1}
-                          step={0.005}
-                          value={activeOcrItem.grid.width}
-                          onChange={(e) =>
-                            updateActiveOcrGrid({ width: Number(e.target.value) })
-                          }
-                          className="flex-1 accent-emerald-600"
-                        />
-                      </label>
-                      <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
-                        <span className="w-6">高さ</span>
-                        <input
-                          type="range"
-                          min={0.15}
-                          max={1}
-                          step={0.005}
-                          value={activeOcrItem.grid.height}
-                          onChange={(e) =>
-                            updateActiveOcrGrid({ height: Number(e.target.value) })
-                          }
-                          className="flex-1 accent-emerald-600"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        disabled={ocrProgress.running}
-                        onClick={() => void reanalyzeActiveOcr()}
-                        className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>この範囲で再解析</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={ocrProgress.running}
-                        onClick={() => {
-                          updateActiveOcrGrid(autoDetectGiftGrid(activeOcrItem.canvas));
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[10.5px] font-bold cursor-pointer"
-                      >
-                        枠自動再検出
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Recognized Tile Edit List */}
-                <div className="lg:col-span-7 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-black text-slate-700">
-                      認識結果の確認・微調整 ({activeOcrItem.tiles.filter((t) => !t.excluded).length} / {activeOcrItem.tiles.length} タイル有効)
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => applyOcrResults("replace")}
-                        className="px-3 py-1.5 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] text-white text-[11px] font-black shadow-2xs cursor-pointer"
-                      >
-                        上書き反映
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyOcrResults("add")}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-2xs cursor-pointer"
-                      >
-                        加算反映
-                      </button>
-                    </div>
-                  </div>
-
-                  {ocrApplyNotice && (
-                    <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700">
-                      ✓ {ocrApplyNotice}
-                    </div>
-                  )}
-
-                  <div className="max-h-[360px] overflow-y-auto space-y-1.5 pr-1">
-                    {activeOcrItem.tiles.length === 0 ? (
-                      <div className="text-xs text-slate-400 font-bold py-8 text-center">
-                        緑の枠をカードの並びに合わせ、「この範囲で再解析」を押してください
-                      </div>
-                    ) : (
-                      activeOcrItem.tiles.map((tile, tIdx) => {
-                        const matched = itemInfoMap.get(tile.matchedItemId);
-                        const candidateIds = new Set(tile.topCandidates.map((c) => c.itemId));
-                        return (
-                          <div
-                            key={tile.tileKey}
-                            className={`flex items-center gap-2 rounded-xl border p-1.5 text-xs transition ${
-                              tile.excluded
-                                ? "bg-slate-100/70 border-slate-200 opacity-50"
-                                : tile.quantityUncertain || tile.confidence < 60
-                                ? "bg-amber-50/50 border-amber-300"
-                                : "bg-white border-slate-200"
-                            }`}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={tile.cropDataUrl}
-                              alt=""
-                              className="w-9 h-10 rounded object-cover border border-slate-200 shrink-0"
-                            />
-                            {matched && (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                src={toR2AssetUrl(
-                                  `https://schaledb.com/images/item/icon/${matched.icon}.webp`
-                                )}
-                                alt={matched.name}
-                                className="w-8 h-8 rounded object-contain bg-slate-50 border border-slate-200 shrink-0"
-                              />
-                            )}
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <select
-                                value={tile.matchedItemId}
-                                onChange={(e) => {
-                                  const nextId = Number(e.target.value);
-                                  setOcrItems((prev) =>
-                                    prev.map((it, i) =>
-                                      i === activeOcrIdx
-                                        ? {
-                                            ...it,
-                                            tiles: it.tiles.map((tl, ti) =>
-                                              ti === tIdx
-                                                ? { ...tl, matchedItemId: nextId }
-                                                : tl
-                                            ),
-                                          }
-                                        : it
-                                    )
-                                  );
-                                }}
-                                className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-800 outline-none focus:border-indigo-400"
-                              >
-                                <optgroup label="一致候補 (Top 3)">
-                                  {tile.topCandidates.map((cand) => {
-                                    const info = itemInfoMap.get(cand.itemId);
-                                    if (!info) return null;
-                                    return (
-                                      <option key={`cand_${cand.itemId}`} value={cand.itemId}>
-                                        {info.name}
-                                      </option>
-                                    );
-                                  })}
-                                </optgroup>
-                                <optgroup label="すべての贈り物・ボックス">
-                                  {allSelectableItems
-                                    .filter((it) => !candidateIds.has(it.id))
-                                    .map((it) => (
-                                      <option key={`all_${it.id}`} value={it.id}>
-                                        {it.name}
-                                      </option>
-                                    ))}
-                                </optgroup>
-                              </select>
-                              <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400">
-                                <span>一致度 {tile.confidence}%</span>
-                                {tile.quantityUncertain && (
-                                  <span className="text-amber-600">
-                                    ※個数要確認
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span className="text-[11px] font-bold text-slate-400">×</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={9999}
-                                value={tile.quantity}
-                                onChange={(e) => {
-                                  const q = Math.max(0, Math.floor(Number(e.target.value) || 0));
-                                  setOcrItems((prev) =>
-                                    prev.map((it, i) =>
-                                      i === activeOcrIdx
-                                        ? {
-                                            ...it,
-                                            tiles: it.tiles.map((tl, ti) =>
-                                              ti === tIdx
-                                                ? { ...tl, quantity: q, quantityUncertain: false }
-                                                : tl
-                                            ),
-                                          }
-                                        : it
-                                    )
-                                  );
-                                }}
-                                className={`w-14 px-1.5 py-1 rounded-lg border text-center text-xs font-black outline-none ${
-                                  tile.quantityUncertain
-                                    ? "border-amber-400 bg-amber-50 text-amber-800"
-                                    : "border-slate-200 bg-slate-50 text-slate-800"
-                                }`}
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setOcrItems((prev) =>
-                                    prev.map((it, i) =>
-                                      i === activeOcrIdx
-                                        ? {
-                                            ...it,
-                                            tiles: it.tiles.map((tl, ti) =>
-                                              ti === tIdx ? { ...tl, excluded: !tl.excluded } : tl
-                                            ),
-                                          }
-                                        : it
-                                    )
-                                  )
-                                }
-                                title={tile.excluded ? "対象に戻す" : "このタイルを除外"}
-                                className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
-                                  tile.excluded
-                                    ? "bg-white border-slate-300 text-slate-700"
-                                    : "bg-slate-50 border-slate-200 text-slate-400 hover:text-rose-600"
-                                }`}
-                              >
-                                <EyeOff className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* SECTION C: Gift Boxes + Student Affinity Gift List */}
-      {/* 1. Gift Boxes Card */}
-      <section className="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-2xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
-            <Package className="w-4 h-4 text-emerald-600" />
-            贈り物選択ボックス ＆ ランダムボックス
-          </h3>
-          <span className="text-[11px] font-bold text-slate-500">
-            選択BOXは最大好感度へ交換前提 ／ ランダムBOXはハズレ最低保証で計算
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {evaluatedBoxes.map((box) => {
-            const count = inventory[box.id] || 0;
-            const isChoice = box.boxKind === "sr_choice";
-            return (
-              <div
-                key={box.id}
-                className={`rounded-xl border p-3 flex flex-col justify-between gap-2.5 transition ${
-                  count > 0
-                    ? "border-emerald-400 bg-emerald-50/45 shadow-2xs"
-                    : "border-slate-200 bg-slate-50/40"
-                }`}
-              >
-                <div className="flex items-start gap-2.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={toR2AssetUrl(
-                      `https://schaledb.com/images/item/icon/${box.icon}.webp`
-                    )}
-                    alt={box.name}
-                    className="w-11 h-11 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-black text-slate-800 truncate">
-                        {box.name}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
-                          isChoice
-                            ? "bg-emerald-600 text-white"
-                            : "bg-slate-600 text-white"
-                        }`}
-                      >
-                        +{box.exp} EXP
-                      </span>
-                    </div>
-                    <div className="text-[10.5px] font-bold text-slate-500">
-                      {box.note}
-                    </div>
-                    {isChoice && box.bestGift && (
-                      <div className="flex items-center gap-1 text-[10px] font-black text-emerald-700 pt-0.5">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={toR2AssetUrl(
-                            `https://schaledb.com/images/item/icon/${box.bestGift.icon}.webp`
-                          )}
-                          alt=""
-                          className="w-4 h-4 rounded object-contain bg-white border border-emerald-200"
-                        />
-                        <span className="truncate">
-                          交換先: {box.bestGift.name} (+{box.bestGift.exp})
-                        </span>
-                      </div>
-                    )}
-                    {!isChoice && (
-                      <div className="text-[10px] text-slate-400 font-semibold">
-                        確率期待値参考: 約{box.expectedAvgExp} EXP/個
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setItemCount(box.id, count - 1)}
-                    className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-black text-slate-700 cursor-pointer"
-                  >
-                    -1
-                  </button>
-                  <input
-                    type="number"
-                    min={0}
-                    max={99999}
-                    value={count}
-                    onChange={(e) => setItemCount(box.id, Number(e.target.value))}
-                    className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-white text-center text-xs font-black text-slate-800 outline-none focus:border-emerald-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setItemCount(box.id, count + 1)}
-                    className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-black text-emerald-700 cursor-pointer"
-                  >
-                    +1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setItemCount(box.id, count + 10)}
-                    className="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-xs font-black text-emerald-800 cursor-pointer"
-                  >
-                    +10
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 2. Student Affinity Gifts List by Tier */}
-      <section className="bg-white rounded-2xl border border-sky-200/80 p-4 shadow-2xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
-            <Gift className="w-4 h-4 text-rose-500" />
-            {selectedStudent?.name || "生徒"} の贈り物好感度一覧（全52種）
-          </h3>
-          <span className="text-[11px] font-bold text-slate-500">
-            入力した個数は生徒を切り替えても保持されます
-          </span>
-        </div>
-
-        <div className="space-y-4">
-          {giftTierGroups.map((group) => {
-            const visibleGifts =
-              group.isNormalGroup && !showAllNormalGifts
-                ? group.gifts.filter((g) => (inventory[g.id] || 0) > 0)
-                : group.gifts;
-            const hiddenNormalCount =
-              group.isNormalGroup && !showAllNormalGifts
-                ? group.gifts.length - visibleGifts.length
-                : 0;
-
-            return (
-              <div key={group.tierKey} className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${group.badgeCls}`}
-                    >
-                      {group.title}
-                    </span>
-                    <span className="text-[11px] font-bold text-slate-400">
-                      {group.gifts.length}種
-                    </span>
-                  </div>
-
-                  {group.isNormalGroup && (
                     <button
                       type="button"
-                      onClick={() => setShowAllNormalGifts((v) => !v)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                      onClick={() => setOcrSubView("perImage")}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 transition cursor-pointer ${
+                        ocrSubView === "perImage"
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50"
+                      }`}
                     >
-                      {showAllNormalGifts ? (
-                        <>
-                          <ChevronUp className="w-3.5 h-3.5" />
-                          <span>所持分のみ表示へ折りたたむ</span>
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown className="w-3.5 h-3.5" />
-                          <span>通常贈り物すべて表示（残り{hiddenNormalCount}種）</span>
-                        </>
-                      )}
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>画像別の枠調整 ({ocrItems.length}枚)</span>
                     </button>
-                  )}
+
+                    {mergedOcr.duplicateCount > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-black">
+                        <CheckCircle2 className="w-3 h-3" />
+                        重複 {mergedOcr.duplicateCount}件を自動除外済み
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => applyMergedOcrResults("replace")}
+                      disabled={mergedOcr.merged.length === 0}
+                      className="px-3 py-1.5 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] disabled:opacity-40 text-white text-[11px] font-black shadow-2xs cursor-pointer"
+                    >
+                      この統合結果で上書き反映
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyMergedOcrResults("merge")}
+                      disabled={mergedOcr.merged.length === 0}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-black shadow-2xs cursor-pointer"
+                    >
+                      既存入力に統合マージ
+                    </button>
+                  </div>
                 </div>
 
-                {visibleGifts.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-[11px] font-semibold text-slate-400">
-                    通常の贈り物は所持数0個のため折りたたまれています（「すべて表示」または画像OCRで入力できます）
+                {ocrApplyNotice && (
+                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                    ✓ {ocrApplyNotice}
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    {visibleGifts.map((gift) => {
-                      const count = inventory[gift.id] || 0;
+                )}
+
+                {/* SUB-VIEW 1: Deduplicated Merged Inventory Review */}
+                {ocrSubView === "merged" && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[400px] overflow-y-auto pr-1">
+                    {mergedOcr.merged.map((m) => {
+                      const info = itemInfoMap.get(m.itemId);
+                      if (!info) return null;
                       return (
                         <div
-                          key={gift.id}
-                          className={`rounded-xl border p-2.5 flex flex-col justify-between gap-2 transition ${
-                            count > 0
-                              ? "border-rose-400 bg-rose-50/50 ring-1 ring-rose-300/60"
-                              : group.cardBgCls
+                          key={m.itemId}
+                          className={`flex items-center gap-2 rounded-xl border p-2 text-xs ${
+                            m.quantityUncertain || m.confidence < 50
+                              ? "bg-amber-50/50 border-amber-300"
+                              : "bg-white border-slate-200"
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={toR2AssetUrl(
-                                `https://schaledb.com/images/item/icon/${gift.icon}.webp`
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={m.sampleCropDataUrl}
+                            alt=""
+                            className="w-9 h-10 rounded object-cover border border-slate-200 shrink-0"
+                          />
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={toR2AssetUrl(
+                              `https://schaledb.com/images/item/icon/${info.icon}.webp`
+                            )}
+                            alt={info.name}
+                            className="w-8 h-8 rounded object-contain bg-slate-50 border border-slate-200 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] font-black text-slate-800 truncate">
+                              {info.name}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1 text-[9.5px] font-bold mt-0.5">
+                              <span className="text-rose-600">+{info.exp} EXP</span>
+                              <span className="text-slate-400">
+                                一致度{m.confidence}%
+                              </span>
+                              {m.occurrences > 1 && (
+                                <span className="px-1.5 py-0 rounded bg-emerald-100 text-emerald-800">
+                                  {m.occurrences}枚統合
+                                  {m.consensus ? "・一致" : ""}
+                                </span>
                               )}
-                              alt={gift.name}
-                              loading="lazy"
-                              className="w-10 h-10 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs font-black text-slate-800 truncate">
-                                {gift.name}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                                <span
-                                  className={`px-1.5 py-0 rounded text-[9.5px] font-black ${
-                                    gift.rarity === "SSR"
-                                      ? "bg-pink-100 text-pink-700"
-                                      : "bg-amber-100 text-amber-800"
-                                  }`}
-                                >
-                                  {gift.rarity}
-                                </span>
-                                <span className="text-[10.5px] font-black text-rose-600">
-                                  +{gift.exp} EXP
-                                </span>
-                                {!gift.craftable && (
-                                  <span className="px-1 rounded bg-purple-100 text-purple-700 text-[9px] font-bold">
-                                    特別・製造不可
-                                  </span>
-                                )}
-                              </div>
+                              {m.quantityUncertain && (
+                                <span className="text-amber-600">※個数要確認</span>
+                              )}
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setItemCount(gift.id, count - 1)}
-                              className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-black text-slate-700 cursor-pointer"
-                            >
-                              -1
-                            </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-[11px] font-bold text-slate-400">
+                              ×
+                            </span>
                             <input
                               type="number"
                               min={0}
-                              max={99999}
-                              value={count}
+                              max={9999}
+                              value={m.quantity}
                               onChange={(e) =>
-                                setItemCount(gift.id, Number(e.target.value))
+                                updateMergedItemQty(m.itemId, Number(e.target.value))
                               }
-                              className="flex-1 min-w-0 px-1.5 py-0.5 rounded-lg border border-slate-200 bg-white text-center text-xs font-black text-slate-800 outline-none focus:border-rose-400"
+                              className={`w-14 px-1.5 py-1 rounded-lg border text-center text-xs font-black outline-none ${
+                                m.quantityUncertain
+                                  ? "border-amber-400 bg-amber-50 text-amber-800"
+                                  : "border-slate-200 bg-slate-50 text-slate-800"
+                              }`}
                             />
                             <button
                               type="button"
-                              onClick={() => setItemCount(gift.id, count + 1)}
-                              className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-[11px] font-black text-rose-700 cursor-pointer"
+                              onClick={() => excludeMergedItem(m.itemId)}
+                              title="このアイテムを除外"
+                              className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 hover:text-rose-600 cursor-pointer"
                             >
-                              +1
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setItemCount(gift.id, count + 10)}
-                              className="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-[11px] font-black text-rose-800 cursor-pointer"
-                            >
-                              +10
+                              <EyeOff className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
                       );
                     })}
+                    {mergedOcr.merged.length === 0 && (
+                      <div className="col-span-full py-8 text-center text-xs font-bold text-slate-400">
+                        有効な認識アイテムがありません。「画像別の枠調整」から認識枠や候補を確認できます。
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* SUB-VIEW 2: Per-Image Grid Overlay & Raw Tile Override */}
+                {ocrSubView === "perImage" && activeOcrItem && (
+                  <div className="space-y-3">
+                    {ocrItems.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {ocrItems.map((it, i) => (
+                          <button
+                            key={it.id}
+                            type="button"
+                            onClick={() => setActiveOcrIdx(i)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              i === activeOcrIdx
+                                ? "bg-indigo-600 text-white border-indigo-600"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50"
+                            }`}
+                          >
+                            画像{i + 1}: {it.name} ({it.tiles.filter((t) => !t.excluded).length}件)
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                      {/* Green Grid Overlay & Calibration */}
+                      <div className="lg:col-span-6 space-y-2">
+                        <div className="relative rounded-xl overflow-hidden border border-slate-300 bg-slate-900">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={activeOcrItem.dataUrl}
+                            alt={activeOcrItem.name}
+                            className="w-full h-auto block"
+                          />
+                          <div
+                            className="absolute pointer-events-none border-2 border-emerald-400 bg-emerald-400/10 grid"
+                            style={{
+                              left: `${activeOcrItem.grid.left * 100}%`,
+                              top: `${activeOcrItem.grid.top * 100}%`,
+                              width: `${activeOcrItem.grid.width * 100}%`,
+                              height: `${activeOcrItem.grid.height * 100}%`,
+                              gridTemplateColumns: `repeat(${activeOcrItem.grid.cols}, minmax(0, 1fr))`,
+                              gridTemplateRows: `repeat(${activeOcrItem.grid.rows}, minmax(0, 1fr))`,
+                            }}
+                          >
+                            {Array.from({
+                              length: activeOcrItem.grid.cols * activeOcrItem.grid.rows,
+                            }).map((_, cellIdx) => (
+                              <div
+                                key={cellIdx}
+                                className="border border-emerald-400/60"
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2 text-[11px]">
+                          <div className="grid grid-cols-2 gap-2">
+                            <label className="flex items-center justify-between gap-1 font-bold text-slate-700">
+                              <span>列数:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={12}
+                                value={activeOcrItem.grid.cols}
+                                onChange={(e) =>
+                                  updateActiveOcrGrid({
+                                    cols: Math.min(12, Math.max(1, Number(e.target.value) || 1)),
+                                  })
+                                }
+                                className="w-14 px-2 py-0.5 rounded border border-slate-300 bg-white text-center font-black"
+                              />
+                            </label>
+                            <label className="flex items-center justify-between gap-1 font-bold text-slate-700">
+                              <span>行数:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={10}
+                                value={activeOcrItem.grid.rows}
+                                onChange={(e) =>
+                                  updateActiveOcrGrid({
+                                    rows: Math.min(10, Math.max(1, Number(e.target.value) || 1)),
+                                  })
+                                }
+                                className="w-14 px-2 py-0.5 rounded border border-slate-300 bg-white text-center font-black"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                            <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                              <span className="w-6">左端</span>
+                              <input
+                                type="range"
+                                min={0}
+                                max={0.75}
+                                step={0.005}
+                                value={activeOcrItem.grid.left}
+                                onChange={(e) =>
+                                  updateActiveOcrGrid({ left: Number(e.target.value) })
+                                }
+                                className="flex-1 accent-emerald-600"
+                              />
+                            </label>
+                            <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                              <span className="w-6">上端</span>
+                              <input
+                                type="range"
+                                min={0}
+                                max={0.6}
+                                step={0.005}
+                                value={activeOcrItem.grid.top}
+                                onChange={(e) =>
+                                  updateActiveOcrGrid({ top: Number(e.target.value) })
+                                }
+                                className="flex-1 accent-emerald-600"
+                              />
+                            </label>
+                            <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                              <span className="w-6">横幅</span>
+                              <input
+                                type="range"
+                                min={0.15}
+                                max={1}
+                                step={0.005}
+                                value={activeOcrItem.grid.width}
+                                onChange={(e) =>
+                                  updateActiveOcrGrid({ width: Number(e.target.value) })
+                                }
+                                className="flex-1 accent-emerald-600"
+                              />
+                            </label>
+                            <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600">
+                              <span className="w-6">高さ</span>
+                              <input
+                                type="range"
+                                min={0.15}
+                                max={1}
+                                step={0.005}
+                                value={activeOcrItem.grid.height}
+                                onChange={(e) =>
+                                  updateActiveOcrGrid({ height: Number(e.target.value) })
+                                }
+                                className="flex-1 accent-emerald-600"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              disabled={ocrProgress.running}
+                              onClick={() => void reanalyzeActiveOcr()}
+                              className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              <span>この範囲で再解析</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={ocrProgress.running}
+                              onClick={() => {
+                                updateActiveOcrGrid(autoDetectGiftGrid(activeOcrItem.canvas));
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[10.5px] font-bold cursor-pointer"
+                            >
+                              枠自動再検出
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Raw Per-Tile Review List */}
+                      <div className="lg:col-span-6 space-y-1.5 max-h-[400px] overflow-y-auto pr-1">
+                        {activeOcrItem.tiles.map((tile, tIdx) => {
+                          const matched = itemInfoMap.get(tile.matchedItemId);
+                          const candidateIds = new Set(tile.topCandidates.map((c) => c.itemId));
+                          return (
+                            <div
+                              key={tile.tileKey}
+                              className={`flex items-center gap-2 rounded-xl border p-1.5 text-xs ${
+                                tile.excluded
+                                  ? "bg-slate-100/70 border-slate-200 opacity-50"
+                                  : tile.quantityUncertain || tile.confidence < 50
+                                  ? "bg-amber-50/50 border-amber-300"
+                                  : "bg-white border-slate-200"
+                              }`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={tile.cropDataUrl}
+                                alt=""
+                                className="w-9 h-10 rounded object-cover border border-slate-200 shrink-0"
+                              />
+                              {matched && (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={toR2AssetUrl(
+                                    `https://schaledb.com/images/item/icon/${matched.icon}.webp`
+                                  )}
+                                  alt={matched.name}
+                                  className="w-8 h-8 rounded object-contain bg-slate-50 border border-slate-200 shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <select
+                                  value={tile.matchedItemId}
+                                  onChange={(e) => {
+                                    const nextId = Number(e.target.value);
+                                    setOcrItems((prev) =>
+                                      prev.map((it, i) =>
+                                        i === activeOcrIdx
+                                          ? {
+                                              ...it,
+                                              tiles: it.tiles.map((tl, ti) =>
+                                                ti === tIdx
+                                                  ? { ...tl, matchedItemId: nextId }
+                                                  : tl
+                                              ),
+                                            }
+                                          : it
+                                      )
+                                    );
+                                  }}
+                                  className="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-800 outline-none focus:border-indigo-400"
+                                >
+                                  <optgroup label="一致候補 (Top 4)">
+                                    {tile.topCandidates.map((cand) => {
+                                      const info = itemInfoMap.get(cand.itemId);
+                                      if (!info) return null;
+                                      return (
+                                        <option key={`cand_${cand.itemId}`} value={cand.itemId}>
+                                          {info.name}
+                                        </option>
+                                      );
+                                    })}
+                                  </optgroup>
+                                  <optgroup label="すべての贈り物・ボックス">
+                                    {allSelectableItems
+                                      .filter((it) => !candidateIds.has(it.id))
+                                      .map((it) => (
+                                        <option key={`all_${it.id}`} value={it.id}>
+                                          {it.name}
+                                        </option>
+                                      ))}
+                                  </optgroup>
+                                </select>
+                                <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400">
+                                  <span>一致度 {tile.confidence}%</span>
+                                  {tile.quantityUncertain && (
+                                    <span className="text-amber-600">※個数要確認</span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-[11px] font-bold text-slate-400">×</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={9999}
+                                  value={tile.quantity}
+                                  onChange={(e) => {
+                                    const q = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                                    setOcrItems((prev) =>
+                                      prev.map((it, i) =>
+                                        i === activeOcrIdx
+                                          ? {
+                                              ...it,
+                                              tiles: it.tiles.map((tl, ti) =>
+                                                ti === tIdx
+                                                  ? { ...tl, quantity: q, quantityUncertain: false }
+                                                  : tl
+                                              ),
+                                            }
+                                          : it
+                                      )
+                                    );
+                                  }}
+                                  className={`w-14 px-1 py-1 rounded-lg border text-center text-xs font-black outline-none ${
+                                    tile.quantityUncertain
+                                      ? "border-amber-400 bg-amber-50 text-amber-800"
+                                      : "border-slate-200 bg-slate-50 text-slate-800"
+                                  }`}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOcrItems((prev) =>
+                                      prev.map((it, i) =>
+                                        i === activeOcrIdx
+                                          ? {
+                                              ...it,
+                                              tiles: it.tiles.map((tl, ti) =>
+                                                ti === tIdx ? { ...tl, excluded: !tl.excluded } : tl
+                                              ),
+                                            }
+                                          : it
+                                      )
+                                    )
+                                  }
+                                  title={tile.excluded ? "対象に戻す" : "このタイルを除外"}
+                                  className={`p-1.5 rounded-lg border text-xs cursor-pointer ${
+                                    tile.excluded
+                                      ? "bg-white border-slate-300 text-slate-700"
+                                      : "bg-slate-50 border-slate-200 text-slate-400 hover:text-rose-600"
+                                  }`}
+                                >
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
-            );
-          })}
-        </div>
-      </section>
+            )}
+          </section>
+        )}
 
-      <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400 pb-4">
-        <Sparkles className="w-3.5 h-3.5 text-rose-400" />
-        <span>
-          絆ランク1〜100必要経験値・生徒好感度タグ（通常/固有/花束）対応済み
-        </span>
+        {/* SECTION C1: Gift Boxes */}
+        <section className="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
+              <Package className="w-4 h-4 text-emerald-600" />
+              贈り物選択ボックス ＆ ランダムボックス
+            </h3>
+            <span className="text-[11px] font-bold text-slate-500">
+              選択BOXは最大好感度へ交換前提 ／ ランダムBOXはハズレ最低保証で計算
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {evaluatedBoxes.map((box) => {
+              const count = inventory[box.id] || 0;
+              const isChoice = box.boxKind === "sr_choice";
+              return (
+                <div
+                  key={box.id}
+                  className={`rounded-xl border p-3 flex flex-col justify-between gap-2.5 transition ${
+                    count > 0
+                      ? "border-emerald-400 bg-emerald-50/45 shadow-2xs"
+                      : "border-slate-200 bg-slate-50/40"
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={toR2AssetUrl(
+                        `https://schaledb.com/images/item/icon/${box.icon}.webp`
+                      )}
+                      alt={box.name}
+                      className="w-11 h-11 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-slate-800 truncate">
+                          {box.name}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+                            isChoice
+                              ? "bg-emerald-600 text-white"
+                              : "bg-slate-600 text-white"
+                          }`}
+                        >
+                          +{box.exp} EXP
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] font-bold text-slate-500">
+                        {box.note}
+                      </div>
+                      {isChoice && box.bestGift && (
+                        <div className="flex items-center gap-1 text-[10px] font-black text-emerald-700 pt-0.5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={toR2AssetUrl(
+                              `https://schaledb.com/images/item/icon/${box.bestGift.icon}.webp`
+                            )}
+                            alt=""
+                            className="w-4 h-4 rounded object-contain bg-white border border-emerald-200"
+                          />
+                          <span className="truncate">
+                            交換先: {box.bestGift.name} (+{box.bestGift.exp})
+                          </span>
+                        </div>
+                      )}
+                      {!isChoice && (
+                        <div className="text-[10px] text-slate-400 font-semibold">
+                          確率期待値参考: 約{box.expectedAvgExp} EXP/個
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setItemCount(box.id, count - 1)}
+                      className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-black text-slate-700 cursor-pointer"
+                    >
+                      -1
+                    </button>
+                    <input
+                      type="number"
+                      min={0}
+                      max={99999}
+                      value={count}
+                      onChange={(e) => setItemCount(box.id, Number(e.target.value))}
+                      className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 bg-white text-center text-xs font-black text-slate-800 outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setItemCount(box.id, count + 1)}
+                      className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-50 text-xs font-black text-emerald-700 cursor-pointer"
+                    >
+                      +1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemCount(box.id, count + 10)}
+                      className="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-xs font-black text-emerald-800 cursor-pointer"
+                    >
+                      +10
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* SECTION C2: Student Affinity Gifts List */}
+        <section className="bg-white rounded-2xl border border-sky-200/80 p-4 shadow-2xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
+              <Gift className="w-4 h-4 text-rose-500" />
+              {selectedStudent?.name || "生徒"} の贈り物好感度一覧（全52種）
+            </h3>
+            <span className="text-[11px] font-bold text-slate-500">
+              入力した個数は生徒を切り替えても保持されます
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            {giftTierGroups.map((group) => {
+              const visibleGifts =
+                group.isNormalGroup && !showAllNormalGifts
+                  ? group.gifts.filter((g) => (inventory[g.id] || 0) > 0)
+                  : group.gifts;
+              const hiddenNormalCount =
+                group.isNormalGroup && !showAllNormalGifts
+                  ? group.gifts.length - visibleGifts.length
+                  : 0;
+
+              return (
+                <div key={group.tierKey} className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${group.badgeCls}`}
+                      >
+                        {group.title}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-400">
+                        {group.gifts.length}種
+                      </span>
+                    </div>
+
+                    {group.isNormalGroup && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllNormalGifts((v) => !v)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+                      >
+                        {showAllNormalGifts ? (
+                          <>
+                            <ChevronUp className="w-3.5 h-3.5" />
+                            <span>所持分のみ表示へ折りたたむ</span>
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="w-3.5 h-3.5" />
+                            <span>通常贈り物すべて表示（残り{hiddenNormalCount}種）</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {visibleGifts.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-[11px] font-semibold text-slate-400">
+                      通常の贈り物は所持数0個のため折りたたまれています（「すべて表示」または画像OCRで入力できます）
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                      {visibleGifts.map((gift) => {
+                        const count = inventory[gift.id] || 0;
+                        return (
+                          <div
+                            key={gift.id}
+                            className={`rounded-xl border p-2.5 flex flex-col justify-between gap-2 transition ${
+                              count > 0
+                                ? "border-rose-400 bg-rose-50/50 ring-1 ring-rose-300/60"
+                                : group.cardBgCls
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={toR2AssetUrl(
+                                  `https://schaledb.com/images/item/icon/${gift.icon}.webp`
+                                )}
+                                alt={gift.name}
+                                loading="lazy"
+                                className="w-10 h-10 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-black text-slate-800 truncate">
+                                  {gift.name}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                  <span
+                                    className={`px-1.5 py-0 rounded text-[9.5px] font-black ${
+                                      gift.rarity === "SSR"
+                                        ? "bg-pink-100 text-pink-700"
+                                        : "bg-amber-100 text-amber-800"
+                                    }`}
+                                  >
+                                    {gift.rarity}
+                                  </span>
+                                  <span className="text-[10.5px] font-black text-rose-600">
+                                    +{gift.exp} EXP
+                                  </span>
+                                  {!gift.craftable && (
+                                    <span className="px-1 rounded bg-purple-100 text-purple-700 text-[9px] font-bold">
+                                      特別・製造不可
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setItemCount(gift.id, count - 1)}
+                                className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-black text-slate-700 cursor-pointer"
+                              >
+                                -1
+                              </button>
+                              <input
+                                type="number"
+                                min={0}
+                                max={99999}
+                                value={count}
+                                onChange={(e) =>
+                                  setItemCount(gift.id, Number(e.target.value))
+                                }
+                                className="flex-1 min-w-0 px-1.5 py-0.5 rounded-lg border border-slate-200 bg-white text-center text-xs font-black text-slate-800 outline-none focus:border-rose-400"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setItemCount(gift.id, count + 1)}
+                                className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-[11px] font-black text-rose-700 cursor-pointer"
+                              >
+                                +1
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setItemCount(gift.id, count + 10)}
+                                className="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-[11px] font-black text-rose-800 cursor-pointer"
+                              >
+                                +10
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400 pb-4">
+          <Sparkles className="w-3.5 h-3.5 text-rose-400" />
+          <span>
+            絆ランク1〜100必要経験値・生徒好感度タグ（通常/固有/花束）対応済み
+          </span>
+        </div>
       </div>
     </div>
   );

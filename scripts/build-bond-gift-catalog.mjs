@@ -32,7 +32,9 @@ async function downloadIconFingerprints(iconNames) {
         const icon = uniqueIcons[cursor++];
         const url = `https://schaledb.com/images/item/icon/${icon}.webp`;
         try {
-          const res = await fetch(url);
+          const res = await fetch(url, {
+            headers: { "User-Agent": "Mozilla/5.0" },
+          });
           if (!res.ok) {
             console.warn(`Warning: ${url} -> HTTP ${res.status}`);
             continue;
@@ -52,6 +54,7 @@ async function downloadIconFingerprints(iconNames) {
       return {};
     }
 
+    // Preserve exact native icon aspect/padding (~146x116) by resizing directly to 16x13
     const pyCode = [
       "import sys, os, json, base64",
       "from PIL import Image",
@@ -61,16 +64,7 @@ async function downloadIconFingerprints(iconNames) {
       "  if not fn.endswith('.webp'): continue",
       "  key = fn[:-5]",
       "  im = Image.open(os.path.join(d, fn)).convert('RGBA')",
-      "  alpha = im.getchannel('A')",
-      "  mask = alpha.point(lambda p: 255 if p > 20 else 0)",
-      "  bbox = mask.getbbox()",
-      "  w, h = im.size",
-      "  if bbox and (bbox[2] - bbox[0]) < w and (bbox[3] - bbox[1]) < h:",
-      "    cropped = im.crop(bbox)",
-      "  else:",
-      "    mx, my = int(w * 0.08), int(h * 0.08)",
-      "    cropped = im.crop((mx, my, max(mx + 1, w - mx), max(my + 1, h - my)))",
-      "  thumb = cropped.resize((8, 8), Image.Resampling.LANCZOS)",
+      "  thumb = im.resize((16, 13), Image.Resampling.LANCZOS)",
       "  out[key] = base64.b64encode(thumb.tobytes()).decode('ascii')",
       "print(json.dumps(out))",
     ].join("\n");
@@ -123,7 +117,7 @@ async function main() {
     ...boxItems.map((b) => b.icon),
   ];
 
-  console.log(`Downloading and computing 8x8 icon fingerprints for ${allIcons.length} items...`);
+  console.log(`Downloading and computing 16x13 icon fingerprints for ${allIcons.length} items...`);
   const fpMap = await downloadIconFingerprints(allIcons);
 
   const gifts = rawFavors.map((f) => ({
@@ -158,6 +152,8 @@ async function main() {
 
   const payload = {
     generatedAt: new Date().toISOString(),
+    fpW: 16,
+    fpH: 13,
     commonTags,
     gifts,
     boxes,
