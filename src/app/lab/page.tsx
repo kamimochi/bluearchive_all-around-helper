@@ -12,6 +12,7 @@ import {
   Box,
   ChevronRight,
   FlaskConical,
+  Heart,
   Skull,
   Sparkles,
   Swords,
@@ -84,7 +85,7 @@ export default function LabPage() {
                   シャーレ開発ラボ・ツールハブ
                 </h1>
                 <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
-                  データ分析・確率予測、ダメージ＆AP貯蓄計算機、総力戦・大決戦・制約解除決戦のボス図鑑＆3Dモデル鑑賞、カフェ家具3D＆アイテム図鑑など、開発中・検証中の拡張機能をまとめて収録しています。
+                  データ分析・確率予測、ダメージ・AP貯蓄・好感度（絆ランク）計算機、総力戦・大決戦・制約解除決戦のボス図鑑＆3Dモデル鑑賞、カフェ家具3D＆アイテム図鑑など、開発中・検証中の拡張機能をまとめて収録しています。
                 </p>
               </div>
               <Link
@@ -211,7 +212,28 @@ export default function LabPage() {
                 </div>
               </Link>
 
-              {/* 6. 3D Viewer Hub */}
+              {/* 6. Bond / Affection Calculator */}
+              <Link
+                href="/tools?tab=bond"
+                className="group bg-white rounded-2xl border border-rose-200/80 hover:border-rose-400 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center group-hover:bg-rose-500 group-hover:text-white transition-colors">
+                    <Heart className="w-5 h-5" />
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-rose-300 group-hover:text-rose-500" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-black text-slate-800 text-base">
+                    好感度（絆ランク）計算機
+                  </h2>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    生徒ごとの贈り物好感度（+240/+180/+80/+60/+40/+20）確認、選択・ランダムBOX計算、贈り物スクショ画像からの所持数一括OCRに対応。
+                  </p>
+                </div>
+              </Link>
+
+              {/* 7. 3D Viewer Hub */}
               <Link
                 href="/sd-viewer"
                 className="group bg-white rounded-2xl border border-cyan-200/80 hover:border-cyan-400 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4"

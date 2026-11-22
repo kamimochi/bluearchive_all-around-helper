@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { SchaleHeader } from "@/components/SchaleHeader";
 import { LabSubNav } from "@/components/lab/LabSubNav";
-import { BatteryCharging, Calculator, Swords } from "lucide-react";
+import { BatteryCharging, Calculator, Heart, Swords } from "lucide-react";
 
 const DamageCalculator = dynamic(
   () =>
@@ -18,8 +18,13 @@ const ApStockpileCalculator = dynamic(
     ),
   { ssr: false }
 );
+const BondCalculator = dynamic(
+  () =>
+    import("@/components/tools/BondCalculator").then((m) => m.BondCalculator),
+  { ssr: false }
+);
 
-type ToolTab = "damage" | "ap";
+type ToolTab = "damage" | "ap" | "bond";
 
 export default function ToolsPage() {
   const [activeTab, setActiveTab] = useState<ToolTab>("damage");
@@ -32,6 +37,7 @@ export default function ToolsPage() {
     const sp = new URLSearchParams(window.location.search);
     const tabParam = sp.get("tab");
     if (tabParam === "ap") setActiveTab("ap");
+    else if (tabParam === "bond") setActiveTab("bond");
     else if (tabParam === "damage") setActiveTab("damage");
     const sid = Number(sp.get("studentId"));
     if (sid > 0) setInitialStudentId(sid);
@@ -50,14 +56,14 @@ export default function ToolsPage() {
     <div className="min-h-screen flex flex-col">
       <SchaleHeader
         activePage="tools"
-        subTitle="BATTLE & AP CALCULATOR"
+        subTitle="BATTLE, AP & BOND CALCULATOR"
       />
-      <LabSubNav active={activeTab === "ap" ? "ap" : "damage"} />
+      <LabSubNav active={activeTab} />
 
       {/* Mode Switcher Bar */}
       <div className="bg-white/95 border-b border-sky-200/75 px-3 sm:px-6">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 py-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleSelectTab("damage")}
@@ -82,13 +88,27 @@ export default function ToolsPage() {
               <BatteryCharging className="w-3.5 h-3.5" />
               <span>AP貯蓄計算機</span>
             </button>
+            <button
+              type="button"
+              onClick={() => handleSelectTab("bond")}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition cursor-pointer ${
+                activeTab === "bond"
+                  ? "bg-rose-500 text-white shadow-2xs"
+                  : "text-slate-600 hover:bg-rose-50 hover:text-rose-700"
+              }`}
+            >
+              <Heart className="w-3.5 h-3.5" />
+              <span>好感度計算機</span>
+            </button>
           </div>
 
           <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
             <Calculator className="w-3.5 h-3.5 text-[#00aeef]" />
             {activeTab === "damage"
               ? "生徒基礎ステータス・固有武器・バフ・デバフ・ボス防御から期待ダメージを試算"
-              : "メールボックス24時間期限とカフェ1号店生成から持ち越し最大APを試算"}
+              : activeTab === "ap"
+              ? "メールボックス24時間期限とカフェ1号店生成から持ち越し最大APを試算"
+              : "生徒別の贈り物好感度確認・選択/ランダムBOX計算・スクショ一括OCRに対応"}
           </span>
         </div>
       </div>
@@ -96,8 +116,10 @@ export default function ToolsPage() {
       <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 py-4 sm:py-5">
         {activeTab === "damage" ? (
           <DamageCalculator initialStudentId={initialStudentId} />
-        ) : (
+        ) : activeTab === "ap" ? (
           <ApStockpileCalculator />
+        ) : (
+          <BondCalculator initialStudentId={initialStudentId} />
         )}
       </main>
     </div>

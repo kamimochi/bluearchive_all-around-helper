@@ -7,6 +7,7 @@ import {
   BarChart3,
   BatteryCharging,
   FlaskConical,
+  Heart,
   Skull,
   Swords,
 } from "lucide-react";
@@ -17,7 +18,8 @@ export type LabSectionId =
   | "items"
   | "analytics"
   | "damage"
-  | "ap";
+  | "ap"
+  | "bond";
 
 const LAB_LINKS: {
   id: LabSectionId;
@@ -31,6 +33,7 @@ const LAB_LINKS: {
   { id: "analytics", href: "/analytics", label: "データ分析・確率予測", icon: BarChart3 },
   { id: "damage", href: "/tools?tab=damage", label: "ダメージ計算機", icon: Swords },
   { id: "ap", href: "/tools?tab=ap", label: "AP貯蓄計算機", icon: BatteryCharging },
+  { id: "bond", href: "/tools?tab=bond", label: "好感度計算機", icon: Heart },
 ];
 
 export function LabSubNav({
