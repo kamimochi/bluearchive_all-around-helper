@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BarChart3,
+  Cake,
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
@@ -19,6 +20,12 @@ import type { ScheduleCategory, ScheduleItem } from "@/types/schedule";
 import { ScheduleCoverImage } from "@/components/schedule/ScheduleCoverImage";
 import { getFastThumbUrl } from "@/lib/wikiImageUrl";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import {
+  buildBirthdayMapByKey,
+  fetchStudentBirthdays,
+  getMonthBirthdayGroups,
+  type StudentBirthdayEntry,
+} from "@/lib/birthdayHelpers";
 import {
   formatJstDate,
   formatJstDateTime,
@@ -66,6 +73,7 @@ type MonthBand =
     };
 
 const WINDOW_DAYS = 30;
+const JP_WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 function getJstDayStartUnix(unixSec: number): number {
   const p = getJstParts(unixSec);
@@ -312,6 +320,46 @@ export default function ScheduleCalendarView({
   const [selectedItem, setSelectedItem] = useState<ScheduleItem | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [timelineYear, setTimelineYear] = useState<number>(todayParts.year);
+  const [birthdays, setBirthdays] = useState<StudentBirthdayEntry[]>([]);
+  const [showBirthdays, setShowBirthdays] = useState<boolean>(true);
+  const [selectedBirthday, setSelectedBirthday] = useState<{
+    key: string;
+    mmdd: string;
+    month: number;
+    day: number;
+    students: StudentBirthdayEntry[];
+  } | null>(null);
+  const [expandedMonthBirthdayKey, setExpandedMonthBirthdayKey] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchStudentBirthdays()
+      .then((entries) => {
+        if (!cancelled) setBirthdays(entries);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectScheduleItem = (item: ScheduleItem | null) => {
+    if (item) setSelectedBirthday(null);
+    setSelectedItem(item);
+  };
+
+  const openBirthdayDetail = (entry: {
+    key: string;
+    mmdd: string;
+    month: number;
+    day: number;
+    students: StudentBirthdayEntry[];
+  }) => {
+    setSelectedItem(null);
+    setSelectedBirthday((prev) => (prev?.key === entry.key ? null : entry));
+  };
 
   const [enabledCategories, setEnabledCategories] = useState<
     Record<ScheduleCategory, boolean>
@@ -380,6 +428,19 @@ export default function ScheduleCalendarView({
     });
   }, [items, enabledCategories, searchQuery]);
 
+  const filteredBirthdays = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return birthdays;
+    return birthdays.filter((b) =>
+      includesHiragana(`${b.name} ${b.baseName} ${b.school}`, q)
+    );
+  }, [birthdays, searchQuery]);
+
+  const birthdaysByKey = useMemo(
+    () => buildBirthdayMapByKey(filteredBirthdays),
+    [filteredBirthdays]
+  );
+
   // Spotlight visual cards: active limited-time + imminent upcoming (excluding 2099 permanent pools)
   const spotlightItems = useMemo(() => {
     const timed = items.filter(
@@ -416,6 +477,8 @@ export default function ScheduleCalendarView({
       const wd = new Date(
         Date.UTC(parts.year, parts.month - 1, parts.day)
       ).getUTCDay();
+      const key = `${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+      const mmdd = `${String(parts.month).padStart(2, "0")}/${String(parts.day).padStart(2, "0")}`;
       return {
         index: i,
         dayUnix,
@@ -423,10 +486,20 @@ export default function ScheduleCalendarView({
         month: parts.month,
         day: parts.day,
         wd,
+        key,
+        mmdd,
         isToday: dayUnix === todayDayStartUnix,
       };
     });
   }, [windowStartUnix, todayDayStartUnix]);
+
+  const windowBirthdayCount = useMemo(() => {
+    let count = 0;
+    for (const d of windowDays) {
+      count += birthdaysByKey.get(d.key)?.length ?? 0;
+    }
+    return count;
+  }, [windowDays, birthdaysByKey]);
 
   const { ganttRows, permLinkedGachaIds, eventLinkedGachaIds } = useMemo(() => {
     const visible = filteredItems.filter((item) => {
@@ -747,7 +820,7 @@ export default function ScheduleCalendarView({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSelectedItem(isSelected ? null : item)}
+                  onClick={() => selectScheduleItem(isSelected ? null : item)}
                   className={`group text-left bg-white rounded-2xl border overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col cursor-pointer ${
                     isSelected
                       ? "border-[#00aeef] ring-2 ring-sky-200"
@@ -936,6 +1009,20 @@ export default function ScheduleCalendarView({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setShowBirthdays((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+              showBirthdays
+                ? "bg-pink-50 border-pink-200 text-pink-700"
+                : "bg-white border-slate-200 text-slate-400 hover:text-slate-600"
+            }`}
+          >
+            <Cake
+              className={`w-3 h-3 ${showBirthdays ? "text-[#ec4899]" : "text-slate-300"}`}
+            />
+            <span>誕生日</span>
+          </button>
         </div>
       </section>
       )}
@@ -945,7 +1032,7 @@ export default function ScheduleCalendarView({
         <section className="bg-white rounded-2xl border border-[#00aeef]/50 p-4 shadow-sm flex flex-col sm:flex-row gap-4 items-start relative">
           <button
             type="button"
-            onClick={() => setSelectedItem(null)}
+            onClick={() => selectScheduleItem(null)}
             className="absolute top-3 right-3 p-1 rounded-full bg-sky-50 text-slate-500 hover:text-slate-800 cursor-pointer"
             title="閉じる"
           >
@@ -1060,6 +1147,61 @@ export default function ScheduleCalendarView({
         </section>
       )}
 
+      {/* 3b. Selected Birthday Detail Drawer */}
+      {selectedBirthday && (
+        <section className="bg-white rounded-2xl border border-pink-300/80 p-4 shadow-sm space-y-3 relative">
+          <button
+            type="button"
+            onClick={() => setSelectedBirthday(null)}
+            className="absolute top-3 right-3 p-1 rounded-full bg-pink-50 text-slate-500 hover:text-slate-800 cursor-pointer"
+            title="閉じる"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-2 pr-8">
+            <span className="w-7 h-7 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
+              <Cake className="w-4 h-4" />
+            </span>
+            <h3 className="text-sm sm:text-base font-black text-slate-800">
+              {selectedBirthday.month}月{selectedBirthday.day}日の誕生日
+            </h3>
+            <span className="px-2 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-[10.5px] font-black">
+              {selectedBirthday.students.length}名
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {selectedBirthday.students.map((st) => (
+              <Link
+                key={st.id}
+                href={`/students?id=${st.id}`}
+                className="group flex items-center gap-2.5 p-2 rounded-xl border border-pink-100 hover:border-[#f58a9b] bg-pink-50/35 hover:bg-white transition"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getStudentIconUrl(st.id)}
+                  alt={st.name}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-10 h-10 rounded-full object-cover border-2 border-white bg-white shadow-2xs shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-slate-800 group-hover:text-[#0284c7] truncate">
+                    {st.name}
+                  </div>
+                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">
+                    {st.school || "生徒データベース"}
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-pink-300 group-hover:text-[#00aeef] shrink-0" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 4. メイン表示エリア */}
       {subMode === "gantt" ? (
         /* Horizontal Continuous Gantt Timeline */
@@ -1123,20 +1265,33 @@ export default function ScheduleCalendarView({
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowBirthdays((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  showBirthdays
+                    ? "bg-pink-50 border-pink-200 text-pink-700 hover:bg-pink-100"
+                    : "bg-white border-slate-200 text-slate-400 hover:text-slate-600"
+                }`}
+                title="生徒の誕生日の表示を切り替えます"
+              >
+                <Cake className="w-3 h-3" />
+                <span>誕生日 {showBirthdays ? "ON" : "OFF"}</span>
+              </button>
               <span className="text-[11px] font-bold text-slate-500">
                 {ganttRows.length} 件
               </span>
             </div>
           </div>
 
-          {ganttRows.length === 0 ? (
+          {ganttRows.length === 0 && (!showBirthdays || windowBirthdayCount === 0) ? (
             <div className="py-14 text-center text-xs text-slate-400">
               {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}{" "}
               の該当スケジュールはありません。
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <div className="min-w-[780px]">
+              <div className="min-w-[920px]">
                 {/* Day Ruler */}
                 <div className="flex border-b border-sky-100 bg-sky-50/40 text-[10px] font-bold text-slate-500">
                   <div className="w-56 sm:w-64 shrink-0 px-3.5 py-2 border-r border-sky-100 flex items-center justify-between">
@@ -1159,27 +1314,35 @@ export default function ScheduleCalendarView({
                         d.index === 0 || d.day === 1
                           ? `${d.month}/${d.day}`
                           : String(d.day);
+                      const wdLabel = JP_WEEKDAYS[d.wd];
                       return (
                         <div
                           key={d.index}
-                          className={`py-2 text-center border-r border-sky-50 last:border-r-0 ${
+                          className={`py-1.5 text-center border-r border-sky-50 last:border-r-0 leading-tight ${
                             d.isToday
                               ? "bg-[#00aeef] text-white font-black"
                               : d.wd === 0
-                                ? "text-rose-400 bg-rose-50/30"
+                                ? "text-rose-500 bg-rose-50/30"
                                 : d.wd === 6
-                                  ? "text-sky-500 bg-sky-50/50"
+                                  ? "text-sky-600 bg-sky-50/50"
                                   : ""
                           }`}
                         >
-                          {label}
+                          <div>{label}</div>
+                          <div
+                            className={`text-[8.5px] font-bold ${
+                              d.isToday ? "text-sky-100" : "opacity-70"
+                            }`}
+                          >
+                            {wdLabel}
+                          </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Gantt Rows + Single Unbroken Today Line Overlay */}
+                {/* Gantt Rows + Birthday Strip + Single Unbroken Today Line Overlay */}
                 <div className="divide-y divide-sky-100/70 relative">
                   {showTodayLine && (
                     <div className="absolute top-0 bottom-0 left-56 sm:left-64 right-0 pointer-events-none z-30">
@@ -1187,6 +1350,81 @@ export default function ScheduleCalendarView({
                         className="absolute top-0 bottom-0 w-[2px] -translate-x-1/2 bg-[#00aeef]/80"
                         style={{ left: `${todayCenterPct}%` }}
                       />
+                    </div>
+                  )}
+
+                  {showBirthdays && windowBirthdayCount > 0 && (
+                    <div className="flex items-stretch bg-pink-50/30">
+                      <div className="w-56 sm:w-64 shrink-0 px-3 py-1.5 border-r border-sky-100 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Cake className="w-3.5 h-3.5 text-[#ec4899] shrink-0" />
+                          <span className="text-[11px] font-black text-pink-800 truncate">
+                            生徒の誕生日
+                          </span>
+                        </div>
+                        <span className="px-1.5 py-0.5 rounded-full bg-white border border-pink-200 text-pink-700 text-[9.5px] font-black shrink-0">
+                          {windowBirthdayCount}名
+                        </span>
+                      </div>
+                      <div
+                        className="flex-1 grid relative"
+                        style={{
+                          gridTemplateColumns: `repeat(${WINDOW_DAYS}, minmax(0, 1fr))`,
+                        }}
+                      >
+                        {windowDays.map((d) => {
+                          const dayStudents = birthdaysByKey.get(d.key) ?? [];
+                          const isSelBday = selectedBirthday?.key === d.key;
+                          return (
+                            <div
+                              key={d.index}
+                              className={`flex items-center justify-center py-1 border-r border-sky-50/70 last:border-r-0 ${
+                                d.isToday ? "bg-sky-100/45" : ""
+                              }`}
+                            >
+                              {dayStudents.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openBirthdayDetail({
+                                      key: d.key,
+                                      mmdd: d.mmdd,
+                                      month: d.month,
+                                      day: d.day,
+                                      students: dayStudents,
+                                    })
+                                  }
+                                  title={`${d.month}/${d.day} 誕生日: ${dayStudents
+                                    .map((s) => s.name)
+                                    .join("・")}`}
+                                  className="relative z-20 group cursor-pointer"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={getStudentIconUrl(dayStudents[0].id)}
+                                    alt={dayStudents[0].name}
+                                    loading="lazy"
+                                    decoding="async"
+                                    referrerPolicy="no-referrer"
+                                    className={`w-[22px] h-[22px] sm:w-6 sm:h-6 rounded-full object-cover bg-white transition-transform group-hover:scale-110 ${
+                                      isSelBday
+                                        ? "ring-2 ring-[#00aeef] border border-white"
+                                        : d.isToday
+                                          ? "ring-2 ring-[#f58a9b] border border-white"
+                                          : "border-2 border-pink-300 shadow-2xs"
+                                    }`}
+                                  />
+                                  {dayStudents.length > 1 && (
+                                    <span className="absolute -bottom-1 -right-1 px-1 min-w-[14px] h-[14px] rounded-full bg-[#ec4899] text-white text-[8px] font-black leading-[14px] text-center shadow-2xs border border-white">
+                                      +{dayStudents.length - 1}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -1233,11 +1471,11 @@ export default function ScheduleCalendarView({
                         role="button"
                         tabIndex={0}
                         onClick={() =>
-                          setSelectedItem(isSelected ? null : item)
+                          selectScheduleItem(isSelected ? null : item)
                         }
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
-                            setSelectedItem(isSelected ? null : item);
+                            selectScheduleItem(isSelected ? null : item);
                           }
                         }}
                         className={`flex items-stretch transition cursor-pointer ${
@@ -1414,6 +1652,18 @@ export default function ScheduleCalendarView({
                   今年に飛ぶ ({todayParts.year}年)
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setShowBirthdays((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  showBirthdays
+                    ? "bg-pink-50 border-pink-200 text-pink-700 hover:bg-pink-100"
+                    : "bg-white border-slate-200 text-slate-400 hover:text-slate-600"
+                }`}
+              >
+                <Cake className="w-3 h-3" />
+                <span>誕生日 {showBirthdays ? "ON" : "OFF"}</span>
+              </button>
               <span className="text-xs font-bold text-slate-500">
                 {timelineYear}年 月別スケジュール（優先順・イベント連動整理）
               </span>
@@ -1426,7 +1676,22 @@ export default function ScheduleCalendarView({
             </div>
           ) : (
             <div className="space-y-6">
-              {monthlyCardGroups.map(([monthLabel, bands]) => (
+              {monthlyCardGroups.map(([monthLabel, bands]) => {
+                const mMatch = monthLabel.match(/(\d+)月/);
+                const monthNum = mMatch ? Number(mMatch[1]) : 0;
+                const monthBirthdays =
+                  showBirthdays && monthNum >= 1 && monthNum <= 12
+                    ? getMonthBirthdayGroups(filteredBirthdays, monthNum)
+                    : [];
+                const monthBdayStudentCount = monthBirthdays.reduce(
+                  (acc, g) => acc + g.students.length,
+                  0
+                );
+                const expandedGroup = monthBirthdays.find(
+                  (g) => expandedMonthBirthdayKey === `${monthLabel}:${g.key}`
+                );
+
+                return (
                 <div
                   key={monthLabel}
                   className="rounded-2xl bg-white border border-sky-200/90 shadow-xs p-3.5 sm:p-5 space-y-3.5"
@@ -1444,6 +1709,139 @@ export default function ScheduleCalendarView({
                     </span>
                   </div>
 
+                  {monthBirthdays.length > 0 && (
+                    <div className="rounded-xl bg-pink-50/45 border border-pink-200/75 px-3 py-2.5 space-y-2">
+                      <div className="flex items-center gap-1.5 text-[11px] font-black text-pink-800">
+                        <Cake className="w-3.5 h-3.5 text-[#ec4899]" />
+                        <span>
+                          {monthNum}月の誕生日（{monthBdayStudentCount}名）
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {monthBirthdays.map((group) => {
+                          const isTodayBday =
+                            timelineYear === todayParts.year &&
+                            monthNum === todayParts.month &&
+                            group.day === todayParts.day;
+                          const uniqueBaseNames = Array.from(
+                            new Set(group.students.map((s) => s.baseName || s.name))
+                          );
+                          const displayLabel = uniqueBaseNames.join("・");
+                          const chipStateKey = `${monthLabel}:${group.key}`;
+                          const isExpanded = expandedMonthBirthdayKey === chipStateKey;
+
+                          if (group.students.length === 1) {
+                            const st = group.students[0];
+                            return (
+                              <Link
+                                key={group.key}
+                                href={`/students?id=${st.id}`}
+                                title={`${group.mmdd} ${st.name}（クリックで生徒DBへ）`}
+                                className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full border text-[11px] font-bold transition ${
+                                  isTodayBday
+                                    ? "bg-[#f58a9b] border-[#f58a9b] text-white shadow-2xs"
+                                    : "bg-white border-pink-200/80 hover:border-[#f58a9b] text-slate-700 hover:text-[#0284c7]"
+                                }`}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={getStudentIconUrl(st.id)}
+                                  alt={st.name}
+                                  loading="lazy"
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                  className="w-5 h-5 rounded-full object-cover bg-white shrink-0"
+                                />
+                                <span className="tabular-nums opacity-80">
+                                  {group.mmdd}
+                                </span>
+                                <span>{st.name}</span>
+                              </Link>
+                            );
+                          }
+
+                          return (
+                            <button
+                              key={group.key}
+                              type="button"
+                              onClick={() =>
+                                setExpandedMonthBirthdayKey(
+                                  isExpanded ? null : chipStateKey
+                                )
+                              }
+                              title={`${group.mmdd} ${group.students
+                                .map((s) => s.name)
+                                .join("・")}（クリックで一覧表示）`}
+                              className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[11px] font-bold transition cursor-pointer ${
+                                isExpanded
+                                  ? "bg-pink-600 border-pink-600 text-white shadow-2xs"
+                                  : isTodayBday
+                                    ? "bg-[#f58a9b] border-[#f58a9b] text-white shadow-2xs"
+                                    : "bg-white border-pink-200/80 hover:border-[#f58a9b] text-slate-700"
+                              }`}
+                            >
+                              <div className="flex items-center -space-x-1.5 shrink-0">
+                                {group.students.slice(0, 2).map((st) => (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    key={st.id}
+                                    src={getStudentIconUrl(st.id)}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    referrerPolicy="no-referrer"
+                                    className="w-5 h-5 rounded-full object-cover border border-white bg-white"
+                                  />
+                                ))}
+                              </div>
+                              <span className="tabular-nums opacity-80">
+                                {group.mmdd}
+                              </span>
+                              <span className="truncate max-w-[140px]">
+                                {displayLabel}
+                              </span>
+                              <span
+                                className={`px-1 rounded-full text-[9.5px] font-black ${
+                                  isExpanded || isTodayBday
+                                    ? "bg-white/25 text-white"
+                                    : "bg-pink-100 text-pink-700"
+                                }`}
+                              >
+                                ×{group.students.length}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {expandedGroup && (
+                        <div className="pt-2 border-t border-pink-200/70 flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-black text-pink-700 tabular-nums">
+                            {expandedGroup.mmdd}:
+                          </span>
+                          {expandedGroup.students.map((st) => (
+                            <Link
+                              key={st.id}
+                              href={`/students?id=${st.id}`}
+                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-white hover:bg-sky-50 border border-pink-200/80 hover:border-[#00aeef] text-[11px] font-bold text-slate-800 transition"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={getStudentIconUrl(st.id)}
+                                alt={st.name}
+                                loading="lazy"
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                className="w-5 h-5 rounded-full object-cover bg-white shrink-0"
+                              />
+                              <span>{st.name}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="space-y-3">
                     {bands.map((band) => {
                       if (band.kind === "event_group") {
@@ -1458,7 +1856,7 @@ export default function ScheduleCalendarView({
                             {/* イベント本体カード（全体スカイブルー塗り） */}
                             <button
                               type="button"
-                              onClick={() => setSelectedItem(evSelected ? null : ev)}
+                              onClick={() => selectScheduleItem(evSelected ? null : ev)}
                               className={`w-full text-left rounded-xl bg-gradient-to-r from-[#bae6fd]/85 via-[#dcf2ff] to-[#ecfeff] hover:from-[#93d6fc]/75 border p-2.5 sm:p-3 transition flex flex-col sm:flex-row sm:items-center gap-3 cursor-pointer shadow-2xs ${
                                 evSelected
                                   ? "border-[#0284c7] ring-2 ring-sky-300"
@@ -1527,7 +1925,7 @@ export default function ScheduleCalendarView({
                                           <button
                                             key={g.id}
                                             type="button"
-                                            onClick={() => setSelectedItem(isSel ? null : g)}
+                                            onClick={() => selectScheduleItem(isSel ? null : g)}
                                             className={`text-left rounded-xl bg-white/95 hover:bg-white border p-2.5 transition flex gap-2.5 items-center cursor-pointer shadow-2xs ${
                                               isSel
                                                 ? "border-[#00aeef] ring-2 ring-sky-200"
@@ -1622,7 +2020,7 @@ export default function ScheduleCalendarView({
                                   <button
                                     key={g.id}
                                     type="button"
-                                    onClick={() => setSelectedItem(isSel ? null : g)}
+                                    onClick={() => selectScheduleItem(isSel ? null : g)}
                                     className={`text-left rounded-xl bg-white border p-2.5 transition flex gap-2.5 items-center cursor-pointer shadow-2xs ${
                                       isSel
                                         ? "border-[#00aeef] ring-2 ring-sky-200"
@@ -1702,7 +2100,7 @@ export default function ScheduleCalendarView({
                               <button
                                 key={item.id}
                                 type="button"
-                                onClick={() => setSelectedItem(isSel ? null : item)}
+                                onClick={() => selectScheduleItem(isSel ? null : item)}
                                 className={`text-left rounded-2xl border p-3 transition flex gap-3 items-center cursor-pointer ${
                                   item.isPermanentAddition
                                     ? isSel
@@ -1770,7 +2168,8 @@ export default function ScheduleCalendarView({
                     })}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

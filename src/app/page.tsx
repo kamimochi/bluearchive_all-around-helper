@@ -23,17 +23,15 @@ const ScheduleCalendarView = dynamic(
   () => import("@/components/schedule/ScheduleCalendarView"),
   { ssr: false }
 );
-import { ScheduleCoverImage } from "@/components/schedule/ScheduleCoverImage";
+import { CurrentEventsDashboard } from "@/components/home/CurrentEventsDashboard";
+import {
+  fetchStudentBirthdays,
+  type StudentBirthdayEntry,
+} from "@/lib/birthdayHelpers";
 import type { ScheduleCatalogData, ScheduleItem } from "@/types/schedule";
 import {
   fetchScheduleCatalog,
-  formatJstDate,
-  formatRemainingBadge,
-  getScheduleHeadline,
-  getSchedulePrimaryImage,
-  getStudentIconUrl,
   loadCustomSchedules,
-  SCHEDULE_CATEGORY_META,
 } from "@/lib/scheduleHelpers";
 import {
   BookOpen,
@@ -73,8 +71,7 @@ export default function HubPage() {
   const [showBgmModal, setShowBgmModal] = useState<boolean>(false);
   const [syncingCache, setSyncingCache] = useState<boolean>(false);
   const [scheduleItems, setScheduleItems] = useState<ScheduleItem[]>([]);
-  const [scheduleHighlights, setScheduleHighlights] = useState<ScheduleItem[]>([]);
-  const [activeSubSchedules, setActiveSubSchedules] = useState<ScheduleItem[]>([]);
+  const [studentBirthdays, setStudentBirthdays] = useState<StudentBirthdayEntry[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,67 +81,15 @@ export default function HubPage() {
         const custom = loadCustomSchedules();
         const merged = [...custom, ...(data?.items || [])];
         setScheduleItems(merged);
-        if (!merged.length) return;
-        const now = Math.floor(Date.now() / 1000);
-        const ingame = merged.filter(
-          (i) => i.category !== "external" && !i.isPermanentPool && !i.isPermanentAddition
-        );
-
-        // ピックアップガチャを中心に、開催中のイベント・総力戦/大決戦ボスも並べて表示
-        const activeGachas = ingame
-          .filter((i) => i.category === "gacha" && i.startAt <= now && i.endAt >= now)
-          .sort((a, b) => b.startAt - a.startAt || a.endAt - b.endAt || a.id.localeCompare(b.id));
-
-        const activeEvents = ingame
-          .filter((i) => i.category === "event" && i.startAt <= now && i.endAt >= now)
-          .sort((a, b) => a.endAt - b.endAt);
-
-        const bossRank = (c: string) => (c === "total_assault" ? 0 : 1);
-        const activeBosses = ingame
-          .filter(
-            (i) =>
-              (i.category === "total_assault" || i.category === "grand_assault") &&
-              i.startAt <= now &&
-              i.endAt >= now
-          )
-          .sort((a, b) => bossRank(a.category) - bossRank(b.category) || a.endAt - b.endAt);
-
-        const otherRank = (c: string) =>
-          c === "jfd"
-            ? 0
-            : c === "limit_break"
-              ? 1
-              : c === "tactical_challenge"
-                ? 2
-                : 3;
-        const activeOthers = ingame
-          .filter(
-            (i) =>
-              i.category !== "gacha" &&
-              i.category !== "event" &&
-              i.category !== "total_assault" &&
-              i.category !== "grand_assault" &&
-              i.startAt <= now &&
-              i.endAt >= now
-          )
-          .sort((a, b) => otherRank(a.category) - otherRank(b.category) || a.endAt - b.endAt);
-
-        let gachaHighlights = activeGachas;
-        if (gachaHighlights.length === 0) {
-          const upcomingGachas = ingame
-            .filter((i) => i.category === "gacha" && i.startAt > now)
-            .sort((a, b) => a.startAt - b.startAt);
-          if (upcomingGachas.length > 0) {
-            gachaHighlights = upcomingGachas.slice(0, 5);
-          } else {
-            gachaHighlights = ingame.filter((i) => i.category === "gacha").slice(0, 4);
-          }
-        }
-
-        setScheduleHighlights([...activeEvents, ...gachaHighlights, ...activeBosses]);
-        setActiveSubSchedules(activeOthers);
       })
       .catch(() => {});
+
+    fetchStudentBirthdays()
+      .then((entries) => {
+        if (!cancelled) setStudentBirthdays(entries);
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
     };
@@ -244,7 +189,7 @@ export default function HubPage() {
       />
 
       {/* メインコンテンツ（白×スカイブルー基調のスッキリ構成） */}
-      <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 py-5 space-y-5">
+      <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 py-5 space-y-6">
         {/* 透き通るような明るいウェルカム＆前回の続き */}
         <section className="rounded-2xl bg-gradient-to-r from-[#e0f2fe] via-white to-[#ecfeff] border border-sky-200/85 px-5 py-4 sm:px-6 sm:py-5 shadow-[0_3px_14px_-4px_rgba(14,165,233,0.14)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -301,7 +246,7 @@ export default function HubPage() {
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <Link
             href="/story"
-            className="group bg-white rounded-2xl border border-sky-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] hover:shadow-md hover:border-[#00aeef] transition flex flex-col justify-between gap-3"
+            className="group bg-white rounded-2xl border border-sky-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] hover:shadow-md hover:border-[#00aeef] transition flex flex-col gap-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0284c7] flex items-center justify-center group-hover:bg-[#00aeef] group-hover:text-white transition-colors">
@@ -313,7 +258,7 @@ export default function HubPage() {
               <h2 className="font-black text-slate-800 text-sm sm:text-base">
                 ストーリー
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+              <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                 メイン・イベント・絆ストーリー閲覧
               </p>
             </div>
@@ -331,12 +276,12 @@ export default function HubPage() {
                 <h2 className="font-black text-slate-800 text-sm sm:text-base">
                   イベント・予定
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                   予定タイムライン・ガチャ履歴・アーカイブ
                 </p>
               </div>
             </Link>
-            <div className="flex items-center gap-1.5 pt-2 border-t border-sky-100">
+            <div className="flex items-center gap-1.5 mt-auto pt-2 border-t border-sky-100">
               <Link
                 href="/events?view=calendar"
                 className="px-2.5 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold transition"
@@ -354,7 +299,7 @@ export default function HubPage() {
 
           <Link
             href="/students"
-            className="group bg-white rounded-2xl border border-sky-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] hover:shadow-md hover:border-emerald-400 transition flex flex-col justify-between gap-3"
+            className="group bg-white rounded-2xl border border-sky-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] hover:shadow-md hover:border-emerald-400 transition flex flex-col gap-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-colors">
@@ -366,7 +311,7 @@ export default function HubPage() {
               <h2 className="font-black text-slate-800 text-sm sm:text-base">
                 生徒データベース
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+              <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                 性能検索・表情差分・ボイス・メモロビ
               </p>
             </div>
@@ -374,7 +319,7 @@ export default function HubPage() {
 
           <Link
             href="/gallery"
-            className="group bg-white rounded-2xl border border-sky-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] hover:shadow-md hover:border-cyan-400 transition flex flex-col justify-between gap-3"
+            className="group bg-white rounded-2xl border border-sky-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] hover:shadow-md hover:border-cyan-400 transition flex flex-col gap-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center group-hover:bg-cyan-500 group-hover:text-white transition-colors">
@@ -386,7 +331,7 @@ export default function HubPage() {
               <h2 className="font-black text-slate-800 text-sm sm:text-base">
                 ギャラリー
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+              <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                 未実装生徒・スチルCG・モブ敵・背景
               </p>
             </div>
@@ -394,7 +339,7 @@ export default function HubPage() {
 
           <Link
             href="/momotalk"
-            className="group bg-white rounded-2xl border border-pink-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(244,114,140,0.08)] hover:shadow-md hover:border-[#f58a9b] transition flex flex-col justify-between gap-3"
+            className="group bg-white rounded-2xl border border-pink-200/80 p-4 shadow-[0_2px_10px_-3px_rgba(244,114,140,0.08)] hover:shadow-md hover:border-[#f58a9b] transition flex flex-col gap-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="w-10 h-10 rounded-xl bg-pink-50 text-[#e25772] flex items-center justify-center group-hover:bg-[#f58a9b] group-hover:text-white transition-colors">
@@ -406,7 +351,7 @@ export default function HubPage() {
               <h2 className="font-black text-slate-800 text-sm sm:text-base">
                 MomoTalk制作
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+              <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                 発信側・話者・吹き出しを自由設計
               </p>
             </div>
@@ -424,12 +369,12 @@ export default function HubPage() {
                 <h2 className="font-black text-slate-800 text-sm sm:text-base">
                   3D ビューア
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                   全281名SD・激戦ジオラマ・ボス3D・家具3D
                 </p>
               </div>
             </Link>
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-sky-100">
+            <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-2 border-t border-sky-100">
               <Link
                 href="/sd-viewer?mode=diorama"
                 className="px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold transition"
@@ -464,8 +409,8 @@ export default function HubPage() {
                   開発中・ラボ機能（SCHALE LAB）
                 </h2>
               </div>
-              <p className="text-[11.5px] text-slate-500 truncate">
-                ボス図鑑・家具3D/アイテム図鑑・データ分析＆確率予測・ダメージ＆AP貯蓄計算機
+              <p className="text-[11.5px] text-slate-600 truncate">
+                ボス図鑑・家具3D/アイテム図鑑・データ分析＆確率予測・好感度＆ダメージ＆AP計算機
               </p>
             </div>
           </Link>
@@ -501,199 +446,22 @@ export default function HubPage() {
             >
               AP貯蓄
             </Link>
+            <Link
+              href="/tools?tab=bond"
+              className="px-2.5 py-1 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 text-[11px] font-black transition"
+            >
+              好感度計算
+            </Link>
           </div>
         </section>
 
-        {/* 開催中ピックアップ ＆ スケジュール（ガチャ・イベント・総力戦/大決戦） */}
-        {(scheduleHighlights.length > 0 || activeSubSchedules.length > 0) && (() => {
-          const nowSec = Math.floor(Date.now() / 1000);
-          const activePuCount = scheduleHighlights.filter(
-            (i) => i.category === "gacha" && i.startAt <= nowSec && i.endAt >= nowSec
-          ).length;
-          const activeEventCount = scheduleHighlights.filter(
-            (i) => i.category === "event"
-          ).length;
-          const activeBossCount = scheduleHighlights.filter(
-            (i) => i.category === "total_assault" || i.category === "grand_assault"
-          ).length;
-
-          return (
-          <section className="bg-white rounded-2xl border border-sky-200/80 p-4 sm:p-5 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-black text-[#163a63] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#00aeef]" />
-                  開催中ピックアップ ＆ スケジュール
-                </h2>
-                {activePuCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
-                    PU {activePuCount}件
-                  </span>
-                )}
-                {activeEventCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-black">
-                    イベント {activeEventCount}件
-                  </span>
-                )}
-                {activeBossCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-black">
-                    総力戦・大決戦 {activeBossCount}件
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-3 text-xs font-bold">
-                <Link
-                  href="/events?view=gacha"
-                  className="text-amber-600 hover:underline"
-                >
-                  ガチャ履歴
-                </Link>
-                <Link
-                  href="/events?view=calendar"
-                  className="text-[#0284c7] hover:underline flex items-center gap-0.5"
-                >
-                  予定表を開く
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {scheduleHighlights.length > 0 && (
-              <div
-                className={
-                  scheduleHighlights.length === 3
-                    ? "grid grid-cols-1 sm:grid-cols-3 gap-3"
-                    : scheduleHighlights.length === 4
-                      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-                      : scheduleHighlights.length === 5
-                        ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5"
-                        : scheduleHighlights.length === 6
-                          ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5"
-                          : scheduleHighlights.length >= 7
-                            ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5"
-                            : "grid grid-cols-1 sm:grid-cols-2 gap-3"
-                }
-              >
-                {scheduleHighlights.map((item) => {
-                  const meta = SCHEDULE_CATEGORY_META[item.category];
-                  const imgUrl = getSchedulePrimaryImage(item);
-                  const headline = getScheduleHeadline(item);
-                  const rem = formatRemainingBadge(item.startAt, item.endAt, nowSec);
-                  const isBoss =
-                    item.category === "total_assault" ||
-                    item.category === "grand_assault";
-                  const targetHref =
-                    item.category === "gacha"
-                      ? "/events?view=gacha"
-                      : item.category === "event" && item.eventSchaleId
-                        ? `/events?eventId=${item.eventSchaleId}`
-                        : "/events?view=calendar";
-
-                  return (
-                    <Link
-                      key={item.id}
-                      href={targetHref}
-                      className="group rounded-2xl border border-sky-100 hover:border-[#00aeef] overflow-hidden bg-sky-50/30 hover:bg-white shadow-2xs hover:shadow-md transition flex flex-col"
-                    >
-                      {/* バナー画像エリア */}
-                      <div className="relative h-22 bg-gradient-to-r from-sky-100 to-cyan-50 overflow-hidden">
-                        {imgUrl ? (
-                          <ScheduleCoverImage
-                            item={item}
-                            imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            logoPaddingClass="p-1.5"
-                            alt={headline}
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-sky-500 text-xs font-bold">
-                            {meta.shortLabel}
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent" />
-                        <span
-                          className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/95 ${meta.pillText}`}
-                        >
-                          {meta.shortLabel}
-                        </span>
-                        <span
-                          className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-black ${
-                            rem.tone === "live"
-                              ? "bg-emerald-500 text-white"
-                              : "bg-sky-600 text-white"
-                          }`}
-                        >
-                          {rem.label}
-                        </span>
-                      </div>
-
-                      {/* 下段：対象生徒アイコン／ボス詳細＋簡潔名＋開催期間 */}
-                      <div className="px-3 py-2 flex items-center gap-2 flex-1">
-                        {item.students && item.students.length > 0 && (
-                          <div className="flex items-center -space-x-1.5 shrink-0">
-                            {item.students.slice(0, 2).map((st) => (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                key={st.id}
-                                src={getStudentIconUrl(st.id)}
-                                alt={st.name}
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                className="w-7 h-7 rounded-full object-cover border-2 border-white bg-white shadow-2xs"
-                              />
-                            ))}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-black text-slate-800 truncate">
-                            {headline}
-                          </div>
-                          {isBoss && (item.subTitle || item.attackType) && (
-                            <div className="text-[10px] font-bold text-rose-700/90 truncate mt-0.5">
-                              {[item.attackType ? `攻撃:${item.attackType}` : "", item.subTitle || ""]
-                                .filter(Boolean)
-                                .join(" ・ ")}
-                            </div>
-                          )}
-                          <div className="text-[10.5px] font-semibold text-slate-500 mt-0.5">
-                            {formatJstDate(item.startAt).slice(5)} 〜{" "}
-                            {formatJstDate(item.endAt).slice(5)}
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-
-            {activeSubSchedules.length > 0 && (
-              <div className="pt-2 border-t border-sky-100 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-black text-slate-500 shrink-0">
-                  その他の開催中コンテンツ：
-                </span>
-                {activeSubSchedules.map((sub) => {
-                  const meta = SCHEDULE_CATEGORY_META[sub.category];
-                  return (
-                    <Link
-                      key={sub.id}
-                      href="/events?view=calendar"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 hover:border-[#00aeef] bg-slate-50/70 hover:bg-sky-50 text-[11px] font-bold text-slate-700 transition"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${meta.dotColor}`} />
-                      <span className="truncate max-w-[200px]">
-                        {getScheduleHeadline(sub)}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        〜{formatJstDate(sub.endAt).slice(5)}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-          );
-        })()}
+        {/* 現在のイベント・ガチャ・近日中の誕生日ダッシュボード */}
+        {(scheduleItems.length > 0 || studentBirthdays.length > 0) && (
+          <CurrentEventsDashboard
+            scheduleItems={scheduleItems}
+            birthdays={studentBirthdays}
+          />
+        )}
 
         {/* スケジュール タイムライン（イベント・ピックアップガチャ・総力戦） */}
         <section className="space-y-3">
