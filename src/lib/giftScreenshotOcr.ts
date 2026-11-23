@@ -61,6 +61,8 @@ interface PreparedRefEntry {
   globalNorm: Float32Array;
   channelNorm: Float32Array;
   rawRgb: Float32Array;
+  weights: Float32Array;
+  wSum3: number;
 }
 
 const decodedFpCache = new Map<string, Uint8Array>();
@@ -77,46 +79,56 @@ function decodeFingerprintBase64(fp: string): Uint8Array {
   return bytes;
 }
 
-function normalizeRgbVectors(rgb: Float32Array): {
+function normalizeWeightedRgbVectors(
+  rgb: Float32Array,
+  weights: Float32Array
+): {
   globalNorm: Float32Array;
   channelNorm: Float32Array;
 } {
-  const nPixels = rgb.length / 3;
+  let wSum = 0;
+  for (let k = 0; k < weights.length; k++) wSum += weights[k];
+  const safeWSum = wSum || 1;
+
   let allSum = 0;
   let rSum = 0;
   let gSum = 0;
   let bSum = 0;
-  for (let i = 0; i < rgb.length; i += 3) {
+  for (let k = 0; k < weights.length; k++) {
+    const w = weights[k];
+    const i = k * 3;
     const r = rgb[i];
     const g = rgb[i + 1];
     const b = rgb[i + 2];
-    allSum += r + g + b;
-    rSum += r;
-    gSum += g;
-    bSum += b;
+    allSum += (r + g + b) * w;
+    rSum += r * w;
+    gSum += g * w;
+    bSum += b * w;
   }
-  const allMean = allSum / rgb.length;
-  const mr = rSum / nPixels;
-  const mg = gSum / nPixels;
-  const mb = bSum / nPixels;
+  const allMean = allSum / (safeWSum * 3);
+  const mr = rSum / safeWSum;
+  const mg = gSum / safeWSum;
+  const mb = bSum / safeWSum;
 
   const globalNorm = new Float32Array(rgb.length);
   const channelNorm = new Float32Array(rgb.length);
   let gSq = 0;
   let cSq = 0;
 
-  for (let i = 0; i < rgb.length; i += 3) {
-    const gv0 = rgb[i] - allMean;
-    const gv1 = rgb[i + 1] - allMean;
-    const gv2 = rgb[i + 2] - allMean;
+  for (let k = 0; k < weights.length; k++) {
+    const sqw = Math.sqrt(weights[k]);
+    const i = k * 3;
+    const gv0 = (rgb[i] - allMean) * sqw;
+    const gv1 = (rgb[i + 1] - allMean) * sqw;
+    const gv2 = (rgb[i + 2] - allMean) * sqw;
     globalNorm[i] = gv0;
     globalNorm[i + 1] = gv1;
     globalNorm[i + 2] = gv2;
     gSq += gv0 * gv0 + gv1 * gv1 + gv2 * gv2;
 
-    const cv0 = rgb[i] - mr;
-    const cv1 = rgb[i + 1] - mg;
-    const cv2 = rgb[i + 2] - mb;
+    const cv0 = (rgb[i] - mr) * sqw;
+    const cv1 = (rgb[i + 1] - mg) * sqw;
+    const cv2 = (rgb[i + 2] - mb) * sqw;
     channelNorm[i] = cv0;
     channelNorm[i + 1] = cv1;
     channelNorm[i + 2] = cv2;
@@ -152,6 +164,8 @@ function buildPreparedRefs(catalog: BondGiftCatalog): PreparedRefEntry[] {
 
     const [br, bg, bb] = item.rarity === "SR" ? SR_BG : SSR_BG;
     const rawRgb = new Float32Array(VALID_PTS.length * 3);
+    const weights = new Float32Array(VALID_PTS.length);
+    let wSum = 0;
 
     for (let k = 0; k < VALID_PTS.length; k++) {
       const [py, px] = VALID_PTS[k];
@@ -174,15 +188,20 @@ function buildPreparedRefs(catalog: BondGiftCatalog): PreparedRefEntry[] {
       rawRgb[k * 3] = rr * ra + cr * (1 - ra);
       rawRgb[k * 3 + 1] = rg * ra + cg * (1 - ra);
       rawRgb[k * 3 + 2] = rb * ra + cb * (1 - ra);
+      const w = 0.18 + 0.82 * ra;
+      weights[k] = w;
+      wSum += w;
     }
 
-    const { globalNorm, channelNorm } = normalizeRgbVectors(rawRgb);
+    const { globalNorm, channelNorm } = normalizeWeightedRgbVectors(rawRgb, weights);
     entries.push({
       itemId: item.id,
       rarity: item.rarity,
       globalNorm,
       channelNorm,
       rawRgb,
+      weights,
+      wSum3: wSum * 3,
     });
   }
 
@@ -457,11 +476,7 @@ function scoreSampleAgainstRefs(
   rarityHint: "SR" | "SSR",
   refs: PreparedRefEntry[]
 ): GiftMatchCandidate[] {
-  const shiftData: Array<{
-    globalNorm: Float32Array;
-    channelNorm: Float32Array;
-    rawRgb: Float32Array;
-  }> = [];
+  const shiftRawRggs: Float32Array[] = [];
 
   for (let dy = 0; dy <= 2; dy++) {
     for (let dx = 0; dx <= 2; dx++) {
@@ -473,8 +488,7 @@ function scoreSampleAgainstRefs(
         rawRgb[k * 3 + 1] = samp18x15[sIdx + 1];
         rawRgb[k * 3 + 2] = samp18x15[sIdx + 2];
       }
-      const { globalNorm, channelNorm } = normalizeRgbVectors(rawRgb);
-      shiftData.push({ globalNorm, channelNorm, rawRgb });
+      shiftRawRggs.push(rawRgb);
     }
   }
 
@@ -482,17 +496,35 @@ function scoreSampleAgainstRefs(
   for (const ref of refs) {
     let bestScore = -2;
 
-    for (const sh of shiftData) {
+    for (const rawRgb of shiftRawRggs) {
+      const { globalNorm, channelNorm } = normalizeWeightedRgbVectors(
+        rawRgb,
+        ref.weights
+      );
       let gDot = 0;
       let cDot = 0;
-      let l1Sum = 0;
-      for (let i = 0; i < sh.rawRgb.length; i++) {
-        gDot += sh.globalNorm[i] * ref.globalNorm[i];
-        cDot += sh.channelNorm[i] * ref.channelNorm[i];
-        l1Sum += Math.abs(sh.rawRgb[i] - ref.rawRgb[i]);
+      let l1WeightedSum = 0;
+      for (let k = 0; k < VALID_PTS.length; k++) {
+        const wk = ref.weights[k];
+        const i0 = k * 3;
+        const i1 = i0 + 1;
+        const i2 = i0 + 2;
+        gDot +=
+          globalNorm[i0] * ref.globalNorm[i0] +
+          globalNorm[i1] * ref.globalNorm[i1] +
+          globalNorm[i2] * ref.globalNorm[i2];
+        cDot +=
+          channelNorm[i0] * ref.channelNorm[i0] +
+          channelNorm[i1] * ref.channelNorm[i1] +
+          channelNorm[i2] * ref.channelNorm[i2];
+        l1WeightedSum +=
+          (Math.abs(rawRgb[i0] - ref.rawRgb[i0]) +
+            Math.abs(rawRgb[i1] - ref.rawRgb[i1]) +
+            Math.abs(rawRgb[i2] - ref.rawRgb[i2])) *
+          wk;
       }
-      const meanL1 = l1Sum / sh.rawRgb.length;
-      const combined = 0.38 * gDot + 0.32 * cDot + 0.30 * (1 - meanL1 / 128);
+      const meanL1 = l1WeightedSum / ref.wSum3;
+      const combined = 0.38 * gDot + 0.32 * cDot + 0.3 * (1 - meanL1 / 128);
       if (combined > bestScore) bestScore = combined;
     }
 
@@ -794,6 +826,393 @@ function buildCleanedQuantityCanvas(
   return out;
 }
 
+const BADGE_BW = 80;
+const BADGE_BH = 32;
+const GLYPH_W = 10;
+const GLYPH_H = 14;
+
+type BadgeGlyphKey =
+  | "x"
+  | "0"
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | "5"
+  | "6"
+  | "7"
+  | "8"
+  | "9";
+
+const BADGE_GLYPH_DEFS: Record<BadgeGlyphKey, { ar: number; b64: string }> = {
+  x: {
+    ar: 0.652,
+    b64: "BAEBAAEBAQAAAAABAAECAgAAAQAAAAEAAgIAAAAABwsAAQAAAAEKBDNsMAgEAAAOZmYghZo5BgQKXaxwDFyxm0xPdLV8EgIWgsy1rZJQEAEABUzP7OmiHAEABg5Qve/740EDABBHnbSos//ePANFp5JAHxp797smmKY8DAYFEo7mbFFDBwUEBAQST10=",
+  },
+  "0": {
+    ar: 0.6585,
+    b64: "AAAwhquwnFgGAAAonKl5bazsvQoOgpIoBQUiq+4VWLc/AAAAAHj2GV7WKAAAAAA1w3Nc11MAAAAAAJnvnco4AAAAABbJ2cKoMAAAAABb4p/fjh0AAAAAgNVOk/8nAAAAAC7NdXvhUgoAAABfzhU77bYYAAAin2ceB67jqHZ0goUcAAAOUb3czqVMAAA=",
+  },
+  "1": {
+    ar: 0.351,
+    b64: "AAAAABgYSlMgIAAABgZCV6mvcnJNTYyMxNLl1lZWgYHFxfv/3L4oKBAQPj6JmMzSamoAAAEBKkHM04uLAAAFBUlh0sxbWwAADw90hsy6NTUAABAQhJPAry4uAAALC2yFq6tVVQAABQVKYcnBXl4AABUVbn3EtDo6AAAQEHaBo5guLgAAAgI4RVVSHR0=",
+  },
+  "2": {
+    ar: 0.6567,
+    b64: "AAkdRnCBg1IQAAUsephxcKrblRQilo4pDQ0xttk5O6FDAAAABnbPUxRFHQAAAAAnzaAAAAAAAAACSq6BAAAAAAUGP5yOJwAAAAhMZ5VnFQUAABhrnJZKDwIAABV2r3ZFCQAAAB2IsmYKBAAAAABs7NpuFhEODAoCkP/xuZiTkIROCSVriYmHh4uHYxw=",
+  },
+  "3": {
+    ar: 0.6124,
+    b64: "AAEQO09QQCoLAAAcbIB1dZy+mAwec2AsERFJ1PAyQ3IoAgAACYvlTxAdAQAAAAdOsVoAAAAAAAAOXawpBwEAC1Nal7Z7AwAAAAAcI2HHsSUAAAAAAAAPfb9EEzgAAAAAACCWwYjUEQAAAAAnq52D/3cbDg4Wma9ELa3Pq4yMmKhaCQITS5enqZVZCgA=",
+  },
+  "4": {
+    ar: 0.6654,
+    b64: "AAAAAAMDXaaTFwAAAAAdVdj/1EIAAAAVZZrr/cMrAAAALHR9q+q5AAAACDE8KSSRvlQACiApEwUnYqVSACpCCRIAMKKOECU6LxAAAEmXfAVShC4MCBVSxo0QfseVi4eKrNXTfhZXWk9dap/VvWsSKiAgHiZ6y4UbEiEVFQcMPb9XAA8oLS0rACpwPgA=",
+  },
+  "5": {
+    ar: 0.6429,
+    b64: "ECpvhYSGg3JeBQA824FbXFZTPg0TXYEAAAAAAAAAHV1iDwAAAAAAACtTqlMqJhoAAAAZqP/V09ThyFsAIKSkTyc4jvPXJQUUEQAAAA+46UkAAAAAAAAANfWFAAAAAAAABDaeqWiqEgAAAABYoJiD/HYWERlJk4EyJIbWwpyTp5NQAAAAI3SNfGtAEAA=",
+  },
+  "6": {
+    ar: 0.6404,
+    b64: "AABAXn2Hel0YAAAERYuAgo+urToAV7yGKBIajdc4KL1qAAAAAChyGW90cBQAAAAAAAAsdd9YKi5eRDEKg9TubVyPg++HNcppPx4AAAbN/3iGjl0NAAAARuq5Vtg6AAAAACXnmHP6TwAAAABM6WQ07t0zDw82oYQqAGLCy6ijoZlUGgAAKWmNl4ZMFQA=",
+  },
+  "7": {
+    ar: 0.4738,
+    b64: "OTs8NkE/RkNLPpyhoJ6tsMnr/+wiKCgtQkJuzfvJAAAAAAAAIpqaeAAAAAAAADlpbCYAAAAAQ2R4LhUAAAAATLS/TwAAAAAHE7efdw0AAAAAMVejcEAAAAAAFjxYkGlHDQAAADV1nm0fAAAAAAB4ur49AAAAAAAAmb2hLAAAAAAAABphiCoAAAAAAAA=",
+  },
+  "8": {
+    ar: 0.6508,
+    b64: "AAVSdpKUjGUOAAAkaXZUV3effBQadZEyAAAymK0gM49NAAAADYqVGwBuiiMAAABSuSkAJ5ZgMzMwimgFADOSgkqSv7RLCDmVbwAAAGe8hyyFkzEAAAAAZLRbNdQkAAAAAD2ydk3/UwAAAABNj0o1+ossDx01fl8YGYDLzL25yqIZAAAADjJHRikSAAA=",
+  },
+  "9": {
+    ar: 0.6571,
+    b64: "AAAXUHN/bBQAAABluaGLiuC9HQBF4YQAAAB+7G8AW8Q2AAAADH+yRVGvVwAAAAAr2nl4uVoAAAAAgPFqfbVbAAAAH+j/SABQzLl6e4zg7VQAADUAQQlm1cIgAAAAAAAAAGz4AFlAAAAAAB+wYgA73JwvExOBozAAAK7MpneSmEMAAAAAQ4uZpkQAAAA=",
+  },
+};
+
+interface PreparedGlyphTemplate {
+  key: BadgeGlyphKey;
+  ar: number;
+  vec: Float32Array;
+}
+
+const PREPARED_GLYPH_TEMPLATES: PreparedGlyphTemplate[] = (() => {
+  const keys = Object.keys(BADGE_GLYPH_DEFS) as BadgeGlyphKey[];
+  return keys.map((key) => {
+    const def = BADGE_GLYPH_DEFS[key];
+    const bin = atob(def.b64);
+    const vec = new Float32Array(GLYPH_W * GLYPH_H);
+    let sq = 0;
+    for (let i = 0; i < vec.length; i++) {
+      const val = i < bin.length ? bin.charCodeAt(i) / 255 : 0;
+      vec[i] = val;
+      sq += val * val;
+    }
+    const inv = 1 / (Math.sqrt(sq) || 1);
+    for (let i = 0; i < vec.length; i++) vec[i] *= inv;
+    return { key, ar: def.ar, vec };
+  });
+})();
+
+function buildDeskewedBadgeInk(
+  srcCanvas: HTMLCanvasElement,
+  tx: number,
+  ty: number,
+  tw: number,
+  th: number
+): Float32Array {
+  const out = new Float32Array(BADGE_BW * BADGE_BH);
+  const work = document.createElement("canvas");
+  work.width = BADGE_BW;
+  work.height = BADGE_BH;
+  const ctx = work.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return out;
+
+  const sx = Math.max(0, tx + tw * 0.18);
+  const sy = Math.max(0, ty + th * 0.64);
+  const sw = Math.max(8, Math.min(srcCanvas.width - sx, tw * 0.8));
+  const sh = Math.max(8, Math.min(srcCanvas.height - sy, th * 0.35));
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "medium";
+  ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, BADGE_BW, BADGE_BH);
+
+  const data = ctx.getImageData(0, 0, BADGE_BW, BADGE_BH).data;
+  const ink = new Float32Array(BADGE_BW * BADGE_BH);
+  const white = new Uint8Array(BADGE_BW * BADGE_BH);
+
+  for (let y = 0; y < BADGE_BH; y++) {
+    for (let x = 0; x < BADGE_BW; x++) {
+      const pIdx = y * BADGE_BW + x;
+      const dIdx = pIdx * 4;
+      const r = data[dIdx];
+      const g = data[dIdx + 1];
+      const b = data[dIdx + 2];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (luma > 215 && sat < 35) white[pIdx] = 1;
+      if (luma < 175 && sat < 60) {
+        let d = Math.max(0, Math.min(1, (175 - luma) / 115));
+        if (sat > 35) d *= (60 - sat) / 25;
+        ink[pIdx] = d;
+      }
+    }
+  }
+
+  // Prune 4-connected ink anchored to tile borders / scrollbar edge / upper artwork
+  const visited = new Uint8Array(BADGE_BW * BADGE_BH);
+  const q: number[] = [];
+  const seedPos = (y: number, x: number) => {
+    const pos = y * BADGE_BW + x;
+    if (!visited[pos] && ink[pos] > 0.12) {
+      visited[pos] = 1;
+      q.push(pos);
+    }
+  };
+  for (let x = 0; x < BADGE_BW; x++) {
+    for (const y of [0, 1, 2, 3, 4, BADGE_BH - 2, BADGE_BH - 1]) {
+      seedPos(y, x);
+    }
+  }
+  for (let y = 0; y < BADGE_BH; y++) {
+    for (const x of [0, 1, 2, BADGE_BW - 2, BADGE_BW - 1]) {
+      seedPos(y, x);
+    }
+  }
+  while (q.length > 0) {
+    const pos = q.pop()!;
+    ink[pos] = 0;
+    const cx = pos % BADGE_BW;
+    const cy = Math.floor(pos / BADGE_BW);
+    if (cx + 1 < BADGE_BW) seedPos(cy, cx + 1);
+    if (cx - 1 >= 0) seedPos(cy, cx - 1);
+    if (cy + 1 < BADGE_BH) seedPos(cy + 1, cx);
+    if (cy - 1 >= 0) seedPos(cy - 1, cx);
+  }
+
+  const clean = new Float32Array(BADGE_BW * BADGE_BH);
+  for (let y = 4; y < BADGE_BH - 2; y++) {
+    for (let x = 2; x < BADGE_BW - 2; x++) {
+      const pos = y * BADGE_BW + x;
+      if (ink[pos] <= 0.05) continue;
+      let wCnt = 0;
+      for (let dy = -4; dy <= 4; dy += 2) {
+        const ny = Math.min(BADGE_BH - 1, Math.max(0, y + dy));
+        for (let dx = -4; dx <= 4; dx += 2) {
+          const nx = Math.min(BADGE_BW - 1, Math.max(0, x + dx));
+          if (white[ny * BADGE_BW + nx]) wCnt++;
+        }
+      }
+      if (wCnt >= 6) clean[pos] = ink[pos];
+    }
+  }
+
+  for (let y = 4; y < BADGE_BH - 3; y++) {
+    const shift = Math.round((16 - y) * 0.22);
+    for (let x = 0; x < BADGE_BW; x++) {
+      const nx = x - shift;
+      if (nx >= 0 && nx < BADGE_BW) {
+        out[y * BADGE_BW + nx] = clean[y * BADGE_BW + x];
+      }
+    }
+  }
+
+  return out;
+}
+
+function classifyBadgeGlyphSpan(
+  deskew: Float32Array,
+  s: number,
+  e: number,
+  refY0: number,
+  refY1: number,
+  allowX: boolean
+): { key: BadgeGlyphKey; score: number } {
+  const w = Math.max(1, e - s + 1);
+  const h = Math.max(1, refY1 - refY0 + 1);
+  const ar = w / h;
+  const vec = new Float32Array(GLYPH_W * GLYPH_H);
+  let sq = 0;
+
+  for (let gy = 0; gy < GLYPH_H; gy++) {
+    const sy = refY0 + ((gy + 0.5) * h) / GLYPH_H - 0.5;
+    const iy = Math.max(0, Math.min(BADGE_BH - 1, Math.round(sy)));
+    for (let gx = 0; gx < GLYPH_W; gx++) {
+      const sx = s + ((gx + 0.5) * w) / GLYPH_W - 0.5;
+      const ix = Math.max(0, Math.min(BADGE_BW - 1, Math.round(sx)));
+      const val = deskew[iy * BADGE_BW + ix];
+      const idx = gy * GLYPH_W + gx;
+      vec[idx] = val;
+      sq += val * val;
+    }
+  }
+  const inv = 1 / (Math.sqrt(sq) || 1);
+  for (let i = 0; i < vec.length; i++) vec[i] *= inv;
+
+  let bestKey: BadgeGlyphKey = "1";
+  let bestScore = -99;
+  for (const tpl of PREPARED_GLYPH_TEMPLATES) {
+    if (!allowX && tpl.key === "x") continue;
+    let dot = 0;
+    for (let i = 0; i < vec.length; i++) dot += vec[i] * tpl.vec[i];
+    const sc = dot - Math.abs(ar - tpl.ar) * 0.35;
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestKey = tpl.key;
+    }
+  }
+  return { key: bestKey, score: bestScore };
+}
+
+function recognizeQuantityOnce(
+  srcCanvas: HTMLCanvasElement,
+  tx: number,
+  ty: number,
+  tw: number,
+  th: number
+): { quantity: number; foundX: boolean; avgScore: number; minScore: number } | null {
+  const deskew = buildDeskewedBadgeInk(srcCanvas, tx, ty, tw, th);
+
+  let peakY = 14;
+  let bestBandEnergy = -1;
+  const rowEnergy = new Float32Array(BADGE_BH);
+  for (let y = 0; y < BADGE_BH; y++) {
+    let s = 0;
+    for (let x = 40; x <= 74; x++) s += deskew[y * BADGE_BW + x];
+    rowEnergy[y] = s;
+  }
+  for (let y = 8; y <= BADGE_BH - 9; y++) {
+    let band = 0;
+    for (let dy = -3; dy <= 3; dy++) band += rowEnergy[y + dy];
+    if (band > bestBandEnergy) {
+      bestBandEnergy = band;
+      peakY = y;
+    }
+  }
+
+  const yTop = Math.max(5, peakY - 8);
+  const yBot = Math.min(BADGE_BH - 4, peakY + 8);
+  const colBody = new Float32Array(BADGE_BW);
+  for (let x = 0; x < BADGE_BW; x++) {
+    let s = 0;
+    for (let y = yTop; y <= yBot; y++) s += deskew[y * BADGE_BW + x];
+    colBody[x] = s;
+  }
+
+  const spans: Array<[number, number]> = [];
+  let cs = -1;
+  for (let x = 0; x < BADGE_BW; x++) {
+    if (colBody[x] > 0.42) {
+      if (cs < 0) cs = x;
+    } else if (cs >= 0) {
+      if (x - cs >= 2) spans.push([cs, x - 1]);
+      cs = -1;
+    }
+  }
+  if (cs >= 0 && BADGE_BW - cs >= 2) spans.push([cs, BADGE_BW - 1]);
+
+  const validSpans = spans.filter(([s, e]) => e >= 16 && s <= 75);
+  if (validSpans.length === 0) return null;
+
+  const [lastS, lastE] = validSpans[validSpans.length - 1];
+  let refY0 = yTop;
+  let refY1 = yBot;
+  const ys: number[] = [];
+  const scanTop = Math.max(4, yTop - 2);
+  const scanBot = Math.min(BADGE_BH - 3, yBot + 3);
+  for (let y = scanTop; y <= scanBot; y++) {
+    let rs = 0;
+    for (let x = Math.max(0, lastS); x <= Math.min(BADGE_BW - 1, lastE); x++) {
+      rs += deskew[y * BADGE_BW + x];
+    }
+    if (rs > 0.2) ys.push(y);
+  }
+  if (ys.length > 0) {
+    refY0 = ys[0];
+    refY1 = ys[ys.length - 1];
+  }
+
+  const ones = classifyBadgeGlyphSpan(deskew, lastS, lastE, refY0, refY1, false);
+  const digits: string[] = [ones.key];
+  const digitScores: number[] = [ones.score];
+  let idx = validSpans.length - 2;
+  let prevS = lastS;
+  let foundX = false;
+
+  while (idx >= 0 && digits.length < 4) {
+    const [s, e] = validSpans[idx];
+    if (prevS - e > 9) break;
+
+    const single = classifyBadgeGlyphSpan(deskew, s, e, refY0, refY1, true);
+    let mergedIsX = false;
+    if (
+      idx >= 1 &&
+      e - validSpans[idx - 1][0] + 1 <= 10 &&
+      s - validSpans[idx - 1][1] <= 3
+    ) {
+      const merged = classifyBadgeGlyphSpan(
+        deskew,
+        validSpans[idx - 1][0],
+        e,
+        refY0,
+        refY1,
+        true
+      );
+      if (merged.key === "x" && merged.score > single.score - 0.02) {
+        mergedIsX = true;
+      }
+    }
+
+    if (single.key === "x" || mergedIsX) {
+      foundX = true;
+      break;
+    }
+
+    const digit = classifyBadgeGlyphSpan(deskew, s, e, refY0, refY1, false);
+    digits.push(digit.key);
+    digitScores.push(digit.score);
+    prevS = s;
+    idx--;
+  }
+
+  digits.reverse();
+  const qty = Math.min(9999, Math.max(1, parseInt(digits.join(""), 10) || 1));
+  const minScore = Math.min(...digitScores);
+  const meanScore =
+    digitScores.reduce((acc, v) => acc + v, 0) / digitScores.length;
+  const avgScore = meanScore + (foundX ? 0.08 : -0.15);
+
+  return { quantity: qty, foundX, avgScore, minScore };
+}
+
+function recognizeBadgeQuantityFast(
+  srcCanvas: HTMLCanvasElement,
+  tx: number,
+  ty: number,
+  tw: number,
+  th: number
+): { quantity: number; confident: boolean } | null {
+  const baseRes = recognizeQuantityOnce(srcCanvas, tx, ty, tw, th);
+  let best =
+    baseRes !== null ? { ...baseRes, adjScore: baseRes.avgScore } : null;
+
+  if (!baseRes || !baseRes.foundX || baseRes.minScore < 0.72) {
+    for (const dyOff of [-1.5, 1.5]) {
+      const res = recognizeQuantityOnce(srcCanvas, tx, ty + dyOff, tw, th);
+      if (!res) continue;
+      const adjScore = res.avgScore - 0.03 * Math.abs(dyOff);
+      if (!best || adjScore > best.adjScore) {
+        best = { ...res, adjScore };
+      }
+    }
+  }
+
+  if (!best) return null;
+  const confident = best.foundX && best.minScore >= 0.62;
+  return { quantity: best.quantity, confident };
+}
+
 export async function analyzeGiftScreenshot(
   imgCanvas: HTMLCanvasElement,
   grid: DetectedGridBounds,
@@ -874,25 +1293,75 @@ export async function analyzeGiftScreenshot(
 
   if (rawTiles.length === 0) return [];
 
-  // Margin-sorted unique assignment within a single screenshot:
-  // Blue Archive inventory lists each gift once, so high-margin tiles lock their ID first.
+  // Two-pass unique assignment within a single screenshot:
+  // Pass 1 locks high-confidence/high-margin anchors; Pass 2 uses neighbor sequence order to resolve lookalikes.
   const assignedItemIds = new Array<number>(rawTiles.length).fill(5000);
   const assignedScores = new Array<number>(rawTiles.length).fill(0);
   const usedIds = new Set<number>();
   const marginOrder = rawTiles
     .map((t, i) => ({
       i,
+      topScore: t.scores[0]?.score ?? 0,
       margin: (t.scores[0]?.score ?? 0) - (t.scores[1]?.score ?? 0),
     }))
     .sort((a, b) => b.margin - a.margin);
 
-  for (const { i } of marginOrder) {
-    const scores = rawTiles[i].scores;
-    const hit = scores.find((s) => !usedIds.has(s.itemId)) || scores[0];
+  const locked = new Array<boolean>(rawTiles.length).fill(false);
+
+  for (const { i, topScore, margin } of marginOrder) {
+    if (topScore < 0.63 || margin < 0.045) continue;
+    const hit = rawTiles[i].scores.find((s) => !usedIds.has(s.itemId));
     if (hit) {
       usedIds.add(hit.itemId);
       assignedItemIds[i] = hit.itemId;
       assignedScores[i] = hit.score;
+      locked[i] = true;
+    }
+  }
+
+  for (const { i } of marginOrder) {
+    if (locked[i]) continue;
+    let prevId: number | undefined;
+    for (let j = i - 1; j >= 0; j--) {
+      if (locked[j]) {
+        prevId = assignedItemIds[j];
+        break;
+      }
+    }
+    let nextId: number | undefined;
+    for (let j = i + 1; j < rawTiles.length; j++) {
+      if (locked[j]) {
+        nextId = assignedItemIds[j];
+        break;
+      }
+    }
+
+    const scores = rawTiles[i].scores;
+    let bestCand: GiftMatchCandidate | undefined;
+    let bestAdjScore = -99;
+    for (const s of scores.slice(0, 8)) {
+      if (usedIds.has(s.itemId)) continue;
+      let bonus = 0;
+      if (prevId !== undefined && s.itemId > prevId) bonus += 0.055;
+      if (nextId !== undefined && s.itemId < nextId) bonus += 0.055;
+      if (s.score + bonus > bestAdjScore) {
+        bestAdjScore = s.score + bonus;
+        bestCand = s;
+      }
+    }
+    if (!bestCand) {
+      bestCand = scores.find((s) => !usedIds.has(s.itemId)) || scores[0];
+    }
+    if (bestCand) {
+      usedIds.add(bestCand.itemId);
+      assignedItemIds[i] = bestCand.itemId;
+      assignedScores[i] = bestCand.score;
+      locked[i] = true;
+      scores.sort(
+        (a, b) =>
+          (b.itemId === bestCand!.itemId ? 1 : 0) -
+            (a.itemId === bestCand!.itemId ? 1 : 0) || b.score - a.score
+      );
     }
   }
 
@@ -917,73 +1386,158 @@ export async function analyzeGiftScreenshot(
     };
   });
 
-  onProgress?.(0, rawTiles.length, "OCRエンジン読込中...");
-  let worker: TesseractWorker | null = null;
-  try {
-    const tess = await ensureTesseractLoaded();
-    if (tess) {
-      worker = await tess.createWorker("eng");
-      if (worker.setParameters) {
-        try {
-          await worker.setParameters({
-            tessedit_char_whitelist: "0123456789xX",
-            tessedit_pageseg_mode: "7",
-          });
-        } catch {
-          // Proceed with default params
-        }
-      }
+  // Pass 1: Fast deterministic in-game font template recognizer (instant, 0 network dependency)
+  const fallbackIndices: number[] = [];
+  for (let i = 0; i < rawTiles.length; i++) {
+    const rt = rawTiles[i];
+    const fast = recognizeBadgeQuantityFast(imgCanvas, rt.tx, rt.ty, tileW, tileH);
+    if (fast && fast.confident) {
+      tiles[i].quantity = fast.quantity;
+      tiles[i].quantityUncertain = false;
+    } else {
+      if (fast) tiles[i].quantity = fast.quantity;
+      fallbackIndices.push(i);
+    }
+  }
 
-      for (let i = 0; i < rawTiles.length; i++) {
-        onProgress?.(
-          i,
-          rawTiles.length,
-          `所持数 OCR 解析中 (${i + 1}/${rawTiles.length})...`
-        );
-        const rt = rawTiles[i];
-        const bx = Math.max(0, rt.tx + tileW * 0.36);
-        const by = Math.max(0, rt.ty + tileH * 0.66);
-        const bw = Math.max(12, Math.min(imgW - bx, tileW * 0.61));
-        const bh = Math.max(10, Math.min(imgH - by, tileH * 0.33));
-
-        const cleanCanvas = buildCleanedQuantityCanvas(imgCanvas, bx, by, bw, bh);
-        try {
-          const res = await worker.recognize(cleanCanvas);
-          const rawText = (res?.data?.text || "").replace(/\s+/g, "");
-          const m = rawText.match(/(?:[xX]\s*)?(\d+)/);
-          if (m) {
-            const parsed = Math.min(9999, Math.max(1, parseInt(m[1], 10)));
-            tiles[i].quantity = parsed;
-            tiles[i].quantityUncertain = false;
+  // Pass 2: Tesseract.js fallback ONLY for tiles the template recognizer flagged uncertain
+  if (fallbackIndices.length > 0) {
+    onProgress?.(0, fallbackIndices.length, "詳細 OCR 補完中...");
+    let worker: TesseractWorker | null = null;
+    try {
+      const tess = await ensureTesseractLoaded();
+      if (tess) {
+        worker = await tess.createWorker("eng");
+        if (worker.setParameters) {
+          try {
+            await worker.setParameters({
+              tessedit_char_whitelist: "0123456789xX",
+              tessedit_pageseg_mode: "7",
+            });
+          } catch {
+            // Proceed with default params
           }
+        }
+
+        for (let k = 0; k < fallbackIndices.length; k++) {
+          const i = fallbackIndices[k];
+          onProgress?.(
+            k,
+            fallbackIndices.length,
+            `所持数 OCR 補完中 (${k + 1}/${fallbackIndices.length})...`
+          );
+          const rt = rawTiles[i];
+          const bx = Math.max(0, rt.tx + tileW * 0.36);
+          const by = Math.max(0, rt.ty + tileH * 0.66);
+          const bw = Math.max(12, Math.min(imgW - bx, tileW * 0.61));
+          const bh = Math.max(10, Math.min(imgH - by, tileH * 0.33));
+
+          const cleanCanvas = buildCleanedQuantityCanvas(
+            imgCanvas,
+            bx,
+            by,
+            bw,
+            bh
+          );
+          try {
+            const res = await worker.recognize(cleanCanvas);
+            const rawText = (res?.data?.text || "").replace(/\s+/g, "");
+            const m = rawText.match(/(?:[xX]\s*)?(\d+)/);
+            if (m) {
+              const parsed = Math.min(9999, Math.max(1, parseInt(m[1], 10)));
+              tiles[i].quantity = parsed;
+              tiles[i].quantityUncertain = false;
+            }
+          } catch {
+            // Keep fast fallback estimate with quantityUncertain = true
+          }
+        }
+        onProgress?.(fallbackIndices.length, fallbackIndices.length, "解析完了");
+      }
+    } catch {
+      // Icon identification still succeeds even if OCR CDN fails
+    } finally {
+      if (worker) {
+        try {
+          await worker.terminate();
         } catch {
-          // Leave quantityUncertain = true
+          // Ignore cleanup error
         }
       }
-      onProgress?.(rawTiles.length, rawTiles.length, "解析完了");
     }
-  } catch {
-    // Icon identification still succeeds even if OCR CDN fails
-  } finally {
-    if (worker) {
-      try {
-        await worker.terminate();
-      } catch {
-        // Ignore cleanup error
-      }
-    }
+  } else {
+    onProgress?.(rawTiles.length, rawTiles.length, "解析完了");
   }
 
   return tiles;
 }
 
 /**
- * Deduplicates recognized gifts across multiple overlapping screenshots by matchedItemId.
- * Picks consensus quantity if multiple screenshots agree, otherwise highest-confidence reading.
+ * Aligns overlapping inventory rows across multiple screenshots (preventing border/lookalike
+ * splits) and deduplicates gifts by matchedItemId with consensus quantity voting.
  */
 export function mergeRecognizedScreenshots(
   screenshots: Array<{ name: string; tiles: RecognizedGiftTile[] }>
 ): { merged: MergedRecognizedGift[]; duplicateCount: number } {
+  const clonedScreens = screenshots.map((sc) => ({
+    name: sc.name,
+    tiles: sc.tiles.map((t) => ({ ...t })),
+  }));
+
+  // Cross-screenshot row overlap alignment: unify lower-confidence mismatches on matching scrolled rows
+  for (let a = 0; a < clonedScreens.length; a++) {
+    for (let b = a + 1; b < clonedScreens.length; b++) {
+      const rowsA = new Map<number, Map<number, RecognizedGiftTile>>();
+      const rowsB = new Map<number, Map<number, RecognizedGiftTile>>();
+      for (const t of clonedScreens[a].tiles) {
+        if (t.excluded || t.quantity <= 0) continue;
+        if (!rowsA.has(t.row)) rowsA.set(t.row, new Map());
+        rowsA.get(t.row)!.set(t.col, t);
+      }
+      for (const t of clonedScreens[b].tiles) {
+        if (t.excluded || t.quantity <= 0) continue;
+        if (!rowsB.has(t.row)) rowsB.set(t.row, new Map());
+        rowsB.get(t.row)!.set(t.col, t);
+      }
+
+      for (const mapA of rowsA.values()) {
+        for (const mapB of rowsB.values()) {
+          const sharedCols: Array<[RecognizedGiftTile, RecognizedGiftTile]> = [];
+          for (const [col, tA] of mapA.entries()) {
+            const tB = mapB.get(col);
+            if (tB) sharedCols.push([tA, tB]);
+          }
+          if (sharedCols.length < 2) continue;
+
+          let exactIdMatches = 0;
+          let sameQtyMatches = 0;
+          for (const [tA, tB] of sharedCols) {
+            if (tA.matchedItemId === tB.matchedItemId) exactIdMatches++;
+            if (
+              tA.quantity === tB.quantity &&
+              !tA.quantityUncertain &&
+              !tB.quantityUncertain
+            ) {
+              sameQtyMatches++;
+            }
+          }
+
+          if (exactIdMatches >= 2 || (exactIdMatches >= 1 && sameQtyMatches >= 3)) {
+            for (const [tA, tB] of sharedCols) {
+              if (tA.matchedItemId !== tB.matchedItemId) {
+                if (tA.confidence >= tB.confidence) {
+                  tB.matchedItemId = tA.matchedItemId;
+                } else {
+                  tA.matchedItemId = tB.matchedItemId;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   const byItem = new Map<
     number,
     Array<{
@@ -992,7 +1546,7 @@ export function mergeRecognizedScreenshots(
     }>
   >();
 
-  for (const sc of screenshots) {
+  for (const sc of clonedScreens) {
     for (const tile of sc.tiles) {
       if (tile.excluded || tile.quantity <= 0) continue;
       const list = byItem.get(tile.matchedItemId) || [];

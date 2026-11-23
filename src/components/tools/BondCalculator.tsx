@@ -478,11 +478,19 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       setShowOcrPanel(true);
       setOcrApplyNotice("");
 
+      const knownDataUrls = new Set(ocrItems.map((it) => it.dataUrl));
+      let skippedDuplicateCount = 0;
+
       const loaded: UploadedScreenshotItem[] = [];
       for (let i = 0; i < imageFiles.length; i++) {
         const f = imageFiles[i];
         try {
           const { canvas, dataUrl, width, height } = await loadImageCanvasFromFile(f);
+          if (knownDataUrls.has(dataUrl)) {
+            skippedDuplicateCount++;
+            continue;
+          }
+          knownDataUrls.add(dataUrl);
           const grid = autoDetectGiftGrid(canvas);
           loaded.push({
             id: `ocr_${Date.now()}_${i}`,
@@ -498,7 +506,12 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
           // Skip unreadable image
         }
       }
-      if (loaded.length === 0) return;
+      if (loaded.length === 0) {
+        if (skippedDuplicateCount > 0) {
+          setOcrApplyNotice("同じ画像がすでに読み込まれているためスキップしました");
+        }
+        return;
+      }
 
       setOcrItems((prev) => {
         const startIdx = prev.length;
@@ -528,8 +541,13 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
 
       setOcrProgress({ running: false, done: 0, total: 0, phase: "" });
       setOcrSubView("merged");
+      if (skippedDuplicateCount > 0) {
+        setOcrApplyNotice(
+          `すでに読込済みの同一画像 ${skippedDuplicateCount}枚をスキップしました`
+        );
+      }
     },
-    [catalog]
+    [catalog, ocrItems]
   );
 
   // Support Ctrl+V paste when OCR panel is open
