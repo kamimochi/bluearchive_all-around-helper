@@ -968,6 +968,7 @@ function buildDeskewedBadgeInk(
   const data = ctx.getImageData(0, 0, BADGE_BW, BADGE_BH).data;
   const ink = new Float32Array(BADGE_BW * BADGE_BH);
   const white = new Uint8Array(BADGE_BW * BADGE_BH);
+  const satArr = new Uint8Array(BADGE_BW * BADGE_BH);
 
   for (let y = 0; y < BADGE_BH; y++) {
     for (let x = 0; x < BADGE_BW; x++) {
@@ -978,6 +979,7 @@ function buildDeskewedBadgeInk(
       const b = data[dIdx + 2];
       const luma = 0.299 * r + 0.587 * g + 0.114 * b;
       const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      satArr[pIdx] = sat;
       if (
         (luma > 210 && sat < 40) ||
         (r > 220 && g > 200 && b > 85 && y >= 18)
@@ -992,24 +994,52 @@ function buildDeskewedBadgeInk(
     }
   }
 
+  // Precompute local white count before border flood-prune so neutral digit strokes never get erased
+  const wNear = new Uint8Array(BADGE_BW * BADGE_BH);
+  for (let y = 4; y < BADGE_BH - 2; y++) {
+    for (let x = 2; x < BADGE_BW - 2; x++) {
+      const pos = y * BADGE_BW + x;
+      if (ink[pos] <= 0.05) continue;
+      let wCnt = 0;
+      for (let dy = -4; dy <= 4; dy += 2) {
+        const ny = Math.min(BADGE_BH - 1, Math.max(0, y + dy));
+        for (let dx = -4; dx <= 4; dx += 2) {
+          const nx = Math.min(BADGE_BW - 1, Math.max(0, x + dx));
+          if (white[ny * BADGE_BW + nx]) wCnt++;
+        }
+      }
+      wNear[pos] = wCnt;
+    }
+  }
+
   // Prune 4-connected ink anchored to tile borders / scrollbar edge / upper artwork
   const visited = new Uint8Array(BADGE_BW * BADGE_BH);
   const q: number[] = [];
-  const seedPos = (y: number, x: number) => {
+  const seedPos = (y: number, x: number, isBorder = false) => {
     const pos = y * BADGE_BW + x;
-    if (!visited[pos] && ink[pos] > 0.12) {
-      visited[pos] = 1;
-      q.push(pos);
+    if (visited[pos] || ink[pos] <= 0.12) return;
+    if (
+      !isBorder &&
+      y >= 6 &&
+      y <= 26 &&
+      x >= 22 &&
+      x <= 75 &&
+      wNear[pos] >= 5 &&
+      satArr[pos] < 32
+    ) {
+      return;
     }
+    visited[pos] = 1;
+    q.push(pos);
   };
   for (let x = 0; x < BADGE_BW; x++) {
-    for (const y of [0, 1, 2, 3, BADGE_BH - 2, BADGE_BH - 1]) {
-      seedPos(y, x);
+    for (const y of [0, 1, 2, BADGE_BH - 2, BADGE_BH - 1]) {
+      seedPos(y, x, true);
     }
   }
   for (let y = 0; y < BADGE_BH; y++) {
     for (const x of [0, 1, 2, BADGE_BW - 2, BADGE_BW - 1]) {
-      seedPos(y, x);
+      seedPos(y, x, true);
     }
   }
   while (q.length > 0) {
@@ -1028,15 +1058,18 @@ function buildDeskewedBadgeInk(
     for (let x = 2; x < BADGE_BW - 2; x++) {
       const pos = y * BADGE_BW + x;
       if (ink[pos] <= 0.05) continue;
-      let wCnt = 0;
-      for (let dy = -4; dy <= 4; dy += 2) {
-        const ny = Math.min(BADGE_BH - 1, Math.max(0, y + dy));
-        for (let dx = -4; dx <= 4; dx += 2) {
-          const nx = Math.min(BADGE_BW - 1, Math.max(0, x + dx));
-          if (white[ny * BADGE_BW + nx]) wCnt++;
-        }
+      if (
+        wNear[pos] >= 5 ||
+        (y >= 12 &&
+          y <= 24 &&
+          x >= 26 &&
+          x <= 72 &&
+          satArr[pos] < 32 &&
+          ink[pos] >= 0.3 &&
+          wNear[pos] >= 3)
+      ) {
+        clean[pos] = ink[pos];
       }
-      if (wCnt >= 5) clean[pos] = ink[pos];
     }
   }
 
@@ -1263,7 +1296,9 @@ function recognizeBadgeQuantityFast(
   }
 
   if (!best) return null;
-  const confident = best.foundX && best.minScore >= 0.58;
+  const confident =
+    (best.foundX && best.minScore >= 0.58) ||
+    (best.quantity >= 10 && best.minScore >= 0.68);
   return { quantity: best.quantity, confident, score: best.adjScore };
 }
 
@@ -1503,8 +1538,14 @@ export async function analyzeGiftScreenshot(
             const m = rawText.match(/(?:[xX]\s*)?(\d+)/);
             if (m) {
               const parsed = Math.min(9999, Math.max(1, parseInt(m[1], 10)));
-              tiles[i].quantity = parsed;
-              tiles[i].quantityUncertain = false;
+              const keepFast =
+                tiles[i].quantity >= 10 &&
+                (tiles[i].quantityScore ?? 0) >= 0.55 &&
+                parsed < 10;
+              if (!keepFast) {
+                tiles[i].quantity = parsed;
+                tiles[i].quantityUncertain = false;
+              }
             }
           } catch {
             // Keep fast fallback estimate with quantityUncertain = true

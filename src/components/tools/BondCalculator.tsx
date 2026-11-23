@@ -868,7 +868,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                 }`}
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>画像から一括読込 (OCR)</span>
+                <span>画像から一括読込</span>
               </button>
 
               {expBreakdown.totalItemsUsed > 0 && (
@@ -1822,7 +1822,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
 
                   {visibleGifts.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-[11px] font-semibold text-slate-400">
-                      通常の贈り物は所持数0個のため折りたたまれています（「すべて表示」または画像OCRで入力できます）
+                      通常の贈り物は所持数0個のため折りたたまれています（「すべて表示」または「画像から一括読込」で入力できます）
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">

@@ -460,17 +460,17 @@ export function CurrentEventsDashboard({
         })}
       </div>
 
-      {/* Active Campaigns Strip (ドロップ量2倍・先生経験値2倍 等) */}
+      {/* Active Campaigns Section (ドロップ量2倍・先生経験値2倍 等) */}
       {featureCampaigns.length > 0 && nowSec !== null && (
-        <div className="pt-3 border-t border-sky-100 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5 text-amber-500" />
-              <h3 className="text-xs sm:text-sm font-black text-[#163a63]">
+        <div className="pt-4 border-t border-sky-100 space-y-3">
+          <div className="relative flex flex-col items-center text-center gap-1">
+            <div className="flex items-center justify-center gap-2">
+              <Tag className="w-5 h-5 text-amber-500" />
+              <h2 className="text-base sm:text-lg font-black text-[#163a63] tracking-tight">
                 {campaignsAreUpcoming
                   ? "近日開始予定のキャンペーン"
                   : "開催中のキャンペーン"}
-              </h3>
+              </h2>
               {campaignsAreUpcoming && (
                 <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-black leading-none">
                   次回予定
@@ -479,14 +479,22 @@ export function CurrentEventsDashboard({
             </div>
             <Link
               href="/events?view=calendar"
-              className="text-[11px] font-bold text-[#0284c7] hover:underline flex items-center gap-0.5"
+              className="text-xs font-bold text-[#0284c7] hover:underline flex items-center gap-0.5 md:absolute md:right-0 md:top-0.5"
             >
               キャンペーン予定を見る
-              <ChevronRight className="w-3 h-3" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div
+            className={
+              featureCampaigns.length === 1
+                ? "grid grid-cols-1 gap-3 max-w-xs mx-auto"
+                : featureCampaigns.length === 2
+                  ? "grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[680px] mx-auto"
+                  : "grid grid-cols-1 md:grid-cols-3 gap-3 max-w-5xl mx-auto"
+            }
+          >
             {featureCampaigns.map((camp) => {
               const countdown = formatDetailedCountdown(
                 camp.startAt,
@@ -498,22 +506,23 @@ export function CurrentEventsDashboard({
                 <Link
                   key={camp.id}
                   href="/events?view=calendar"
-                  className={`group inline-flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 py-2 rounded-xl border shadow-2xs transition ${theme.cardClass}`}
+                  className={`group rounded-2xl border p-2.5 sm:p-3 shadow-2xs hover:shadow-md transition flex flex-col items-center text-center ${theme.cardClass}`}
                 >
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-black leading-none shrink-0 ${theme.badgeClass}`}
-                  >
-                    {camp.tag || "2倍"}
-                  </span>
-                  <span className="text-xs font-black text-slate-900 group-hover:text-[#0284c7]">
-                    {camp.title}
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
-                    {formatJstCompactDateTime(camp.startAt).replace(" JST", "")} -{" "}
-                    {formatJstCompactDateTime(camp.endAt).replace(" JST", "")}
-                  </span>
-                  <span
-                    className={`text-[11px] font-black tabular-nums ${
+                  <div className="w-full flex items-center justify-center gap-1.5 min-h-[22px]">
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shrink-0 ${theme.badgeClass}`}
+                    >
+                      {camp.tag || "2倍"}
+                    </span>
+                    <span className="text-xs font-black text-slate-900 leading-snug line-clamp-1 group-hover:text-[#0284c7]">
+                      {camp.title}
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] font-semibold text-slate-600 tabular-nums mt-1.5">
+                    {formatShortPeriod(camp.startAt, camp.endAt)}
+                  </div>
+                  <div
+                    className={`text-xs font-black mt-0.5 tabular-nums ${
                       countdown.isEndingSoon
                         ? "text-rose-600"
                         : countdown.status === "soon"
@@ -521,8 +530,8 @@ export function CurrentEventsDashboard({
                           : theme.textClass
                     }`}
                   >
-                    ({countdown.text})
-                  </span>
+                    {countdown.text}
+                  </div>
                 </Link>
               );
             })}
@@ -533,21 +542,21 @@ export function CurrentEventsDashboard({
       {/* Active Pickup Gachas Section */}
       {featureGachas.length > 0 && nowSec !== null && (
         <div className="pt-4 border-t border-sky-100 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <h3 className="text-xs sm:text-sm font-black text-[#163a63]">
+          <div className="relative flex flex-col items-center text-center gap-1">
+            <div className="flex items-center justify-center gap-2">
+              <Sparkles className="w-5 h-5 text-amber-500" />
+              <h2 className="text-base sm:text-lg font-black text-[#163a63] tracking-tight">
                 {gachasAreUpcoming
                   ? "近日開始予定のピックアップ募集"
                   : "開催中のピックアップ募集"}
-              </h3>
-              <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
+              </h2>
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black leading-none">
                 {featureGachas.length}件
               </span>
             </div>
             <Link
               href="/events?view=gacha"
-              className="text-xs font-bold text-amber-600 hover:underline flex items-center gap-0.5"
+              className="text-xs font-bold text-amber-600 hover:underline flex items-center gap-0.5 md:absolute md:right-0 md:top-0.5"
             >
               全ガチャ・復刻予測を見る
               <ChevronRight className="w-3.5 h-3.5" />
@@ -557,12 +566,10 @@ export function CurrentEventsDashboard({
           <div
             className={
               featureGachas.length === 1
-                ? "grid grid-cols-1 max-w-md mx-auto gap-3"
+                ? "grid grid-cols-1 gap-3 max-w-xs mx-auto"
                 : featureGachas.length === 2
-                  ? "grid grid-cols-1 sm:grid-cols-2 gap-3"
-                  : featureGachas.length === 4
-                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
-                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                  ? "grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-[680px] mx-auto"
+                  : "grid grid-cols-1 md:grid-cols-3 gap-3 max-w-5xl mx-auto"
             }
           >
             {featureGachas.map((item) => {
@@ -576,14 +583,31 @@ export function CurrentEventsDashboard({
                 <Link
                   key={item.id}
                   href="/events?view=gacha"
-                  className="group rounded-xl border border-sky-200/80 hover:border-[#00aeef] bg-slate-50/70 hover:bg-white overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
+                  className="group rounded-2xl border border-sky-200/80 hover:border-[#00aeef] bg-slate-50/80 hover:bg-white p-2.5 sm:p-3 shadow-2xs hover:shadow-md transition flex flex-col items-center text-center"
                 >
-                  <div className="relative aspect-[612/288] w-full bg-slate-900/5 border-b border-sky-100/80 overflow-hidden">
+                  <div className="w-full flex items-center justify-center gap-1.5 min-h-[22px]">
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md border text-[10px] font-black leading-none ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none ${
+                        rem.tone === "live"
+                          ? "bg-emerald-500 text-white"
+                          : "bg-sky-600 text-white"
+                      }`}
+                    >
+                      {rem.label}
+                    </span>
+                  </div>
+
+                  <div className="w-full max-w-[300px] aspect-[612/288] rounded-lg overflow-hidden relative bg-slate-900/5 border border-sky-200/75 shadow-2xs mt-2">
                     {imgUrl ? (
                       <ScheduleCoverImage
                         item={item}
                         fullQuality
-                        imgClassName="w-full h-full object-contain group-hover:scale-[1.015] transition-transform duration-300"
+                        imgClassName="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                         logoPaddingClass="p-1.5"
                         alt={headline}
                       />
@@ -594,57 +618,41 @@ export function CurrentEventsDashboard({
                     )}
                   </div>
 
-                  <div className="px-3 py-2.5 space-y-1.5 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-full border text-[10px] font-black ${badge.className}`}
-                      >
-                        {badge.label}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                          rem.tone === "live"
-                            ? "bg-emerald-500 text-white"
-                            : "bg-sky-600 text-white"
-                        }`}
-                      >
-                        {rem.label}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
-                      {item.students && item.students.length > 0 && (
-                        <div className="flex items-center -space-x-1.5 shrink-0">
-                          {item.students.slice(0, 2).map((st) => (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              key={st.id}
-                              src={getStudentIconUrl(st.id)}
-                              alt={st.name}
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              className="w-8 h-8 rounded-full object-cover border-2 border-white bg-white shadow-2xs"
-                            />
-                          ))}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1 text-left">
-                        <div className="text-xs font-black text-slate-900 truncate">
-                          {headline}
-                        </div>
-                        <div className="text-[10.5px] font-semibold text-slate-600 tabular-nums mt-0.5 truncate">
-                          {formatShortPeriod(item.startAt, item.endAt)}
-                        </div>
-                        <div
-                          className={`text-[11px] font-black tabular-nums mt-0.5 ${
-                            countdown.isEndingSoon ? "text-rose-600" : "text-slate-800"
-                          }`}
-                        >
-                          {countdown.text}
-                        </div>
+                  <div className="mt-2 flex items-center justify-center gap-1.5 max-w-full px-1">
+                    {item.students && item.students.length > 0 && (
+                      <div className="flex items-center -space-x-1.5 shrink-0">
+                        {item.students.slice(0, 2).map((st) => (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            key={st.id}
+                            src={getStudentIconUrl(st.id)}
+                            alt={st.name}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-6 h-6 rounded-full object-cover border border-white bg-white shadow-2xs"
+                          />
+                        ))}
                       </div>
+                    )}
+                    <div className="text-xs font-black text-slate-900 leading-snug line-clamp-1">
+                      {headline}
                     </div>
+                  </div>
+
+                  <div className="text-[10.5px] font-semibold text-slate-600 tabular-nums mt-1.5">
+                    {formatShortPeriod(item.startAt, item.endAt)}
+                  </div>
+                  <div
+                    className={`text-xs font-black mt-0.5 tabular-nums ${
+                      countdown.isEndingSoon
+                        ? "text-rose-600"
+                        : countdown.status === "soon"
+                          ? "text-[#0284c7]"
+                          : "text-slate-900"
+                    }`}
+                  >
+                    {countdown.text}
                   </div>
                 </Link>
               );
@@ -700,7 +708,7 @@ export function CurrentEventsDashboard({
                   title={`${entry.name}（${entry.month}月${entry.day}日・${
                     isToday ? "今日がお誕生日！" : `${entry.daysUntil}日後`
                   }）`}
-                  className="group flex flex-col items-center w-16 sm:w-[72px]"
+                  className="group flex flex-col items-center w-[74px] sm:w-[80px]"
                 >
                   <div
                     className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden bg-white shadow-xs transition-transform duration-200 group-hover:scale-105 ${
@@ -721,13 +729,18 @@ export function CurrentEventsDashboard({
                   </div>
 
                   <span
-                    className={`mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-black tabular-nums leading-tight transition ${
+                    className={`mt-2 h-5 inline-flex items-center justify-center gap-0.5 whitespace-nowrap shrink-0 px-2 rounded-full text-[10.5px] sm:text-[11px] font-black tabular-nums leading-none transition ${
                       isToday
                         ? "bg-[#f58a9b] text-white shadow-2xs"
                         : "bg-white border border-sky-200/80 text-slate-800 shadow-2xs group-hover:border-[#00aeef] group-hover:text-[#0284c7]"
                     }`}
                   >
-                    {isToday ? `🎉 ${entry.mmdd}` : entry.mmdd}
+                    {isToday && (
+                      <span aria-hidden="true" className="text-[10px] leading-none">
+                        🎉
+                      </span>
+                    )}
+                    <span>{entry.mmdd}</span>
                   </span>
 
                   <span className="mt-1 text-[10.5px] font-bold text-slate-600 group-hover:text-[#0284c7] truncate max-w-full text-center">
