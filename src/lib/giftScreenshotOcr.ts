@@ -23,6 +23,7 @@ export interface RecognizedGiftTile {
   confidence: number;
   topCandidates: GiftMatchCandidate[];
   quantity: number;
+  quantityScore?: number;
   quantityUncertain: boolean;
   excluded: boolean;
 }
@@ -787,7 +788,7 @@ function buildCleanedQuantityCanvas(
   dImg.data.fill(255);
 
   for (let y = 0; y < cropH; y++) {
-    const shiftX = Math.round(y * shear);
+    const shiftX = Math.round((cropH - 1 - y) * shear);
     for (let x = 0; x < cropW; x++) {
       if (!cleanMask[(sy0 + y) * cw + (sx0 + x)]) continue;
       const dx = Math.min(deskewed.width - 1, Math.max(0, x + shiftX));
@@ -895,6 +896,32 @@ interface PreparedGlyphTemplate {
   key: BadgeGlyphKey;
   ar: number;
   vec: Float32Array;
+  zones: [number, number, number, number, number];
+}
+
+const LOOP_DIGIT_KEYS = new Set<BadgeGlyphKey>(["0", "3", "5", "6", "8", "9"]);
+
+function computeGlyphZones(
+  vec: Float32Array
+): [number, number, number, number, number] {
+  const meanZone = (x0: number, x1: number, y0: number, y1: number) => {
+    let sum = 0;
+    let cnt = 0;
+    for (let gy = y0; gy <= y1; gy++) {
+      for (let gx = x0; gx <= x1; gx++) {
+        sum += vec[gy * GLYPH_W + gx];
+        cnt++;
+      }
+    }
+    return sum / Math.max(1, cnt);
+  };
+  return [
+    meanZone(0, 2, 3, 5), // UL: open in 3; closed in 6, 8, 5, 9, 0
+    meanZone(0, 2, 8, 10), // LL: open in 3, 5, 9; closed in 6, 8, 0
+    meanZone(7, 9, 3, 5), // UR: open in 6, 5; closed in 3, 8, 9, 0
+    meanZone(7, 9, 8, 10), // LR: open in 2; closed in 3, 4, 5, 6, 8, 9, 0
+    meanZone(3, 6, 5, 8), // MID: open in 0; closed in 3, 5, 6, 8, 9
+  ];
 }
 
 const PREPARED_GLYPH_TEMPLATES: PreparedGlyphTemplate[] = (() => {
@@ -911,7 +938,7 @@ const PREPARED_GLYPH_TEMPLATES: PreparedGlyphTemplate[] = (() => {
     }
     const inv = 1 / (Math.sqrt(sq) || 1);
     for (let i = 0; i < vec.length; i++) vec[i] *= inv;
-    return { key, ar: def.ar, vec };
+    return { key, ar: def.ar, vec, zones: computeGlyphZones(vec) };
   });
 })();
 
@@ -951,7 +978,12 @@ function buildDeskewedBadgeInk(
       const b = data[dIdx + 2];
       const luma = 0.299 * r + 0.587 * g + 0.114 * b;
       const sat = Math.max(r, g, b) - Math.min(r, g, b);
-      if (luma > 215 && sat < 35) white[pIdx] = 1;
+      if (
+        (luma > 210 && sat < 40) ||
+        (r > 220 && g > 200 && b > 85 && y >= 18)
+      ) {
+        white[pIdx] = 1;
+      }
       if (luma < 175 && sat < 60) {
         let d = Math.max(0, Math.min(1, (175 - luma) / 115));
         if (sat > 35) d *= (60 - sat) / 25;
@@ -971,7 +1003,7 @@ function buildDeskewedBadgeInk(
     }
   };
   for (let x = 0; x < BADGE_BW; x++) {
-    for (const y of [0, 1, 2, 3, 4, BADGE_BH - 2, BADGE_BH - 1]) {
+    for (const y of [0, 1, 2, 3, BADGE_BH - 2, BADGE_BH - 1]) {
       seedPos(y, x);
     }
   }
@@ -1004,7 +1036,7 @@ function buildDeskewedBadgeInk(
           if (white[ny * BADGE_BW + nx]) wCnt++;
         }
       }
-      if (wCnt >= 6) clean[pos] = ink[pos];
+      if (wCnt >= 5) clean[pos] = ink[pos];
     }
   }
 
@@ -1049,6 +1081,7 @@ function classifyBadgeGlyphSpan(
   }
   const inv = 1 / (Math.sqrt(sq) || 1);
   for (let i = 0; i < vec.length; i++) vec[i] *= inv;
+  const gz = computeGlyphZones(vec);
 
   let bestKey: BadgeGlyphKey = "1";
   let bestScore = -99;
@@ -1056,7 +1089,16 @@ function classifyBadgeGlyphSpan(
     if (!allowX && tpl.key === "x") continue;
     let dot = 0;
     for (let i = 0; i < vec.length; i++) dot += vec[i] * tpl.vec[i];
-    const sc = dot - Math.abs(ar - tpl.ar) * 0.35;
+    let sc = dot - Math.abs(ar - tpl.ar) * 0.35;
+    if (LOOP_DIGIT_KEYS.has(tpl.key)) {
+      const tz = tpl.zones;
+      const zpen =
+        Math.abs(gz[0] - tz[0]) * 0.75 +
+        Math.abs(gz[1] - tz[1]) * 0.85 +
+        Math.abs(gz[2] - tz[2]) * 0.95 +
+        Math.abs(gz[4] - tz[4]) * 0.65;
+      sc -= zpen - 0.06;
+    }
     if (sc > bestScore) {
       bestScore = sc;
       bestKey = tpl.key;
@@ -1192,16 +1234,28 @@ function recognizeBadgeQuantityFast(
   ty: number,
   tw: number,
   th: number
-): { quantity: number; confident: boolean } | null {
+): { quantity: number; confident: boolean; score: number } | null {
   const baseRes = recognizeQuantityOnce(srcCanvas, tx, ty, tw, th);
   let best =
     baseRes !== null ? { ...baseRes, adjScore: baseRes.avgScore } : null;
 
-  if (!baseRes || !baseRes.foundX || baseRes.minScore < 0.72) {
-    for (const dyOff of [-1.5, 1.5]) {
-      const res = recognizeQuantityOnce(srcCanvas, tx, ty + dyOff, tw, th);
+  if (!baseRes || !baseRes.foundX || baseRes.minScore < 0.74) {
+    for (const [dxOff, dyOff] of [
+      [0, -1.5],
+      [0, 1.5],
+      [-1.5, 0],
+      [1.5, 0],
+    ] as const) {
+      const res = recognizeQuantityOnce(
+        srcCanvas,
+        tx + dxOff,
+        ty + dyOff,
+        tw,
+        th
+      );
       if (!res) continue;
-      const adjScore = res.avgScore - 0.03 * Math.abs(dyOff);
+      const adjScore =
+        res.avgScore - 0.025 * (Math.abs(dxOff) + Math.abs(dyOff));
       if (!best || adjScore > best.adjScore) {
         best = { ...res, adjScore };
       }
@@ -1209,8 +1263,8 @@ function recognizeBadgeQuantityFast(
   }
 
   if (!best) return null;
-  const confident = best.foundX && best.minScore >= 0.62;
-  return { quantity: best.quantity, confident };
+  const confident = best.foundX && best.minScore >= 0.58;
+  return { quantity: best.quantity, confident, score: best.adjScore };
 }
 
 export async function analyzeGiftScreenshot(
@@ -1391,11 +1445,15 @@ export async function analyzeGiftScreenshot(
   for (let i = 0; i < rawTiles.length; i++) {
     const rt = rawTiles[i];
     const fast = recognizeBadgeQuantityFast(imgCanvas, rt.tx, rt.ty, tileW, tileH);
-    if (fast && fast.confident) {
+    if (fast) {
       tiles[i].quantity = fast.quantity;
-      tiles[i].quantityUncertain = false;
+      tiles[i].quantityScore = fast.score;
+      if (fast.confident) {
+        tiles[i].quantityUncertain = false;
+      } else {
+        fallbackIndices.push(i);
+      }
     } else {
-      if (fast) tiles[i].quantity = fast.quantity;
       fallbackIndices.push(i);
     }
   }
@@ -1568,15 +1626,21 @@ export function mergeRecognizedScreenshots(
 
     for (const occ of occurrences) {
       const t = occ.tile;
+      const qtyComposite =
+        (t.quantityUncertain ? 0 : 100) +
+        Math.round((t.quantityScore ?? 0.7) * 50) +
+        t.confidence;
       const prev = qtyVotes.get(t.quantity) || { count: 0, maxConf: 0 };
       qtyVotes.set(t.quantity, {
         count: prev.count + (t.quantityUncertain ? 0.5 : 1),
-        maxConf: Math.max(prev.maxConf, t.confidence),
+        maxConf: Math.max(prev.maxConf, qtyComposite),
       });
 
-      const curScore = (t.quantityUncertain ? 0 : 100) + t.confidence;
-      const bestScore = (bestTile.quantityUncertain ? 0 : 100) + bestTile.confidence;
-      if (curScore > bestScore) {
+      const bestComposite =
+        (bestTile.quantityUncertain ? 0 : 100) +
+        Math.round((bestTile.quantityScore ?? 0.7) * 50) +
+        bestTile.confidence;
+      if (qtyComposite > bestComposite) {
         bestTile = t;
       }
     }

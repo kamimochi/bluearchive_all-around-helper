@@ -25,7 +25,6 @@ import {
 import {
   ArrowUpDown,
   Camera,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -645,14 +644,10 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
 
     if (mode === "replace") {
       setInventory(dedupMap);
-      setOcrApplyNotice(
-        `${kindCount}種類の所持数を上書き反映しました（重複${mergedOcr.duplicateCount}件は自動除外）`
-      );
+      setOcrApplyNotice(`${kindCount}種類の所持数を上書き反映しました`);
     } else {
       setInventory((prev) => ({ ...prev, ...dedupMap }));
-      setOcrApplyNotice(
-        `${kindCount}種類の所持数を既存入力へ統合反映しました（重複${mergedOcr.duplicateCount}件は自動除外）`
-      );
+      setOcrApplyNotice(`${kindCount}種類の所持数を既存入力へ統合反映しました`);
     }
     setTimeout(() => setOcrApplyNotice(""), 4500);
   };
@@ -1223,13 +1218,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       <span>画像別の枠調整 ({ocrItems.length}枚)</span>
                     </button>
-
-                    {mergedOcr.duplicateCount > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-black">
-                        <CheckCircle2 className="w-3 h-3" />
-                        重複 {mergedOcr.duplicateCount}件を自動除外済み
-                      </span>
-                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -1296,12 +1284,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                               <span className="text-slate-400">
                                 一致度{m.confidence}%
                               </span>
-                              {m.occurrences > 1 && (
-                                <span className="px-1.5 py-0 rounded bg-emerald-100 text-emerald-800">
-                                  {m.occurrences}枚統合
-                                  {m.consensus ? "・一致" : ""}
-                                </span>
-                              )}
                               {m.quantityUncertain && (
                                 <span className="text-amber-600">※個数要確認</span>
                               )}
