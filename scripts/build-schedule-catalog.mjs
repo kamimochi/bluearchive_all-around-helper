@@ -56,6 +56,171 @@ const JFD_BANNER_BY_TYPE = {
   "Escort Exercise": "/images/jfd/escort.webp",
 };
 
+const OFFICIAL_RAID_TEASER_OVERRIDES = {
+  "ga-42": "/images/schedule/ga-39-goz.jpg",
+  "lba-32": "/images/schedule/lba-32-set.jpg",
+};
+
+const TOTAL_ASSAULT_WIKI_BANNER = {
+  "ビナー": wikiFileUrl("Raid_Banner_Binah.png"),
+  "ケセド": wikiFileUrl("Raid_Banner_Chesed.png"),
+  "ドラム缶ガニ": wikiFileUrl("Raid_Banner_Drumbarka.png"),
+  "ゲブラ": wikiFileUrl("Raid_Banner_Geburah.png"),
+  "ゴズ": wikiFileUrl("Raid_Banner_Goz.png"),
+  "グレゴリオ": wikiFileUrl("Raid_Banner_Gregorius.png"),
+  "ヒエロニムス": wikiFileUrl("Raid_Banner_Hieronymus.png"),
+  "ホド": wikiFileUrl("Raid_Banner_Hod.png"),
+  "ホバークラフト": wikiFileUrl("Raid_Banner_Hovercraft.png"),
+  "KAITEN FX Mk.0": wikiFileUrl("Raid_Banner_Kaitenger.png"),
+  "クロカゲ": wikiFileUrl("Raid_Banner_Kurokage.png"),
+  "悪夢急行": wikiFileUrl("Raid_Banner_Nightmare_Train.png"),
+  "ペロロジラ": wikiFileUrl("Raid_Banner_Perorodzilla.png"),
+  "シロ&クロ": wikiFileUrl("Raid_Banner_ShiroKuro.png"),
+  "イェソド": wikiFileUrl("Raid_Banner_Yesod.png"),
+};
+
+const GRAND_ASSAULT_WIKI_BANNER = {
+  "ビナー": wikiFileUrl("EliminateRaid_Banner_Binah.png"),
+  "ケセド": wikiFileUrl("EliminateRaid_Banner_Chesed.png"),
+  "ゲブラ": wikiFileUrl("EliminateRaid_Banner_Geburah.png"),
+  "ゴズ": wikiFileUrl("EliminateRaid_Banner_Goz.png"),
+  "グレゴリオ": wikiFileUrl("EliminateRaid_Banner_Gregorius.png"),
+  "ヒエロニムス": wikiFileUrl("EliminateRaid_Banner_Hieronymus.png"),
+  "ホド": wikiFileUrl("EliminateRaid_Banner_Hod.png"),
+  "ホバークラフト": wikiFileUrl("EliminateRaid_Banner_Hovercraft.png"),
+  "KAITEN FX Mk.0": wikiFileUrl("EliminateRaid_Banner_Kaitenger.png"),
+  "クロカゲ": wikiFileUrl("EliminateRaid_Banner_Kurokage.png"),
+  "ペロロジラ": wikiFileUrl("EliminateRaid_Banner_Perorodzilla.png"),
+  "シロ&クロ": wikiFileUrl("EliminateRaid_Banner_ShiroKuro.png"),
+};
+
+const LIMIT_BREAK_WIKI_BANNER = {
+  "セトの憤怒": wikiFileUrl("Limit_Break_Raid_The_Fury_of_Set_promo.png"),
+  "コクマー": wikiFileUrl("Limit_Break_Raid_Chokmah_promo.png"),
+  "ティファレト": wikiFileUrl("Limit_Break_Raid_Tiphareth_promo.png"),
+};
+
+function extractOfficialBattleTeasers(newsRows) {
+  const extracted = [];
+  for (const row of newsRows) {
+    const title = String(row.title || row.summary || "");
+    const html = String(row.content || "");
+    const pubDate = row.publishTime ? new Date(Number(row.publishTime) + 9 * 3600 * 1000) : null;
+    const pubYear = pubDate ? pubDate.getUTCFullYear() : 2024;
+    const parts = html.split(/(?=<img)/i);
+
+    for (let i = 1; i < parts.length; i++) {
+      const m = parts[i].match(/<img[^>]+src="([^"]+)"/i);
+      if (!m) continue;
+      const imgUrl = m[1];
+      const prevText = (parts[i - 1] || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const nextText = parts[i]
+        .replace(/<img[^>]*>/i, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const heading = (i === 1 ? `${title} ` : "") + prevText.slice(-180);
+      const after = nextText.slice(0, 260);
+      const nearBefore = prevText.slice(-160);
+
+      const catPatterns = [
+        ["grand_assault", /大決戦/g],
+        ["total_assault", /総力戦/g],
+        ["jfd", /合同火力演習/g],
+        ["limit_break", /制約解除決戦/g],
+      ];
+      let bestCat = null;
+      let bestPos = -1;
+      for (const [cat, re] of catPatterns) {
+        let match;
+        while ((match = re.exec(heading)) !== null) {
+          const snippetAfter = heading.slice(match.index, match.index + 32);
+          if (/について|詳細|ショップ|調整|不具合|報酬|変更|追加/.test(snippetAfter)) continue;
+          if (match.index > bestPos) {
+            bestPos = match.index;
+            bestCat = cat;
+          }
+        }
+      }
+      if (!bestCat) continue;
+
+      const dateContext = `${after} ${nearBefore}`;
+      let ymd = null;
+      const dmFull = dateContext.match(/(20\d{2})\s*[年\/\-]\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})/);
+      if (dmFull) {
+        ymd = `${dmFull[1]}-${dmFull[2].padStart(2, "0")}-${dmFull[3].padStart(2, "0")}`;
+      } else {
+        const dmShort = dateContext.match(/(\d{1,2})月\s*(\d{1,2})日/);
+        if (dmShort) {
+          let y = pubYear;
+          const mo = Number(dmShort[1]);
+          if (pubDate && pubDate.getUTCMonth() + 1 === 12 && mo === 1) y++;
+          ymd = `${y}-${dmShort[1].padStart(2, "0")}-${dmShort[2].padStart(2, "0")}`;
+        }
+      }
+      if (!ymd && pubDate) {
+        ymd = `${pubDate.getUTCFullYear()}-${String(pubDate.getUTCMonth() + 1).padStart(
+          2,
+          "0"
+        )}-${String(pubDate.getUTCDate()).padStart(2, "0")}`;
+      }
+      if (!ymd) continue;
+      const startDayMs = Date.parse(`${ymd}T00:00:00+09:00`);
+      if (!Number.isFinite(startDayMs)) continue;
+      extracted.push({
+        cat: bestCat,
+        startDayMs,
+        imgUrl,
+        contextText: `${heading} ${after}`,
+      });
+    }
+  }
+  return extracted;
+}
+
+function getBossMatchKeywords(bossName) {
+  if (!bossName) return [];
+  if (bossName.includes("KAITEN")) return ["KAITEN"];
+  if (bossName.includes("シロ&クロ")) return ["シロ&クロ", "シロ＆クロ", "シロ"];
+  if (bossName.includes("セト")) return ["セト"];
+  if (bossName.includes("悪夢急行")) return ["悪夢急行", "ナイトメアトレイン"];
+  return [bossName];
+}
+
+function findOfficialTeaserUrl(item, officialTeasers) {
+  if (OFFICIAL_RAID_TEASER_OVERRIDES[item.id]) {
+    return OFFICIAL_RAID_TEASER_OVERRIDES[item.id];
+  }
+  const itemMs = item.startAt * 1000;
+  const keywords = getBossMatchKeywords(item.bossName);
+  const candidates = officialTeasers.filter(
+    (t) => t.cat === item.category && Math.abs(t.startDayMs - itemMs) <= 4 * 86400 * 1000
+  );
+  if (candidates.length > 0) {
+    candidates.sort((a, b) => {
+      const aKw = keywords.some((kw) => a.contextText.includes(kw)) ? 0 : 1;
+      const bKw = keywords.some((kw) => b.contextText.includes(kw)) ? 0 : 1;
+      return aKw - bKw || Math.abs(a.startDayMs - itemMs) - Math.abs(b.startDayMs - itemMs);
+    });
+    return candidates[0].imgUrl;
+  }
+  if (item.category === "total_assault" && item.bossName) {
+    return TOTAL_ASSAULT_WIKI_BANNER[item.bossName];
+  }
+  if (item.category === "grand_assault" && item.bossName) {
+    return GRAND_ASSAULT_WIKI_BANNER[item.bossName] || TOTAL_ASSAULT_WIKI_BANNER[item.bossName];
+  }
+  if (item.category === "limit_break" && item.bossName) {
+    return LIMIT_BREAK_WIKI_BANNER[item.bossName];
+  }
+  return undefined;
+}
+
 const CAMPAIGN_NAME_JA = {
   "Double Normal Missions rewards": { title: "任務（Normal）ドロップ量2倍", tag: "2倍", slug: "normal-2x" },
   "Triple Normal Missions rewards": { title: "任務（Normal）ドロップ量3倍", tag: "3倍", slug: "normal-3x" },
@@ -856,8 +1021,34 @@ async function main() {
   }
 
   const validPortraitSet = await checkImageUrls(portraitCandidates, 12);
+
+  // Fetch pages 2..7 of official bluearchive.jp news for official battle teaser banners
+  let allOfficialNewsRows = [...officialNewsRows];
+  try {
+    const extraPages = await Promise.all(
+      [2, 3, 4, 5, 6, 7].map((p) =>
+        fetchJson(`https://api-web.bluearchive.jp/api/news/list?typeId=&pageNum=50&pageIndex=${p}`).catch(
+          () => null
+        )
+      )
+    );
+    for (const pg of extraPages) {
+      if (Array.isArray(pg?.data?.rows)) {
+        allOfficialNewsRows.push(...pg.data.rows);
+      }
+    }
+  } catch {
+    // fallback to page 1 news + WikiTide promo banners
+  }
+  const officialBattleTeasers = extractOfficialBattleTeasers(allOfficialNewsRows);
+
   for (const r of raidItems) {
-    if (r.bannerUrl && !validPortraitSet.has(r.bannerUrl)) delete r.bannerUrl;
+    const officialImg = findOfficialTeaserUrl(r, officialBattleTeasers);
+    if (officialImg) {
+      r.bannerUrl = officialImg;
+    } else if (r.bannerUrl && !validPortraitSet.has(r.bannerUrl)) {
+      delete r.bannerUrl;
+    }
     items.push(r);
   }
 
@@ -886,7 +1077,7 @@ async function main() {
       seasonNo++;
       const enType = tds[0];
       const jaTitle = JFD_NAME_JA[enType] || `合同火力演習（${enType}）`;
-      items.push({
+      const jfdItem = {
         id: `jfd-${seasonNo}-${startAt}`,
         category: "jfd",
         title: jaTitle,
@@ -896,7 +1087,12 @@ async function main() {
         season: seasonNo,
         bannerUrl: JFD_BANNER_BY_TYPE[enType],
         tag: `#${seasonNo}`,
-      });
+      };
+      const officialJfdImg = findOfficialTeaserUrl(jfdItem, officialBattleTeasers);
+      if (officialJfdImg) {
+        jfdItem.bannerUrl = officialJfdImg;
+      }
+      items.push(jfdItem);
     }
   }
 

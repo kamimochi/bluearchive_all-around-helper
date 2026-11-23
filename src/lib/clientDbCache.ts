@@ -356,7 +356,10 @@ export async function loadEpisodeBlocks(epId: string): Promise<{
 /**
  * サーバー側で全2,568話から検索し、上位ヒットのみを受け取る
  */
-export async function searchStoriesServer(query: string): Promise<{
+export async function searchStoriesServer(
+  query: string,
+  mode: "all" | "dialogue" = "all"
+): Promise<{
   status: "ok" | "rate_limited" | "error";
   hits: SearchHit[];
   message?: string;
@@ -368,7 +371,7 @@ export async function searchStoriesServer(query: string): Promise<{
 
   try {
     const res = await fetch(
-      `/api/stories?format=search&q=${encodeURIComponent(trimmed)}`,
+      `/api/stories?format=search&q=${encodeURIComponent(trimmed)}&mode=${mode}`,
       { credentials: "same-origin" }
     );
     if (res.status === 429) {

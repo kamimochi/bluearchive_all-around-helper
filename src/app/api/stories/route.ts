@@ -268,7 +268,13 @@ interface ServerSearchHit {
   choiceContext?: string;
 }
 
-function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
+type StorySearchMode = "all" | "dialogue";
+
+function runServerSearch(
+  db: StoryDatabase,
+  query: string,
+  mode: StorySearchMode = "all"
+): ServerSearchHit[] {
   const parsed = parseSearchQuery(query);
   if (parsed.length === 0) return [];
 
@@ -280,7 +286,8 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
   }
 
   const hits: ServerSearchHit[] = [];
-  const MAX_HITS = 80;
+  const MAX_HITS = mode === "dialogue" ? 120 : 80;
+  const isDialogueOnly = mode === "dialogue";
 
   for (const ep of db.episodes || []) {
     if (hits.length >= MAX_HITS) break;
@@ -290,14 +297,16 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
       : "";
     const charName = ep.charId ? charNameByCharIdSafe(charNameById, ep.charId) : "";
     const epMetaText = `${ep.title} ${ep.summary || ""} ${ep.volume} ${ep.chapter} ${ep.episodeNumber} ${eventName} ${charName}`;
-    let epHitCountBefore = hits.length;
+    const epHitCountBefore = hits.length;
 
     const scanBlocks = (blocks: StoryBlock[], branchLabel?: string) => {
       for (const b of blocks) {
         if (hits.length >= MAX_HITS) return;
         if (b.type === "dialogue") {
           const matched = matchesParsedQuery(parsed, {
-            text: `${b.text} ${b.speaker} ${b.affiliation || ""} ${epMetaText}`,
+            text: isDialogueOnly
+              ? b.text
+              : `${b.text} ${b.speaker} ${b.affiliation || ""} ${epMetaText}`,
             fields: {
               speaker: b.speaker,
               話者: b.speaker,
@@ -334,7 +343,9 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
             if (m.role === "student") {
               const joined = m.bubbles.join(" / ");
               const matched = matchesParsedQuery(parsed, {
-                text: `${joined} ${m.speaker} MomoTalk ${epMetaText}`,
+                text: isDialogueOnly
+                  ? joined
+                  : `${joined} ${m.speaker} MomoTalk ${epMetaText}`,
                 fields: {
                   speaker: m.speaker,
                   話者: m.speaker,
@@ -361,7 +372,9 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
               for (const opt of m.options) {
                 if (hits.length >= MAX_HITS) break;
                 const matched = matchesParsedQuery(parsed, {
-                  text: `${opt.text} 先生 MomoTalk ${epMetaText}`,
+                  text: isDialogueOnly
+                    ? opt.text
+                    : `${opt.text} 先生 MomoTalk ${epMetaText}`,
                   fields: {
                     speaker: "先生",
                     話者: "先生",
@@ -386,7 +399,9 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
                   if (hits.length >= MAX_HITS) break;
                   const repJoined = rep.bubbles.join(" / ");
                   const repMatched = matchesParsedQuery(parsed, {
-                    text: `${repJoined} ${rep.speaker} MomoTalk ${epMetaText}`,
+                    text: isDialogueOnly
+                      ? repJoined
+                      : `${repJoined} ${rep.speaker} MomoTalk ${epMetaText}`,
                     fields: {
                       speaker: rep.speaker,
                       話者: rep.speaker,
@@ -413,7 +428,7 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
               }
             }
           }
-        } else if (b.type === "bgm" || b.type === "se") {
+        } else if (!isDialogueOnly && (b.type === "bgm" || b.type === "se")) {
           const matched = matchesParsedQuery(parsed, {
             text: `${b.title} ${b.type} ${epMetaText}`,
             fields: {
@@ -442,7 +457,9 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
           for (const opt of b.options) {
             if (hits.length >= MAX_HITS) break;
             const matched = matchesParsedQuery(parsed, {
-              text: `${opt.label} 選択肢 Reply ${epMetaText}`,
+              text: isDialogueOnly
+                ? opt.label
+                : `${opt.label} 選択肢 Reply ${epMetaText}`,
               fields: {
                 speaker: "先生",
                 話者: "先生",
@@ -465,7 +482,7 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
             }
             scanBlocks(opt.blocks, `選択肢「${opt.label}」`);
           }
-        } else if (b.type === "cutscene") {
+        } else if (!isDialogueOnly && b.type === "cutscene") {
           const matched = matchesParsedQuery(parsed, {
             text: `${b.title} ${b.description || ""} ${b.cutsceneId} ${(b.participants || [])
               .map((p) => p.name)
@@ -497,8 +514,8 @@ function runServerSearch(db: StoryDatabase, query: string): ServerSearchHit[] {
 
     scanBlocks(ep.blocks || []);
 
-    // 本文ブロックで1件もヒットせず、タイトル・イベント名・生徒名等でヒットした場合
-    if (hits.length === epHitCountBefore && hits.length < MAX_HITS) {
+    // 本文ブロックで1件もヒットせず、タイトル・イベント名・生徒名等でヒットした場合（セリフ単位検索時はスキップ）
+    if (!isDialogueOnly && hits.length === epHitCountBefore && hits.length < MAX_HITS) {
       const metaMatched = matchesParsedQuery(parsed, {
         text: epMetaText,
         fields: {
@@ -609,6 +626,9 @@ export async function GET(req: NextRequest) {
     // 2. サーバー側検索
     if (format === "search") {
       const q = (req.nextUrl.searchParams.get("q") || "").trim();
+      const modeParam = req.nextUrl.searchParams.get("mode");
+      const searchMode: StorySearchMode =
+        modeParam === "dialogue" ? "dialogue" : "all";
       if (!q) {
         return NextResponse.json(
           { hits: [] },
@@ -616,7 +636,7 @@ export async function GET(req: NextRequest) {
         );
       }
       const fullDb = await loadServerFullDb();
-      const hits = runServerSearch(fullDb, q);
+      const hits = runServerSearch(fullDb, q, searchMode);
       return NextResponse.json(
         { hits },
         { headers: { ...NOINDEX_HEADERS, ...rateHeaders } }

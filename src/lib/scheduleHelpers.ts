@@ -269,7 +269,94 @@ export function getGachaKindBadge(
   };
 }
 
+export interface CampaignTheme {
+  cardClass: string;
+  badgeClass: string;
+  textClass: string;
+  barClass: string;
+}
+
+export function getCampaignTheme(title: string, tag?: string): CampaignTheme {
+  const isTriple = tag === "3倍" || title.includes("3倍");
+  const tripleBadge =
+    "bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-2xs";
+
+  if (title.includes("特別依頼")) {
+    return {
+      cardClass:
+        "border-amber-300/90 hover:border-amber-500 bg-amber-50/80 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-amber-500 text-white",
+      textClass: "text-amber-700",
+      barClass: "bg-amber-500 text-slate-950",
+    };
+  }
+  if (title.includes("Hard")) {
+    return {
+      cardClass:
+        "border-rose-300/90 hover:border-rose-500 bg-rose-50/75 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-rose-600 text-white",
+      textClass: "text-rose-700",
+      barClass: "bg-rose-600 text-white",
+    };
+  }
+  if (title.includes("Normal")) {
+    return {
+      cardClass:
+        "border-sky-300/90 hover:border-sky-500 bg-sky-50/75 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-[#0284c7] text-white",
+      textClass: "text-[#0284c7]",
+      barClass: "bg-[#00aeef] text-white",
+    };
+  }
+  if (title.includes("指名手配")) {
+    return {
+      cardClass:
+        "border-emerald-300/90 hover:border-emerald-500 bg-emerald-50/75 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-emerald-600 text-white",
+      textClass: "text-emerald-700",
+      barClass: "bg-emerald-600 text-white",
+    };
+  }
+  if (title.includes("学園交流会")) {
+    return {
+      cardClass:
+        "border-violet-300/90 hover:border-violet-500 bg-violet-50/75 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-violet-600 text-white",
+      textClass: "text-violet-700",
+      barClass: "bg-violet-600 text-white",
+    };
+  }
+  if (title.includes("スケジュール")) {
+    return {
+      cardClass:
+        "border-pink-300/90 hover:border-pink-500 bg-pink-50/75 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-[#ec4899] text-white",
+      textClass: "text-pink-700",
+      barClass: "bg-pink-500 text-white",
+    };
+  }
+  if (title.includes("経験値") || title.includes("EXP")) {
+    return {
+      cardClass:
+        "border-orange-300/90 hover:border-orange-500 bg-orange-50/80 hover:bg-white",
+      badgeClass: isTriple ? tripleBadge : "bg-orange-500 text-white",
+      textClass: "text-orange-700",
+      barClass: "bg-orange-500 text-white",
+    };
+  }
+  return {
+    cardClass:
+      "border-sky-300/90 hover:border-[#00aeef] bg-sky-50/70 hover:bg-white",
+    badgeClass: isTriple ? tripleBadge : "bg-sky-600 text-white",
+    textClass: "text-sky-700",
+    barClass: "bg-sky-600 text-white",
+  };
+}
+
 export function getItemBarStyle(item: ScheduleItem): string {
+  if (item.category === "campaign") {
+    return getCampaignTheme(item.title, item.tag).barClass;
+  }
   if (item.category === "custom" && item.color) {
     switch (item.color) {
       case "emerald":

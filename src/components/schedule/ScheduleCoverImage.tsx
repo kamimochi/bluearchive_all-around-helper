@@ -11,6 +11,7 @@ interface ScheduleCoverImageProps {
   imgClassName?: string;
   logoPaddingClass?: string;
   alt?: string;
+  fullQuality?: boolean;
 }
 
 /**
@@ -22,6 +23,7 @@ export function ScheduleCoverImage({
   imgClassName = "w-full h-full object-cover",
   logoPaddingClass = "p-1.5",
   alt,
+  fullQuality = false,
 }: ScheduleCoverImageProps) {
   const rawSrc = getSchedulePrimaryImage(item);
   if (!rawSrc) return null;
@@ -29,7 +31,9 @@ export function ScheduleCoverImage({
   const isWikiRaw =
     rawSrc.includes("/wiki/") ||
     rawSrc.startsWith("https://static.wikitide.net/");
-  const displaySrc = isWikiRaw ? getFastThumbUrl(rawSrc, 360, 75) : rawSrc;
+  const displaySrc =
+    !fullQuality && isWikiRaw ? getFastThumbUrl(rawSrc, 360, 75) : rawSrc;
+  const upstreamSrc = item.bannerUrl || rawSrc;
   const logoSrc = item.logoUrl ? toR2AssetUrl(item.logoUrl) : undefined;
   const isEventComposite = item.category === "event" && Boolean(logoSrc);
 
@@ -43,8 +47,11 @@ export function ScheduleCoverImage({
         decoding="async"
         referrerPolicy="no-referrer"
         onError={(e) => {
-          if (e.currentTarget.src !== rawSrc) {
+          const cur = e.currentTarget.src;
+          if (cur !== rawSrc) {
             e.currentTarget.src = rawSrc;
+          } else if (upstreamSrc && cur !== upstreamSrc) {
+            e.currentTarget.src = upstreamSrc;
           }
         }}
         className={`${imgClassName} ${isEventComposite ? "brightness-95" : ""}`}

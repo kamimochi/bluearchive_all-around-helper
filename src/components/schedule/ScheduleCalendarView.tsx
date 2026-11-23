@@ -30,6 +30,7 @@ import {
   formatJstDate,
   formatJstDateTime,
   formatRemainingBadge,
+  getCampaignTheme,
   getGachaKindBadge,
   getItemBarStyle,
   getJstParts,
@@ -2103,6 +2104,10 @@ export default function ScheduleCalendarView({
                             const imgUrl = getSchedulePrimaryImage(item);
                             const headline = getScheduleHeadline(item);
                             const isSel = selectedItem?.id === item.id;
+                            const campTheme =
+                              item.category === "campaign"
+                                ? getCampaignTheme(item.title, item.tag)
+                                : null;
                             return (
                               <button
                                 key={item.id}
@@ -2113,9 +2118,13 @@ export default function ScheduleCalendarView({
                                     ? isSel
                                       ? "border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/70"
                                       : "border-emerald-200 bg-emerald-50/35 hover:bg-emerald-50/60"
-                                    : isSel
-                                      ? "border-[#00aeef] ring-2 ring-sky-200 bg-sky-50/25 hover:bg-white"
-                                      : "border-sky-100 hover:border-sky-300 bg-sky-50/25 hover:bg-white"
+                                    : campTheme
+                                      ? isSel
+                                        ? "border-[#00aeef] ring-2 ring-sky-200 bg-white"
+                                        : campTheme.cardClass
+                                      : isSel
+                                        ? "border-[#00aeef] ring-2 ring-sky-200 bg-sky-50/25 hover:bg-white"
+                                        : "border-sky-100 hover:border-sky-300 bg-sky-50/25 hover:bg-white"
                                 }`}
                               >
                                 {imgUrl ? (
@@ -2126,8 +2135,22 @@ export default function ScheduleCalendarView({
                                     referrerPolicy="no-referrer"
                                     loading="lazy"
                                     decoding="async"
+                                    onError={(e) => {
+                                      if (
+                                        item.bannerUrl &&
+                                        e.currentTarget.src !== item.bannerUrl
+                                      ) {
+                                        e.currentTarget.src = item.bannerUrl;
+                                      }
+                                    }}
                                     className="w-20 h-14 rounded-xl object-cover bg-sky-50 shrink-0 border border-sky-100"
                                   />
+                                ) : campTheme ? (
+                                  <span
+                                    className={`px-2 py-1 rounded-lg text-[10.5px] font-black shrink-0 ${campTheme.badgeClass}`}
+                                  >
+                                    {item.tag || "2倍"}
+                                  </span>
                                 ) : (
                                   <div
                                     className={`w-2.5 h-12 rounded-full shrink-0 ${

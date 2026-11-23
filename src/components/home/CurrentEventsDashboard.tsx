@@ -13,6 +13,7 @@ import type { ScheduleItem } from "@/types/schedule";
 import { ScheduleCoverImage } from "@/components/schedule/ScheduleCoverImage";
 import {
   formatRemainingBadge,
+  getCampaignTheme,
   getGachaKindBadge,
   getScheduleHeadline,
   getSchedulePrimaryImage,
@@ -271,10 +272,10 @@ export function CurrentEventsDashboard({
       : [];
 
     return (
-      <div className="group rounded-2xl border border-sky-200/80 hover:border-[#00aeef] bg-slate-50/80 hover:bg-white p-3.5 shadow-2xs hover:shadow-md transition flex flex-col items-center text-center">
+      <div className="group rounded-2xl border border-sky-200/80 hover:border-[#00aeef] bg-slate-50/80 hover:bg-white p-2.5 sm:p-3 shadow-2xs hover:shadow-md transition flex flex-col items-center text-center">
         {/* Card header */}
-        <div className="w-full flex items-center justify-center gap-1.5 min-h-[24px] relative">
-          <h3 className="text-sm sm:text-[15px] font-black text-[#163a63] tracking-tight">
+        <div className="w-full flex items-center justify-center gap-1.5 min-h-[22px] relative">
+          <h3 className="text-sm font-black text-[#163a63] tracking-tight">
             {slotLabel}
           </h3>
           {item.isRerun && !isBossCard && (
@@ -290,14 +291,15 @@ export function CurrentEventsDashboard({
           {headerExtra}
         </div>
 
-        {/* Clickable banner & timestamps */}
-        <Link href={href} className="w-full flex flex-col items-center mt-2.5 flex-1">
-          <div className="w-full aspect-[16/9] rounded-xl overflow-hidden relative bg-slate-800 border border-sky-200/70 shadow-2xs">
+        {/* Clean compact 16:9 banner + unobstructed metadata below */}
+        <Link href={href} className="w-full flex flex-col items-center mt-2 flex-1">
+          <div className="w-full max-w-[300px] aspect-[16/9] rounded-lg overflow-hidden relative bg-slate-900/5 border border-sky-200/75 shadow-2xs">
             {hasImg ? (
               <ScheduleCoverImage
                 item={item}
-                imgClassName="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                logoPaddingClass="p-2 pb-7"
+                fullQuality
+                imgClassName="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                logoPaddingClass="p-2"
                 alt={displayTitle}
               />
             ) : (
@@ -305,48 +307,46 @@ export function CurrentEventsDashboard({
                 {slotLabel}
               </div>
             )}
-
-            {/* Boss attribute & terrain pills (matching reference card badges cleanly) */}
-            {isBossCard && (item.attackType || armorParts.length > 0 || item.terrain) && (
-              <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center gap-1 pointer-events-none">
-                {item.terrain && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-slate-900/75 text-white border border-white/25 text-[10px] font-black leading-none shadow-2xs">
-                    {item.terrain}
-                  </span>
-                )}
-                {item.attackType && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-md border text-[10px] font-black leading-none shadow-2xs ${getAttackBadgeClass(
-                      item.attackType
-                    )}`}
-                  >
-                    攻:{item.attackType}
-                  </span>
-                )}
-                {armorParts.map((armor) => (
-                  <span
-                    key={armor}
-                    className={`px-1.5 py-0.5 rounded-md border text-[10px] font-black leading-none shadow-2xs ${getArmorBadgeClass(
-                      armor
-                    )}`}
-                  >
-                    {armor}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Frosted bottom title overlay */}
-            <div className="absolute inset-x-0 bottom-0 bg-white/90 backdrop-blur-[2px] px-2.5 py-1.5 border-t border-sky-100/80 text-slate-900 text-[11.5px] sm:text-xs font-black leading-snug line-clamp-1">
-              {displayTitle}
-            </div>
           </div>
 
-          <div className="text-[11px] font-semibold text-slate-600 tabular-nums mt-2.5">
+          <div className="text-xs font-black text-slate-900 leading-snug line-clamp-1 mt-2 px-1">
+            {displayTitle}
+          </div>
+
+          {isBossCard && (item.terrain || item.attackType || armorParts.length > 0) && (
+            <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
+              {item.terrain && (
+                <span className="px-1.5 py-0.5 rounded bg-slate-700 text-white text-[9.5px] font-bold leading-none">
+                  {item.terrain}
+                </span>
+              )}
+              {item.attackType && (
+                <span
+                  className={`px-1.5 py-0.5 rounded border text-[9.5px] font-bold leading-none ${getAttackBadgeClass(
+                    item.attackType
+                  )}`}
+                >
+                  攻:{item.attackType}
+                </span>
+              )}
+              {armorParts.map((armor) => (
+                <span
+                  key={armor}
+                  className={`px-1.5 py-0.5 rounded border text-[9.5px] font-bold leading-none ${getArmorBadgeClass(
+                    armor
+                  )}`}
+                >
+                  {armor}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="text-[10.5px] font-semibold text-slate-600 tabular-nums mt-1.5">
             {formatShortPeriod(item.startAt, item.endAt)}
           </div>
           <div
-            className={`text-xs sm:text-[13px] font-black mt-0.5 tabular-nums ${
+            className={`text-xs font-black mt-0.5 tabular-nums ${
               countdown.isEndingSoon
                 ? "text-rose-600"
                 : countdown.status === "soon"
@@ -387,8 +387,8 @@ export function CurrentEventsDashboard({
         </div>
       </div>
 
-      {/* Primary 3-Card Row: イベント | 総力戦 or 大決戦 | 制約解除決戦 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      {/* Primary 3-Card Row: イベント | 総力戦・大決戦・合同火力演習 | 制約解除決戦 */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-5xl mx-auto">
         {renderFeatureCard({
           slotLabel: "イベント",
           item: activeEvent,
@@ -465,7 +465,7 @@ export function CurrentEventsDashboard({
         <div className="pt-3 border-t border-sky-100 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Tag className="w-3.5 h-3.5 text-teal-600" />
+              <Tag className="w-3.5 h-3.5 text-amber-500" />
               <h3 className="text-xs sm:text-sm font-black text-[#163a63]">
                 {campaignsAreUpcoming
                   ? "近日開始予定のキャンペーン"
@@ -493,23 +493,19 @@ export function CurrentEventsDashboard({
                 camp.endAt,
                 nowSec
               );
-              const isTriple = camp.tag === "3倍" || camp.title.includes("3倍");
+              const theme = getCampaignTheme(camp.title, camp.tag);
               return (
                 <Link
                   key={camp.id}
                   href="/events?view=calendar"
-                  className="group inline-flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 py-2 rounded-xl border border-teal-200/80 hover:border-[#00aeef] bg-teal-50/45 hover:bg-white shadow-2xs transition"
+                  className={`group inline-flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 py-2 rounded-xl border shadow-2xs transition ${theme.cardClass}`}
                 >
                   <span
-                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-black leading-none shrink-0 ${
-                      isTriple
-                        ? "bg-amber-500 text-white"
-                        : "bg-teal-600 text-white"
-                    }`}
+                    className={`px-2 py-0.5 rounded-md text-[10.5px] font-black leading-none shrink-0 ${theme.badgeClass}`}
                   >
                     {camp.tag || "2倍"}
                   </span>
-                  <span className="text-xs font-black text-slate-800 group-hover:text-[#0284c7]">
+                  <span className="text-xs font-black text-slate-900 group-hover:text-[#0284c7]">
                     {camp.title}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
@@ -522,7 +518,7 @@ export function CurrentEventsDashboard({
                         ? "text-rose-600"
                         : countdown.status === "soon"
                           ? "text-[#0284c7]"
-                          : "text-teal-700"
+                          : theme.textClass
                     }`}
                   >
                     ({countdown.text})
@@ -582,66 +578,71 @@ export function CurrentEventsDashboard({
                   href="/events?view=gacha"
                   className="group rounded-xl border border-sky-200/80 hover:border-[#00aeef] bg-slate-50/70 hover:bg-white overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
                 >
-                  <div className="relative h-24 bg-gradient-to-r from-amber-50 to-sky-50 overflow-hidden">
+                  <div className="relative aspect-[612/288] w-full bg-slate-900/5 border-b border-sky-100/80 overflow-hidden">
                     {imgUrl ? (
                       <ScheduleCoverImage
                         item={item}
-                        imgClassName="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        fullQuality
+                        imgClassName="w-full h-full object-contain group-hover:scale-[1.015] transition-transform duration-300"
                         logoPaddingClass="p-1.5"
                         alt={headline}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs font-bold text-amber-700">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-r from-amber-50 to-sky-50 text-xs font-bold text-amber-700">
                         ピックアップ募集
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent" />
-                    <span
-                      className={`absolute top-2 left-2 px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${badge.className}`}
-                    >
-                      {badge.label}
-                    </span>
-                    <span
-                      className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-black shadow-2xs ${
-                        rem.tone === "live"
-                          ? "bg-emerald-500 text-white"
-                          : "bg-sky-600 text-white"
-                      }`}
-                    >
-                      {rem.label}
-                    </span>
                   </div>
 
-                  <div className="px-3 py-2.5 flex items-center gap-2.5 flex-1">
-                    {item.students && item.students.length > 0 && (
-                      <div className="flex items-center -space-x-1.5 shrink-0">
-                        {item.students.slice(0, 2).map((st) => (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            key={st.id}
-                            src={getStudentIconUrl(st.id)}
-                            alt={st.name}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="w-8 h-8 rounded-full object-cover border-2 border-white bg-white shadow-2xs"
-                          />
-                        ))}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="text-xs font-black text-slate-900 truncate">
-                        {headline}
-                      </div>
-                      <div className="text-[10.5px] font-semibold text-slate-600 tabular-nums mt-0.5 truncate">
-                        {formatShortPeriod(item.startAt, item.endAt)}
-                      </div>
-                      <div
-                        className={`text-[11px] font-black tabular-nums mt-0.5 ${
-                          countdown.isEndingSoon ? "text-rose-600" : "text-slate-800"
+                  <div className="px-3 py-2.5 space-y-1.5 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-black ${badge.className}`}
+                      >
+                        {badge.label}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                          rem.tone === "live"
+                            ? "bg-emerald-500 text-white"
+                            : "bg-sky-600 text-white"
                         }`}
                       >
-                        {countdown.text}
+                        {rem.label}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      {item.students && item.students.length > 0 && (
+                        <div className="flex items-center -space-x-1.5 shrink-0">
+                          {item.students.slice(0, 2).map((st) => (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              key={st.id}
+                              src={getStudentIconUrl(st.id)}
+                              alt={st.name}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              className="w-8 h-8 rounded-full object-cover border-2 border-white bg-white shadow-2xs"
+                            />
+                          ))}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1 text-left">
+                        <div className="text-xs font-black text-slate-900 truncate">
+                          {headline}
+                        </div>
+                        <div className="text-[10.5px] font-semibold text-slate-600 tabular-nums mt-0.5 truncate">
+                          {formatShortPeriod(item.startAt, item.endAt)}
+                        </div>
+                        <div
+                          className={`text-[11px] font-black tabular-nums mt-0.5 ${
+                            countdown.isEndingSoon ? "text-rose-600" : "text-slate-800"
+                          }`}
+                        >
+                          {countdown.text}
+                        </div>
                       </div>
                     </div>
                   </div>

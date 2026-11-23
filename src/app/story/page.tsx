@@ -110,6 +110,7 @@ export default function HomePage() {
 
   // 検索・ジャンプ用ステート
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchMode, setSearchMode] = useState<"all" | "dialogue">("all");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -374,7 +375,36 @@ export default function HomePage() {
     }, 180);
   };
 
-  // 全ストーリー横断検索（サーバー側検索・最大80件まで高速抽出）
+  const renderHighlightedSnippet = (text: string, query: string): React.ReactNode => {
+    const groups = parseSearchQuery(query);
+    const terms = Array.from(
+      new Set(
+        groups
+          .flat()
+          .filter((t) => !t.negated && !t.field && t.value.trim().length > 0)
+          .map((t) => t.value.trim())
+      )
+    ).sort((a, b) => b.length - a.length);
+    if (terms.length === 0) return text;
+    const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const re = new RegExp(`(${escaped.join("|")})`, "gi");
+    const parts = text.split(re);
+    if (parts.length <= 1) return text;
+    return parts.map((part, i) =>
+      terms.some((t) => part.toLowerCase() === t.toLowerCase()) ? (
+        <mark
+          key={i}
+          className="bg-amber-200/85 text-slate-900 rounded px-0.5 font-bold"
+        >
+          {part}
+        </mark>
+      ) : (
+        <React.Fragment key={i}>{part}</React.Fragment>
+      )
+    );
+  };
+
+  // 全ストーリー横断検索（サーバー側検索・最大80〜120件まで高速抽出）
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
@@ -389,7 +419,7 @@ export default function HomePage() {
     setSearchError(null);
 
     const timer = setTimeout(async () => {
-      const res = await searchStoriesServer(trimmed);
+      const res = await searchStoriesServer(trimmed, searchMode);
       if (cancelled) return;
       setIsSearching(false);
       if (res.status === "ok") {
@@ -404,7 +434,7 @@ export default function HomePage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [searchQuery]);
+  }, [searchQuery, searchMode]);
 
   // 絆ストーリー用：CSV全生徒ごとにエピソードをグループ化（ID単位で紐付け、あいうえお順）
   const bondStudentGroups = useMemo(() => {
@@ -677,19 +707,45 @@ export default function HomePage() {
               </div>
 
               {showSearchModal && searchQuery.trim() && (
-                <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-24 sm:top-11 sm:w-[440px] max-h-[70vh] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50 flex flex-col">
-                  <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-600">
-                    <span>
-                      「{searchQuery}」の検索結果 ({searchHits.length}
-                      {searchHits.length >= 80 ? "+" : ""}件)
+                <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-24 sm:top-11 sm:w-[460px] max-h-[70vh] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden z-50 flex flex-col">
+                  <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-xs font-bold text-slate-600">
+                    <span className="truncate">
+                      「{searchQuery}」({searchHits.length}
+                      {searchHits.length >= (searchMode === "dialogue" ? 120 : 80) ? "+" : ""}件)
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowSearchModal(false)}
-                      className="text-slate-400 hover:text-slate-700"
-                    >
-                      閉じる
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-[10px]">
+                        <button
+                          type="button"
+                          onClick={() => setSearchMode("all")}
+                          className={`px-2 py-0.5 rounded-md font-bold cursor-pointer ${
+                            searchMode === "all"
+                              ? "bg-white text-sky-700 shadow-2xs"
+                              : "text-slate-600 hover:text-slate-800"
+                          }`}
+                        >
+                          すべて
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSearchMode("dialogue")}
+                          className={`px-2 py-0.5 rounded-md font-bold cursor-pointer ${
+                            searchMode === "dialogue"
+                              ? "bg-white text-sky-700 shadow-2xs"
+                              : "text-slate-600 hover:text-slate-800"
+                          }`}
+                        >
+                          セリフ単位
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowSearchModal(false)}
+                        className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        閉じる
+                      </button>
+                    </div>
                   </div>
                   <div className="overflow-y-auto divide-y divide-slate-100">
                     {isSearching ? (
@@ -726,7 +782,7 @@ export default function HomePage() {
                             {hit.speaker}
                           </div>
                           <div className="text-xs text-slate-600 line-clamp-2">
-                            {hit.text}
+                            {renderHighlightedSnippet(hit.text, searchQuery)}
                           </div>
                         </button>
                       ))
@@ -1667,7 +1723,11 @@ export default function HomePage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ストーリータイトル・編・章・登場生徒・セリフ本文を検索..."
+                  placeholder={
+                    searchMode === "dialogue"
+                      ? "セリフ本文のみを検索...（例: 先生 / speaker:ヒナ 言葉）"
+                      : "ストーリータイトル・編・章・登場生徒・セリフ本文を検索..."
+                  }
                   className="w-full pl-9 pr-9 py-2 rounded-xl bg-sky-50/70 focus:bg-white border border-sky-200/90 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#00aeef] transition"
                 />
                 {searchQuery && (
@@ -1684,6 +1744,30 @@ export default function HomePage() {
                   </button>
                 )}
               </div>
+              <div className="inline-flex rounded-xl bg-sky-50/90 border border-sky-200/80 p-0.5 text-[11px] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSearchMode("all")}
+                  className={`px-2.5 py-1.5 rounded-lg font-black transition cursor-pointer ${
+                    searchMode === "all"
+                      ? "bg-[#00aeef] text-white shadow-2xs"
+                      : "text-slate-600 hover:text-sky-800"
+                  }`}
+                >
+                  すべて検索
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchMode("dialogue")}
+                  className={`px-2.5 py-1.5 rounded-lg font-black transition cursor-pointer ${
+                    searchMode === "dialogue"
+                      ? "bg-[#00aeef] text-white shadow-2xs"
+                      : "text-slate-600 hover:text-sky-800"
+                  }`}
+                >
+                  セリフ単位検索
+                </button>
+              </div>
               {currentEpisode && (
                 <button
                   type="button"
@@ -1697,7 +1781,8 @@ export default function HomePage() {
 
             {searchQuery.trim() && (
               <div className="border-t border-slate-100 pt-3 space-y-3">
-                {/* 話数タイトル・登場生徒ヒット */}
+                {/* 話数タイトル・登場生徒ヒット（すべて検索モードのみ） */}
+                {searchMode === "all" && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-black text-slate-600">
                     <span>
@@ -1733,11 +1818,14 @@ export default function HomePage() {
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* 本文・セリフ横断検索ヒット */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-black text-slate-600">
-                    セリフ・本文で一致 ({isSearching ? "検索中..." : `${searchHits.length}${searchHits.length >= 80 ? "+" : ""}件`})
+                    {searchMode === "dialogue"
+                      ? `セリフ単位で一致 (${isSearching ? "検索中..." : `${searchHits.length}${searchHits.length >= 120 ? "+" : ""}件`})`
+                      : `セリフ・本文で一致 (${isSearching ? "検索中..." : `${searchHits.length}${searchHits.length >= 80 ? "+" : ""}件`})`}
                   </div>
                   {isSearching ? (
                     <div className="py-4 text-center text-xs text-slate-400">検索中...</div>
@@ -1748,7 +1836,11 @@ export default function HomePage() {
                       一致するセリフが見つかりませんでした。
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-1">
+                    <div
+                      className={`grid grid-cols-1 md:grid-cols-2 gap-1.5 overflow-y-auto pr-1 ${
+                        searchMode === "dialogue" ? "max-h-96" : "max-h-64"
+                      }`}
+                    >
                       {searchHits.map((hit, idx) => (
                         <button
                           key={`main-hit-${hit.blockId}-${idx}`}
@@ -1767,7 +1859,9 @@ export default function HomePage() {
                             )}
                           </div>
                           <div className="text-xs font-black text-slate-800">{hit.speaker}</div>
-                          <div className="text-[11px] text-slate-600 line-clamp-2">{hit.text}</div>
+                          <div className="text-[11px] text-slate-600 line-clamp-2">
+                            {renderHighlightedSnippet(hit.text, searchQuery)}
+                          </div>
                         </button>
                       ))}
                     </div>
