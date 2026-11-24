@@ -896,14 +896,12 @@ interface PreparedGlyphTemplate {
   key: BadgeGlyphKey;
   ar: number;
   vec: Float32Array;
-  zones: [number, number, number, number, number];
+  zones: [number, number, number, number, number, number, number];
 }
-
-const LOOP_DIGIT_KEYS = new Set<BadgeGlyphKey>(["0", "3", "5", "6", "8", "9"]);
 
 function computeGlyphZones(
   vec: Float32Array
-): [number, number, number, number, number] {
+): [number, number, number, number, number, number, number] {
   const meanZone = (x0: number, x1: number, y0: number, y1: number) => {
     let sum = 0;
     let cnt = 0;
@@ -921,6 +919,8 @@ function computeGlyphZones(
     meanZone(7, 9, 3, 5), // UR: open in 6, 5; closed in 3, 8, 9, 0
     meanZone(7, 9, 8, 10), // LR: open in 2; closed in 3, 4, 5, 6, 8, 9, 0
     meanZone(3, 6, 5, 8), // MID: open in 0; closed in 3, 5, 6, 8, 9
+    meanZone(0, 2, 4, 9), // LW: open left cavity in 3; solid left wall in 8, 6, 0
+    meanZone(7, 9, 4, 9), // RW: right wall reference for left/right symmetry ratio
   ];
 }
 
@@ -1026,6 +1026,7 @@ function buildDeskewedBadgeInk(
   }
 
   const clean = new Float32Array(BADGE_BW * BADGE_BH);
+  const growQ: number[] = [];
   for (let y = 4; y < BADGE_BH - 2; y++) {
     for (let x = 2; x < BADGE_BW - 2; x++) {
       const pos = y * BADGE_BW + x;
@@ -1049,6 +1050,32 @@ function buildDeskewedBadgeInk(
           wCnt >= 3)
       ) {
         clean[pos] = ink[pos];
+        if (y >= 8 && y <= BADGE_BH - 4 && x >= 18 && x <= BADGE_BW - 4) {
+          growQ.push(pos);
+        }
+      }
+    }
+  }
+
+  // Hysteresis recovery: restore adjacent neutral glyph strokes (e.g. left wall of 8/6)
+  while (growQ.length > 0) {
+    const pos = growQ.pop()!;
+    const cx = pos % BADGE_BW;
+    const cy = Math.floor(pos / BADGE_BW);
+    for (const [dy, dx] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 18 || nx > BADGE_BW - 4 || ny < 8 || ny > BADGE_BH - 4) continue;
+      const npos = ny * BADGE_BW + nx;
+      if (clean[npos] > 0) continue;
+      if (ink[npos] >= 0.16 && satArr[npos] < 42) {
+        clean[npos] = ink[npos];
+        growQ.push(npos);
       }
     }
   }
@@ -1082,11 +1109,23 @@ function classifyBadgeGlyphSpan(
 
   for (let gy = 0; gy < GLYPH_H; gy++) {
     const sy = refY0 + ((gy + 0.5) * h) / GLYPH_H - 0.5;
-    const iy = Math.max(0, Math.min(BADGE_BH - 1, Math.round(sy)));
+    const syc = Math.max(0, Math.min(BADGE_BH - 1, sy));
+    const y0 = Math.floor(syc);
+    const y1 = Math.min(BADGE_BH - 1, y0 + 1);
+    const fy = syc - y0;
     for (let gx = 0; gx < GLYPH_W; gx++) {
       const sx = s + ((gx + 0.5) * w) / GLYPH_W - 0.5;
-      const ix = Math.max(0, Math.min(BADGE_BW - 1, Math.round(sx)));
-      const val = deskew[iy * BADGE_BW + ix];
+      const sxc = Math.max(0, Math.min(BADGE_BW - 1, sx));
+      const x0 = Math.floor(sxc);
+      const x1 = Math.min(BADGE_BW - 1, x0 + 1);
+      const fx = sxc - x0;
+      const v0 =
+        deskew[y0 * BADGE_BW + x0] * (1 - fx) +
+        deskew[y0 * BADGE_BW + x1] * fx;
+      const v1 =
+        deskew[y1 * BADGE_BW + x0] * (1 - fx) +
+        deskew[y1 * BADGE_BW + x1] * fx;
+      const val = v0 * (1 - fy) + v1 * fy;
       const idx = gy * GLYPH_W + gx;
       vec[idx] = val;
       sq += val * val;
@@ -1095,6 +1134,7 @@ function classifyBadgeGlyphSpan(
   const inv = 1 / (Math.sqrt(sq) || 1);
   for (let i = 0; i < vec.length; i++) vec[i] *= inv;
   const gz = computeGlyphZones(vec);
+  const gRatio = Math.min(1.3, gz[5] / Math.max(0.03, gz[6]));
 
   let bestKey: BadgeGlyphKey = "1";
   let bestScore = -99;
@@ -1103,14 +1143,18 @@ function classifyBadgeGlyphSpan(
     let dot = 0;
     for (let i = 0; i < vec.length; i++) dot += vec[i] * tpl.vec[i];
     let sc = dot - Math.abs(ar - tpl.ar) * 0.35;
-    if (LOOP_DIGIT_KEYS.has(tpl.key)) {
+    if (tpl.key !== "x") {
       const tz = tpl.zones;
+      const tRatio = Math.min(1.3, tz[5] / Math.max(0.03, tz[6]));
       const zpen =
-        Math.abs(gz[0] - tz[0]) * 0.75 +
-        Math.abs(gz[1] - tz[1]) * 0.85 +
-        Math.abs(gz[2] - tz[2]) * 0.95 +
-        Math.abs(gz[4] - tz[4]) * 0.65;
-      sc -= zpen - 0.06;
+        Math.abs(gz[0] - tz[0]) * 1.1 +
+        Math.abs(gz[1] - tz[1]) * 1.1 +
+        Math.abs(gz[2] - tz[2]) * 1.2 +
+        Math.abs(gz[3] - tz[3]) * 1.2 +
+        Math.abs(gz[4] - tz[4]) * 0.9 +
+        Math.abs(gz[5] - tz[5]) * 2.4 +
+        Math.abs(gRatio - tRatio) * 0.14;
+      sc -= Math.max(0, zpen - 0.12);
     }
     if (sc > bestScore) {
       bestScore = sc;
