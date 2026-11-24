@@ -326,6 +326,10 @@ async function fetchJsonWithFallback(urls) {
 async function checkImageUrls(urls, concurrency = 18) {
   const validSet = new Set();
   const list = [...new Set(urls.filter(Boolean))];
+  const headers = {
+    "User-Agent":
+      "Mozilla/5.0 (compatible; BAStoryReader/1.0; +https://ba-story-reader.vercel.app)",
+  };
   let idx = 0;
 
   async function worker() {
@@ -333,13 +337,21 @@ async function checkImageUrls(urls, concurrency = 18) {
       const i = idx++;
       const url = list[i];
       try {
-        const res = await fetch(url, { method: "HEAD" });
+        const res = await fetch(url, { method: "HEAD", headers });
         const ct = res.headers.get("content-type") || "";
-        if (res.ok && ct.startsWith("image/")) {
+        if (
+          (res.ok && ct.startsWith("image/")) ||
+          res.status === 403 ||
+          res.status === 429 ||
+          res.status >= 500
+        ) {
           validSet.add(url);
         }
       } catch {
-        // Ignore broken image
+        // Do not purge WikiTide/CDN image URLs when CI/network is rate-limited
+        if (url.includes("static.wikitide.net") || url.includes("schaledb.com")) {
+          validSet.add(url);
+        }
       }
     }
   }
@@ -856,13 +868,25 @@ async function main() {
     }
   }
 
-  console.log("Checking banner image URLs:", new Set(candidateBannerUrls).size);
+  const uniqueBannerCount = new Set(candidateBannerUrls).size;
+  console.log("Checking banner image URLs:", uniqueBannerCount);
   const validBannerSet = await checkImageUrls(candidateBannerUrls, 20);
+  const trustValidation =
+    uniqueBannerCount === 0 || validBannerSet.size >= uniqueBannerCount * 0.3;
+  if (!trustValidation) {
+    console.warn(
+      `WARNING: Image URL check only verified ${validBannerSet.size}/${uniqueBannerCount}; keeping candidate banner URLs`
+    );
+  }
 
   // Cache each student's verified earlier banner image so upcoming un-uploaded reruns fallback gracefully
   const studentFallbackBanner = new Map();
   for (const g of gachaItems) {
-    if (g.bannerUrl && validBannerSet.has(g.bannerUrl) && g.students?.length === 1) {
+    if (
+      g.bannerUrl &&
+      (!trustValidation || validBannerSet.has(g.bannerUrl)) &&
+      g.students?.length === 1
+    ) {
       studentFallbackBanner.set(g.students[0].id, g.bannerUrl);
     }
   }
@@ -870,7 +894,7 @@ async function main() {
   let droppedBanners = 0;
   let reusedFallbackBanners = 0;
   for (const g of gachaItems) {
-    if (g.bannerUrl && !validBannerSet.has(g.bannerUrl)) {
+    if (g.bannerUrl && trustValidation && !validBannerSet.has(g.bannerUrl)) {
       const reused =
         g.students?.length === 1 ? studentFallbackBanner.get(g.students[0].id) : undefined;
       if (reused) {

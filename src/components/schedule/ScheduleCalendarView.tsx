@@ -1958,7 +1958,7 @@ export default function ScheduleCalendarView({
                                                     e.currentTarget.src = gImg;
                                                   }
                                                 }}
-                                                className="w-16 h-12 rounded-lg object-cover bg-sky-50 shrink-0 border border-sky-100"
+                                                className="w-24 aspect-[612/288] rounded-lg object-contain bg-slate-900/5 shrink-0 border border-sky-100"
                                               />
                                             ) : null}
                                             <div className="min-w-0 flex-1 space-y-1">
@@ -2053,7 +2053,7 @@ export default function ScheduleCalendarView({
                                             e.currentTarget.src = gImg;
                                           }
                                         }}
-                                        className="w-16 h-12 rounded-lg object-cover bg-amber-50 shrink-0 border border-amber-100"
+                                        className="w-24 aspect-[612/288] rounded-lg object-contain bg-slate-900/5 shrink-0 border border-amber-100"
                                       />
                                     ) : null}
                                     <div className="min-w-0 flex-1 space-y-1">

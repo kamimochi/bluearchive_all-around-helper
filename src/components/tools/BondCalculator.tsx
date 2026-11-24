@@ -151,6 +151,9 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
   const [currentRank, setCurrentRank] = useState<number>(1);
   const [currentExpInRank, setCurrentExpInRank] = useState<number>(0);
   const [targetRank, setTargetRank] = useState<number>(50);
+  const [currentRankText, setCurrentRankText] = useState<string>("1");
+  const [currentExpText, setCurrentExpText] = useState<string>("0");
+  const [targetRankText, setTargetRankText] = useState<string>("50");
 
   const [inventory, setInventory] = useState<Record<number, number>>(() =>
     loadSavedInventory()
@@ -892,16 +895,32 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                 現在の絆ランク (1〜100)
               </span>
               <input
-                type="number"
-                min={1}
-                max={BOND_MAX_RANK}
-                value={currentRank}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={currentRankText}
                 onChange={(e) => {
-                  const next = clampBondRank(Number(e.target.value) || 1);
+                  const raw = e.target.value.replace(/[^\d]/g, "");
+                  setCurrentRankText(raw);
+                  const next = raw === "" ? 1 : clampBondRank(Number(raw));
                   setCurrentRank(next);
                   const need = getBondExpToNext(next);
-                  if (need === 0) setCurrentExpInRank(0);
-                  else if (currentExpInRank >= need) setCurrentExpInRank(need - 1);
+                  if (need === 0) {
+                    setCurrentExpInRank(0);
+                    setCurrentExpText("0");
+                  } else if (currentExpInRank >= need) {
+                    const capped = need - 1;
+                    setCurrentExpInRank(capped);
+                    setCurrentExpText(String(capped));
+                  }
+                }}
+                onBlur={() => {
+                  const next =
+                    currentRankText.trim() === ""
+                      ? 1
+                      : clampBondRank(Number(currentRankText));
+                  setCurrentRank(next);
+                  setCurrentRankText(String(next));
                 }}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-rose-400 outline-none font-black text-slate-800"
               />
@@ -920,28 +939,47 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               </div>
               <div className="flex items-center gap-1">
                 <input
-                  type="number"
-                  min={0}
-                  max={Math.max(0, curRankNeed - 1)}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   disabled={curRankNeed <= 0}
-                  value={curRankNeed <= 0 ? 0 : currentExpInRank}
-                  onChange={(e) =>
-                    setCurrentExpInRank(
-                      Math.max(
-                        0,
-                        Math.min(
-                          Math.max(0, curRankNeed - 1),
-                          Math.floor(Number(e.target.value) || 0)
-                        )
-                      )
-                    )
-                  }
+                  value={curRankNeed <= 0 ? "0" : currentExpText}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^\d]/g, "");
+                    setCurrentExpText(raw);
+                    const clamped =
+                      raw === ""
+                        ? 0
+                        : Math.max(
+                            0,
+                            Math.min(Math.max(0, curRankNeed - 1), Number(raw))
+                          );
+                    setCurrentExpInRank(clamped);
+                  }}
+                  onBlur={() => {
+                    const clamped =
+                      currentExpText.trim() === ""
+                        ? 0
+                        : Math.max(
+                            0,
+                            Math.min(
+                              Math.max(0, curRankNeed - 1),
+                              Number(currentExpText)
+                            )
+                          );
+                    setCurrentExpInRank(clamped);
+                    setCurrentExpText(String(clamped));
+                  }}
                   className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-rose-400 outline-none font-bold text-slate-800 disabled:opacity-50"
                 />
                 {curRankNeed > 0 && (
                   <button
                     type="button"
-                    onClick={() => setCurrentExpInRank(Math.floor(curRankNeed * 0.5))}
+                    onClick={() => {
+                      const half = Math.floor(curRankNeed * 0.5);
+                      setCurrentExpInRank(half);
+                      setCurrentExpText(String(half));
+                    }}
                     className="px-1.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-rose-50 text-[10px] font-bold text-slate-600 shrink-0 cursor-pointer"
                     title="ゲージ半分を入力"
                   >
@@ -956,13 +994,24 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                 目標絆ランク (1〜100)
               </span>
               <input
-                type="number"
-                min={1}
-                max={BOND_MAX_RANK}
-                value={targetRank}
-                onChange={(e) =>
-                  setTargetRank(clampBondRank(Number(e.target.value) || 1))
-                }
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={targetRankText}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^\d]/g, "");
+                  setTargetRankText(raw);
+                  const next = raw === "" ? 1 : clampBondRank(Number(raw));
+                  setTargetRank(next);
+                }}
+                onBlur={() => {
+                  const next =
+                    targetRankText.trim() === ""
+                      ? 1
+                      : clampBondRank(Number(targetRankText));
+                  setTargetRank(next);
+                  setTargetRankText(String(next));
+                }}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-rose-400 outline-none font-black text-rose-700"
               />
             </label>
