@@ -384,39 +384,164 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
     [currentRank, currentExpInRank, expBreakdown.totalAddedExp, targetRank]
   );
 
-  const requiredReferenceRows = useMemo(() => {
-    const expGap =
-      expBreakdown.totalAddedExp > 0 && !sim.targetReached
-        ? sim.remainingExpToTarget
-        : Math.max(0, sim.targetTotalExp - sim.startTotalExp);
-    const hasSuperSr = evaluatedGifts.some(
-      (g) => g.rarity === "SR" && g.exp >= 80
-    );
-    const tiers: { label: string; exp: number; color: string }[] = [
-      { label: "大好物(高級/花束)", exp: 240, color: "text-rose-700 bg-rose-50 border-rose-200" },
-      { label: "中好物(高級)", exp: 180, color: "text-orange-700 bg-orange-50 border-orange-200" },
-      { label: "通常(高級)", exp: 120, color: "text-slate-700 bg-slate-100 border-slate-200" },
-      ...(hasSuperSr
-        ? [{ label: "特大好物(SR)", exp: 80, color: "text-pink-700 bg-pink-50 border-pink-200" }]
-        : []),
-      { label: "大好物(SR・選択BOX)", exp: 60, color: "text-amber-800 bg-amber-50 border-amber-200" },
-      { label: "小好物(SR)", exp: 40, color: "text-sky-700 bg-sky-50 border-sky-200" },
-      { label: "通常(SR・抽選BOX最低)", exp: 20, color: "text-slate-600 bg-slate-50 border-slate-200" },
-    ];
-    return {
-      expGap,
-      isShortfall: expBreakdown.totalAddedExp > 0 && !sim.targetReached,
-      rows: tiers.map((t) => ({
+  const buildRequiredGiftCards = useMemo(
+    () => (expGap: number) => {
+      const hasSuperSr = evaluatedGifts.some(
+        (g) => g.rarity === "SR" && g.exp >= 80
+      );
+      const defs: {
+        key: string;
+        rarity: "SSR" | "SR";
+        icon: string;
+        exp: number;
+        title: string;
+      }[] = [
+        {
+          key: "ssr_240",
+          rarity: "SSR",
+          icon: "/images/bond/gift-favor-4.png",
+          exp: 240,
+          title: "SSR 大好物 (+240 EXP)",
+        },
+        {
+          key: "ssr_180",
+          rarity: "SSR",
+          icon: "/images/bond/gift-favor-3.png",
+          exp: 180,
+          title: "SSR 中好物 (+180 EXP)",
+        },
+        {
+          key: "ssr_120",
+          rarity: "SSR",
+          icon: "/images/bond/gift-favor-2.png",
+          exp: 120,
+          title: "SSR 通常 (+120 EXP)",
+        },
+        ...(hasSuperSr
+          ? [
+              {
+                key: "sr_80",
+                rarity: "SR" as const,
+                icon: "/images/bond/gift-favor-4.png",
+                exp: 80,
+                title: "SR 特大好物 (+80 EXP)",
+              },
+            ]
+          : []),
+        {
+          key: "sr_60",
+          rarity: "SR",
+          icon: "/images/bond/gift-favor-3.png",
+          exp: 60,
+          title: "SR 大好物 (+60 EXP)",
+        },
+        {
+          key: "sr_40",
+          rarity: "SR",
+          icon: "/images/bond/gift-favor-2.png",
+          exp: 40,
+          title: "SR 小好物 (+40 EXP)",
+        },
+        {
+          key: "sr_20",
+          rarity: "SR",
+          icon: "/images/bond/gift-favor-1.png",
+          exp: 20,
+          title: "SR 通常 (+20 EXP)",
+        },
+      ];
+      return defs.map((t) => ({
         ...t,
         count: expGap > 0 ? Math.ceil(expGap / t.exp) : 0,
-      })),
-    };
-  }, [evaluatedGifts, expBreakdown.totalAddedExp, sim]);
+      }));
+    },
+    [evaluatedGifts]
+  );
+
+  const shortfallRequiredCards = useMemo(
+    () => buildRequiredGiftCards(sim.remainingExpToTarget),
+    [buildRequiredGiftCards, sim.remainingExpToTarget]
+  );
+
+  const totalTargetGap = Math.max(0, sim.targetTotalExp - sim.startTotalExp);
+  const totalRequiredCards = useMemo(
+    () => buildRequiredGiftCards(totalTargetGap),
+    [buildRequiredGiftCards, totalTargetGap]
+  );
+
+  const renderRequiredGiftGrid = (
+    cards: {
+      key: string;
+      rarity: "SSR" | "SR";
+      icon: string;
+      exp: number;
+      title: string;
+      count: number;
+    }[]
+  ) => {
+    const ssrCards = cards.filter((c) => c.rarity === "SSR");
+    const srCards = cards.filter((c) => c.rarity === "SR");
+    const renderTile = (row: (typeof cards)[number]) => (
+      <div
+        key={row.key}
+        title={row.title}
+        className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border shadow-2xs ${
+          row.rarity === "SSR"
+            ? "bg-gradient-to-br from-purple-100/95 via-fuchsia-100/80 to-pink-100/85 border-purple-300/90 text-purple-950"
+            : "bg-gradient-to-br from-amber-100/95 via-yellow-100/85 to-orange-50/90 border-amber-300/90 text-amber-950"
+        }`}
+      >
+        <div className="flex items-center gap-1.5 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={row.icon}
+            alt=""
+            className="w-6 h-5 object-contain shrink-0"
+          />
+          <div className="flex items-center gap-1 min-w-0">
+            <span
+              className={`px-1 py-0.5 rounded text-[9px] font-black leading-none shrink-0 ${
+                row.rarity === "SSR"
+                  ? "bg-purple-600 text-white"
+                  : "bg-amber-500 text-white"
+              }`}
+            >
+              {row.rarity}
+            </span>
+            <span className="text-[10px] font-bold opacity-80 tabular-nums">
+              +{row.exp}
+            </span>
+          </div>
+        </div>
+        <span className="text-xs sm:text-[13px] font-black tabular-nums shrink-0">
+          {row.count.toLocaleString()}個
+        </span>
+      </div>
+    );
+
+    return (
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
+          {ssrCards.map(renderTile)}
+        </div>
+        <div
+          className={`grid gap-1.5 ${
+            srCards.length >= 4
+              ? "grid-cols-2 sm:grid-cols-4"
+              : "grid-cols-3"
+          }`}
+        >
+          {srCards.map(renderTile)}
+        </div>
+      </div>
+    );
+  };
 
   const giftTierGroups = useMemo(() => {
     const groups: {
       tierKey: string;
       title: string;
+      favorIcon: string;
       badgeCls: string;
       cardBgCls: string;
       isNormalGroup?: boolean;
@@ -425,6 +550,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       {
         tierKey: "super_ssr",
         title: "大好物・高級 (+240 EXP)",
+        favorIcon: "/images/bond/gift-favor-4.png",
         badgeCls: "bg-rose-600 text-white",
         cardBgCls: "border-rose-200 bg-rose-50/35",
         gifts: evaluatedGifts.filter((g) => g.exp >= 240),
@@ -432,6 +558,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       {
         tierKey: "great_ssr",
         title: "中好物・高級 (+180 EXP)",
+        favorIcon: "/images/bond/gift-favor-3.png",
         badgeCls: "bg-orange-500 text-white",
         cardBgCls: "border-orange-200 bg-orange-50/35",
         gifts: evaluatedGifts.filter((g) => g.exp === 180),
@@ -439,6 +566,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       {
         tierKey: "super_sr",
         title: "特大好物・通常ギフト (+80 EXP)",
+        favorIcon: "/images/bond/gift-favor-4.png",
         badgeCls: "bg-pink-600 text-white",
         cardBgCls: "border-pink-200 bg-pink-50/40",
         gifts: evaluatedGifts.filter((g) => g.exp === 80),
@@ -446,6 +574,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       {
         tierKey: "great_sr",
         title: "大好物・通常ギフト (+60 EXP)",
+        favorIcon: "/images/bond/gift-favor-3.png",
         badgeCls: "bg-amber-500 text-white",
         cardBgCls: "border-amber-200 bg-amber-50/35",
         gifts: evaluatedGifts.filter((g) => g.exp === 60),
@@ -453,6 +582,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       {
         tierKey: "good_sr",
         title: "小好物・通常ギフト (+40 EXP)",
+        favorIcon: "/images/bond/gift-favor-2.png",
         badgeCls: "bg-sky-500 text-white",
         cardBgCls: "border-sky-200 bg-sky-50/35",
         gifts: evaluatedGifts.filter((g) => g.exp === 40),
@@ -460,6 +590,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
       {
         tierKey: "normal_all",
         title: "通常 (+120 / +20 EXP)",
+        favorIcon: "/images/bond/gift-favor-1.png",
         badgeCls: "bg-slate-500 text-white",
         cardBgCls: "border-slate-200 bg-slate-50/40",
         isNormalGroup: true,
@@ -1074,30 +1205,16 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               </div>
             </div>
 
-            {expBreakdown.totalAddedExp > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-bold">
-                {expBreakdown.normalGiftExp > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-800">
-                    SR贈り物: +{expBreakdown.normalGiftExp.toLocaleString()}
-                  </span>
-                )}
-                {expBreakdown.ssrGiftExp > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700">
-                    高級・花束: +{expBreakdown.ssrGiftExp.toLocaleString()}
-                  </span>
-                )}
-                {expBreakdown.choiceBoxExp > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-800">
-                    選択BOX: +{expBreakdown.choiceBoxExp.toLocaleString()}
-                  </span>
-                )}
-                {expBreakdown.randomBoxExp > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
-                    ランダムBOX(最低保証): +{expBreakdown.randomBoxExp.toLocaleString()}
-                  </span>
-                )}
-              </div>
-            )}
+            {expBreakdown.totalAddedExp > 0 &&
+              !sim.targetReached &&
+              sim.remainingExpToTarget > 0 && (
+                <div className="pt-2 border-t border-rose-200/70 space-y-1.5">
+                  <div className="text-[10.5px] font-bold text-rose-700">
+                    目標まであと {sim.remainingExpToTarget.toLocaleString()} EXP に必要な個数目安
+                  </div>
+                  {renderRequiredGiftGrid(shortfallRequiredCards)}
+                </div>
+              )}
           </div>
 
           {/* Required Count Cheat Sheet (Collapsible) */}
@@ -1109,9 +1226,9 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 transition cursor-pointer"
             >
               <span className="text-[11px] font-bold text-slate-600">
-                {requiredReferenceRows.isShortfall
-                  ? `目標 Rank ${sim.targetRank} までの不足分 (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`
-                  : `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`}
+                {expBreakdown.totalAddedExp > 0 && !sim.targetReached
+                  ? `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} の合計必要個数目安 (${totalTargetGap.toLocaleString()} EXP)`
+                  : `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} (${totalTargetGap.toLocaleString()} EXP) 必要個数目安`}
               </span>
               <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-500 shrink-0">
                 <span>{showRequiredCounts ? "閉じる" : "表示"}</span>
@@ -1123,16 +1240,8 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               </span>
             </button>
             {showRequiredCounts && (
-              <div className="px-3 pb-3 pt-1.5 border-t border-slate-200/70 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {requiredReferenceRows.rows.map((row) => (
-                  <div
-                    key={row.label}
-                    className={`px-2.5 py-1.5 rounded-xl border text-[10.5px] flex items-center justify-between gap-1 ${row.color}`}
-                  >
-                    <span className="font-bold truncate">{row.label}</span>
-                    <span className="font-black shrink-0">{row.count.toLocaleString()}個</span>
-                  </div>
-                ))}
+              <div className="px-3 pb-3 pt-2 border-t border-slate-200/70">
+                {renderRequiredGiftGrid(totalRequiredCards)}
               </div>
             )}
           </div>
@@ -1145,7 +1254,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               <div>
                 <h3 className="text-sm font-black text-[#163a63] flex items-center gap-1.5">
                   <Camera className="w-4 h-4 text-indigo-600" />
-                  贈り物一覧スクショ一括読込（複数枚・重複自動除外対応）
+                  贈り物一覧スクショ一括読込
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   スクロールした複数枚のスクショをそのまま追加しても、同じ贈り物どうしの重複は自動で統合して1回分だけ反映します。
@@ -1833,7 +1942,13 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
               return (
                 <div key={group.tierKey} className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={group.favorIcon}
+                        alt=""
+                        className="w-5 h-4 object-contain shrink-0"
+                      />
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${group.badgeCls}`}
                       >
