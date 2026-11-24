@@ -156,6 +156,7 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
     loadSavedInventory()
   );
   const [showAllNormalGifts, setShowAllNormalGifts] = useState<boolean>(false);
+  const [showRequiredCounts, setShowRequiredCounts] = useState<boolean>(false);
 
   // Screenshot OCR panel state
   const [showOcrPanel, setShowOcrPanel] = useState<boolean>(false);
@@ -644,10 +645,10 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
 
     if (mode === "replace") {
       setInventory(dedupMap);
-      setOcrApplyNotice(`${kindCount}種類の所持数を上書き反映しました`);
+      setOcrApplyNotice(`${kindCount}種類の所持数に入れ替え反映しました`);
     } else {
       setInventory((prev) => ({ ...prev, ...dedupMap }));
-      setOcrApplyNotice(`${kindCount}種類の所持数を既存入力へ統合反映しました`);
+      setOcrApplyNotice(`今の入力を残したまま ${kindCount}種類の所持数を反映しました`);
     }
     setTimeout(() => setOcrApplyNotice(""), 4500);
   };
@@ -967,30 +968,6 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10.5px] font-bold text-slate-400">目標クイック:</span>
-            {[
-              { r: 20, label: "20 (メモロビ・愛用品)" },
-              { r: 25, label: "25" },
-              { r: 30, label: "30" },
-              { r: 50, label: "50 (ステ上限)" },
-              { r: 100, label: "100 (MAX)" },
-            ].map((p) => (
-              <button
-                key={p.r}
-                type="button"
-                onClick={() => setTargetRank(p.r)}
-                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border transition cursor-pointer ${
-                  targetRank === p.r
-                    ? "bg-rose-600 text-white border-rose-600"
-                    : "bg-slate-50 hover:bg-rose-50 text-slate-600 border-slate-200"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
           {/* Big Simulation Result Banner */}
           <div className="rounded-xl bg-gradient-to-r from-rose-50 via-pink-50/70 to-white border border-rose-200/80 p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1074,24 +1051,41 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
             )}
           </div>
 
-          {/* Required Count Cheat Sheet */}
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-black text-slate-600">
-              {requiredReferenceRows.isShortfall
-                ? `目標 Rank ${sim.targetRank} までの不足分 (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`
-                : `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`}
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              {requiredReferenceRows.rows.map((row) => (
-                <div
-                  key={row.label}
-                  className={`px-2.5 py-1.5 rounded-xl border text-[10.5px] flex items-center justify-between gap-1 ${row.color}`}
-                >
-                  <span className="font-bold truncate">{row.label}</span>
-                  <span className="font-black shrink-0">{row.count.toLocaleString()}個</span>
-                </div>
-              ))}
-            </div>
+          {/* Required Count Cheat Sheet (Collapsible) */}
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowRequiredCounts((v) => !v)}
+              aria-expanded={showRequiredCounts}
+              className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 transition cursor-pointer"
+            >
+              <span className="text-[11px] font-bold text-slate-600">
+                {requiredReferenceRows.isShortfall
+                  ? `目標 Rank ${sim.targetRank} までの不足分 (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`
+                  : `Rank ${sim.startRank} → 目標 Rank ${sim.targetRank} (${requiredReferenceRows.expGap.toLocaleString()} EXP) 必要個数目安`}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-500 shrink-0">
+                <span>{showRequiredCounts ? "閉じる" : "表示"}</span>
+                {showRequiredCounts ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </span>
+            </button>
+            {showRequiredCounts && (
+              <div className="px-3 pb-3 pt-1.5 border-t border-slate-200/70 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {requiredReferenceRows.rows.map((row) => (
+                  <div
+                    key={row.label}
+                    className={`px-2.5 py-1.5 rounded-xl border text-[10.5px] flex items-center justify-between gap-1 ${row.color}`}
+                  >
+                    <span className="font-bold truncate">{row.label}</span>
+                    <span className="font-black shrink-0">{row.count.toLocaleString()}個</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -1220,22 +1214,24 @@ export function BondCalculator({ initialStudentId }: { initialStudentId?: number
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => applyMergedOcrResults("replace")}
                       disabled={mergedOcr.merged.length === 0}
+                      title="今の所持数入力をリセットして、読み込んだ内容だけに置き換えます"
                       className="px-3 py-1.5 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] disabled:opacity-40 text-white text-[11px] font-black shadow-2xs cursor-pointer"
                     >
-                      この統合結果で上書き反映
+                      読み込んだ内容だけ反映
                     </button>
                     <button
                       type="button"
                       onClick={() => applyMergedOcrResults("merge")}
                       disabled={mergedOcr.merged.length === 0}
+                      title="すでに入力済みの他の贈り物は残したまま、読み込んだ贈り物の所持数を反映します"
                       className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] font-black shadow-2xs cursor-pointer"
                     >
-                      既存入力に統合マージ
+                      今の入力を残して追加反映
                     </button>
                   </div>
                 </div>
