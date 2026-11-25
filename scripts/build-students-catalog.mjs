@@ -290,7 +290,10 @@ async function main() {
     const limCode = Array.isArray(st.IsLimited) ? st.IsLimited[0] : st.IsLimited;
     const schoolJp = loc.School?.[st.School] || st.School;
     const schoolLongJp = loc.SchoolLong?.[st.School] || schoolJp;
-    const clubJp = loc.Club?.[st.Club] || st.Club;
+    const clubFallbacks = {
+      AssemblyOfArts: "芸術評議会",
+    };
+    const clubJp = loc.Club?.[st.Club] || clubFallbacks[st.Club] || st.Club;
 
     const hasGear = Boolean(st.Gear && st.Gear.Name);
 

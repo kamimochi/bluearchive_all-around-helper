@@ -272,6 +272,8 @@ const RATEUP_ID_OVERRIDES = {
   "Eimi (Battle)": 10136,
   "Koyuki (Pajama)": 20056,
   "Akane (School Uniform)": 20057,
+  Manami: 10154,
+  Urara: 20064,
 };
 
 function wikiFileUrl(filename) {
@@ -666,19 +668,7 @@ async function main() {
   }
 
   // 1c. Officially teased upcoming events (overview-only announcements prior to full patch notes)
-  const UPCOMING_TEASER_EVENTS = [
-    {
-      id: "event-upcoming-wildhunt-202611",
-      title: "踊らされし芸術～象牙の塔と招かれざる客～",
-      subTitle: "ワイルドハント芸術学院・芸術評議会 新規イベント（概要公開・終了日時未確定）",
-      startIso: "2026-11-25T17:00:00+09:00",
-      endIso: "2026-12-09T10:59:00+09:00",
-      bannerUrl: "/images/events/upcoming-wildhunt-202611.webp",
-      tag: "概要公開・予定",
-      notes:
-        "2026年11月20日に公式予告で概要のみ公開。11月25日(水)メンテナンス後より開催予定（終了日時および新規ピックアップ生徒の詳細は続報待ち・暫定2週間表示）。ワイルドハント芸術学院の生徒会組織「芸術評議会」からの調査協力要請をきっかけに展開されるストーリー。",
-    },
-  ];
+  const UPCOMING_TEASER_EVENTS = [];
   const externalTeasersPath = path.join(ROOT, "public", "data", "upcomingTeasers.json");
   if (fs.existsSync(externalTeasersPath)) {
     try {
@@ -836,15 +826,20 @@ async function main() {
                       : "恒常PU";
 
       // Clean banner title (detect real kana/kanji so symbols like ★★★ don't bypass EN->JP headline fallback)
+      const BANNER_TITLE_JP_FALLBACKS = {
+        Manami_release: "猛き狩人の先導者",
+        Urara_release: "夢幻の園の茨姫",
+      };
       const hasJapaneseChars = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(
         rawNameJp
       );
       const bannerTitle =
         rawNameJp && hasJapaneseChars
           ? rawNameJp
-          : students.length > 0
-            ? `${students.map((s) => s.name).join("・")}${isRerun ? "（復刻PU）" : " ピックアップ募集"}`
-            : rawNameJp || rawNameEn || "ピックアップ募集";
+          : BANNER_TITLE_JP_FALLBACKS[fields.Code] ||
+            (students.length > 0
+              ? `${students.map((s) => s.name).join("・")}${isRerun ? "（復刻PU）" : " ピックアップ募集"}`
+              : rawNameJp || rawNameEn || "ピックアップ募集");
 
       gachaItems.push({
         id: `gacha-${fields.Id || `${year}-${startAt}-${gachaItems.length}`}`,
@@ -1042,6 +1037,63 @@ async function main() {
       bannerUrl: devName ? getBossPortraitUrl(devName) : undefined,
       tag: `${armor || "特殊"}・${terrain}`,
     });
+  }
+
+  // Supplement officially announced Total Assault / Limit Break Assault from maintenance notices if upstream feeds lag
+  const OFFICIAL_RAID_SUPPLEMENTS = [
+    {
+      id: "lba-chokmah-20261126",
+      category: "limit_break",
+      title: "制約解除決戦「コクマー」",
+      subTitle: "屋外戦 ・ 重装甲（75段階~: 神秘）",
+      startIso: "2026-11-26T11:00:00+09:00",
+      endIso: "2026-12-23T03:59:59+09:00",
+      terrain: "屋外",
+      bossName: "コクマー",
+      armorType: "重装甲",
+      attackType: "神秘",
+      devName: "EN0009",
+      tag: "重装甲・屋外",
+    },
+    {
+      id: "ta-hod-20261202",
+      category: "total_assault",
+      title: "総力戦「ホド」",
+      subTitle: "屋内 ・ 重装甲（Insane~: 神秘）",
+      startIso: "2026-12-02T11:00:00+09:00",
+      endIso: "2026-12-09T03:59:59+09:00",
+      terrain: "屋内",
+      bossName: "ホド",
+      armorType: "重装甲",
+      attackType: "神秘",
+      devName: "Hod",
+      tag: "屋内",
+    },
+  ];
+  for (const sup of OFFICIAL_RAID_SUPPLEMENTS) {
+    const startAt = Math.floor(Date.parse(sup.startIso) / 1000);
+    const endAt = Math.floor(Date.parse(sup.endIso) / 1000);
+    if (!Number.isFinite(startAt) || !Number.isFinite(endAt)) continue;
+    if (startAt > nowUnix + 14 * 86400) continue;
+    const exists = raidItems.some(
+      (r) => r.category === sup.category && Math.abs(r.startAt - startAt) <= 3 * 86400
+    );
+    if (!exists) {
+      raidItems.push({
+        id: sup.id,
+        category: sup.category,
+        title: sup.title,
+        subTitle: sup.subTitle,
+        startAt,
+        endAt,
+        terrain: sup.terrain,
+        bossName: sup.bossName,
+        armorType: sup.armorType,
+        attackType: sup.attackType,
+        bannerUrl: getBossPortraitUrl(sup.devName),
+        tag: sup.tag,
+      });
+    }
   }
 
   const validPortraitSet = await checkImageUrls(portraitCandidates, 12);

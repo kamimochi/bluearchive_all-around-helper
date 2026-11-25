@@ -92,6 +92,8 @@ const TARGET_STUDENTS = [
   { id: 10153, dev: "CH0379", name: "ヒフミ（レーシング）" },
   { id: 20063, dev: "CH0380", name: "アズサ（レーシング）" },
   { id: 26017, dev: "CH0322", name: "ラナ" },
+  { id: 10154, dev: "CH0339", name: "マナミ" },
+  { id: 20064, dev: "CH0340", name: "ウララ" },
 ];
 
 function loadEnvLocal() {
@@ -140,13 +142,20 @@ function hasEyeMouthTileMeta(baseDir, devUpper) {
   }
 }
 
+function hasUnityPyScene(baseDir) {
+  return (
+    fs.existsSync(path.join(baseDir, "unitypy_scene.json")) &&
+    fs.existsSync(path.join(baseDir, "unitypy_scene.bin"))
+  );
+}
+
 function ensureExtractedDir(item) {
   const devUpper = item.dev.toUpperCase();
   if (item.preDir) {
     const p = path.join(DOWNLOADS_DIR, item.preDir);
     if (
       fs.existsSync(p) &&
-      hasPrimaryFbx(p, devUpper) &&
+      (hasPrimaryFbx(p, devUpper) || hasUnityPyScene(p)) &&
       hasEyeMouthTileMeta(p, devUpper)
     ) {
       return p;
@@ -157,7 +166,7 @@ function ensureExtractedDir(item) {
   const extractTarget = path.join(EXTRACT_DIR, chLower);
   if (
     fs.existsSync(extractTarget) &&
-    hasPrimaryFbx(extractTarget, devUpper) &&
+    (hasPrimaryFbx(extractTarget, devUpper) || hasUnityPyScene(extractTarget)) &&
     hasEyeMouthTileMeta(extractTarget, devUpper)
   ) {
     return extractTarget;
@@ -210,14 +219,170 @@ function ensureExtractedDir(item) {
   console.log(
     `[Extract] ${item.name} (${item.dev}): ${matchingBundles.length} (+${extraCount} mouth) bundles -> AsBatchExport...`
   );
-  execFileSync(
-    AS_BATCH_EXPORT,
-    [stageTarget, extractTarget, devUpper],
-    { stdio: "inherit" }
-  );
+  try {
+    execFileSync(
+      AS_BATCH_EXPORT,
+      [stageTarget, extractTarget, devUpper],
+      { stdio: "inherit" }
+    );
+  } catch (err) {
+    console.warn(`[Extract warn] AsBatchExport exited non-zero for ${item.dev}, checking FBX/UnityPy fallback...`);
+  }
+
+  let hasValidFbx = false;
+  try {
+    hasValidFbx = Boolean(findPrimaryFbx(extractTarget, devUpper));
+  } catch {
+    hasValidFbx = false;
+  }
+  if (!hasValidFbx) {
+    console.log(`[Extract] Running UnityPy scene extractor fallback for ${item.dev}...`);
+    execFileSync(
+      "python",
+      [
+        path.join(process.cwd(), "tools_work", "unitypy_export_scene.py"),
+        stageTarget,
+        extractTarget,
+        devUpper,
+      ],
+      { stdio: "inherit" }
+    );
+  }
 
   fs.rmSync(stageTarget, { recursive: true, force: true });
   return extractTarget;
+}
+
+function loadUnityPySceneGroup(extractDir) {
+  const sceneJsonPath = path.join(extractDir, "unitypy_scene.json");
+  const sceneBinPath = path.join(extractDir, "unitypy_scene.bin");
+  if (!fs.existsSync(sceneJsonPath) || !fs.existsSync(sceneBinPath)) {
+    throw new Error(`Missing unitypy_scene.json/bin in ${extractDir}`);
+  }
+  const scene = JSON.parse(fs.readFileSync(sceneJsonPath, "utf8"));
+  const bin = fs.readFileSync(sceneBinPath);
+
+  const isBoneNode = new Set();
+  const meshesByNodeId = new Map();
+  for (const m of scene.meshes || []) {
+    if (!meshesByNodeId.has(m.nodeId)) meshesByNodeId.set(m.nodeId, []);
+    meshesByNodeId.get(m.nodeId).push(m);
+    for (const bId of m.boneNodeIds || []) {
+      if (bId >= 0) isBoneNode.add(bId);
+    }
+  }
+
+  const readF32 = (off, len) => {
+    const ab = bin.buffer.slice(bin.byteOffset + off, bin.byteOffset + off + len);
+    return new Float32Array(ab);
+  };
+  const readU16 = (off, len) => {
+    const ab = bin.buffer.slice(bin.byteOffset + off, bin.byteOffset + off + len);
+    return new Uint16Array(ab);
+  };
+  const readU32 = (off, len) => {
+    const ab = bin.buffer.slice(bin.byteOffset + off, bin.byteOffset + off + len);
+    return new Uint32Array(ab);
+  };
+
+  const buildThreeMesh = (m) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(readF32(m.posOff, m.posLen), 3));
+    if (m.normOff !== null && m.normOff !== undefined && m.normLen > 0) {
+      geo.setAttribute("normal", new THREE.BufferAttribute(readF32(m.normOff, m.normLen), 3));
+    }
+    if (m.uvOff !== null && m.uvOff !== undefined && m.uvLen > 0) {
+      geo.setAttribute("uv", new THREE.BufferAttribute(readF32(m.uvOff, m.uvLen), 2));
+    }
+    if (m.kind === "SkinnedMesh" && m.skinIdxOff !== null && m.skinWtOff !== null) {
+      geo.setAttribute("skinIndex", new THREE.BufferAttribute(readU16(m.skinIdxOff, m.skinIdxLen), 4));
+      geo.setAttribute("skinWeight", new THREE.BufferAttribute(readF32(m.skinWtOff, m.skinWtLen), 4));
+    }
+    const idxArr = readU32(m.idxOff, m.idxLen);
+    geo.setIndex(new THREE.BufferAttribute(idxArr, 1));
+    for (let sIdx = 0; sIdx < (m.submeshes || []).length; sIdx++) {
+      const sub = m.submeshes[sIdx];
+      geo.addGroup(sub.start, sub.count, Math.min(sIdx, Math.max(0, (m.materials?.length || 1) - 1)));
+    }
+    if (!geo.attributes.normal) {
+      geo.computeVertexNormals();
+    }
+    const mats = (m.materials?.length ? m.materials : ["Material"]).map(
+      (mn) =>
+        new THREE.MeshStandardMaterial({
+          name: mn,
+          color: 0xffffff,
+          roughness: 0.85,
+          metalness: 0,
+        })
+    );
+    const matArg = mats.length > 1 ? mats : mats[0];
+    const obj =
+      m.kind === "SkinnedMesh" && m.boneNodeIds?.length
+        ? new THREE.SkinnedMesh(geo, matArg)
+        : new THREE.Mesh(geo, matArg);
+    obj.name = m.name || m.meshName || "Mesh";
+    return obj;
+  };
+
+  const nodeObjs = new Array(scene.nodes.length);
+  const createdMeshes = [];
+  for (let i = 0; i < scene.nodes.length; i++) {
+    const n = scene.nodes[i];
+    const attached = meshesByNodeId.get(i) || [];
+    let obj;
+    if (attached.length === 1 && !isBoneNode.has(i)) {
+      obj = buildThreeMesh(attached[0]);
+      createdMeshes.push({ meshObj: obj, spec: attached[0] });
+    } else if (isBoneNode.has(i)) {
+      obj = new THREE.Bone();
+      for (const m of attached) {
+        const cm = buildThreeMesh(m);
+        obj.add(cm);
+        createdMeshes.push({ meshObj: cm, spec: m });
+      }
+    } else {
+      obj = new THREE.Group();
+      for (const m of attached) {
+        const cm = buildThreeMesh(m);
+        obj.add(cm);
+        createdMeshes.push({ meshObj: cm, spec: m });
+      }
+    }
+    obj.name = sanitizeNodeName(n.name || obj.name || `Node_${i}`);
+    obj.position.set(n.pos[0], n.pos[1], n.pos[2]);
+    obj.quaternion.set(n.rot[0], n.rot[1], n.rot[2], n.rot[3]);
+    obj.scale.set(n.scale[0], n.scale[1], n.scale[2]);
+    nodeObjs[i] = obj;
+  }
+
+  let rootGroup = null;
+  for (let i = 0; i < scene.nodes.length; i++) {
+    const n = scene.nodes[i];
+    if (n.parentId < 0) {
+      rootGroup = nodeObjs[i];
+    } else {
+      nodeObjs[n.parentId].add(nodeObjs[i]);
+    }
+  }
+  rootGroup.updateMatrixWorld(true);
+
+  for (const { meshObj, spec } of createdMeshes) {
+    if (!meshObj.isSkinnedMesh) continue;
+    const bones = spec.boneNodeIds.map((nid) =>
+      nid >= 0 && nodeObjs[nid]?.isBone ? nodeObjs[nid] : rootGroup
+    );
+    const boneInverses = (spec.bindPosesColMajor || []).map((arr) =>
+      new THREE.Matrix4().fromArray(arr)
+    );
+    while (boneInverses.length < bones.length) {
+      boneInverses.push(new THREE.Matrix4());
+    }
+    const skel = new THREE.Skeleton(bones, boneInverses);
+    meshObj.bind(skel, new THREE.Matrix4());
+  }
+
+  return rootGroup;
 }
 
 function fbxHasValidMesh(fbxPath) {
@@ -1316,11 +1481,17 @@ function packGlbWithTextures(
 
 async function convertCharacterToGlb(item, extractDir) {
   const devUpper = item.dev.toUpperCase();
-  const fbxPath = findPrimaryFbx(extractDir, devUpper);
-  const fbxBuf = fs.readFileSync(fbxPath);
-  const fbxAb = fbxBuf.buffer.slice(fbxBuf.byteOffset, fbxBuf.byteOffset + fbxBuf.byteLength);
-  const loader = new FBXLoader();
-  const rootGroup = loader.parse(fbxAb, path.dirname(fbxPath) + "/");
+  const unityScenePath = path.join(extractDir, "unitypy_scene.json");
+  let rootGroup;
+  if (fs.existsSync(unityScenePath)) {
+    rootGroup = loadUnityPySceneGroup(extractDir);
+  } else {
+    const fbxPath = findPrimaryFbx(extractDir, devUpper);
+    const fbxBuf = fs.readFileSync(fbxPath);
+    const fbxAb = fbxBuf.buffer.slice(fbxBuf.byteOffset, fbxBuf.byteOffset + fbxBuf.byteLength);
+    const loader = new FBXLoader();
+    rootGroup = loader.parse(fbxAb, path.dirname(fbxPath) + "/");
+  }
 
   const { matMeta, texByLower } = loadMaterialMetaMap(
     path.join(extractDir, "Material"),
@@ -1697,9 +1868,24 @@ async function uploadToR2(env, objectKey, buffer) {
 
 async function main() {
   const env = loadEnvLocal();
-  const r2Overrides = {};
+  const onlyArg = process.argv.find((a) => a.startsWith("--only="));
+  const onlyDevs = onlyArg
+    ? new Set(onlyArg.slice(7).split(",").map((s) => s.trim().toUpperCase()).filter(Boolean))
+    : null;
+  let r2Overrides = {};
+  if (onlyDevs && fs.existsSync(OVERRIDES_OUT_PATH)) {
+    try {
+      r2Overrides = JSON.parse(fs.readFileSync(OVERRIDES_OUT_PATH, "utf8"));
+    } catch {
+      r2Overrides = {};
+    }
+  }
 
-  for (const item of TARGET_STUDENTS) {
+  const targets = onlyDevs
+    ? TARGET_STUDENTS.filter((s) => onlyDevs.has(s.dev.toUpperCase()))
+    : TARGET_STUDENTS;
+
+  for (const item of targets) {
     const extractDir = ensureExtractedDir(item);
     const { outPath, sizeBytes, animCount, mouthTrisCount, mouthCropInfo } =
       await convertCharacterToGlb(item, extractDir);

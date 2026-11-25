@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-20T12:43:19.094Z",
-  "modelCount": 376,
-  "furnitureCoverageCount": 443,
+  "generatedAt": "2026-11-25T15:24:16.258Z",
+  "modelCount": 380,
+  "furnitureCoverageCount": 447,
   "models": {
     "abydosclassroom_desk_02": {
       "key": "abydosclassroom_desk_02",
@@ -4205,6 +4205,50 @@
       "furnitureIds": [
         22309
       ]
+    },
+    "misc_my_event098_allinonearcade": {
+      "key": "misc_my_event098_allinonearcade",
+      "theme": "misc",
+      "item": "my_event098_allinonearcade",
+      "file": "furniture-models/v1/misc_my_event098_allinonearcade.glb",
+      "sizeKB": 240,
+      "imgCount": 1,
+      "furnitureIds": [
+        211322
+      ]
+    },
+    "misc_my_event098_fancychair": {
+      "key": "misc_my_event098_fancychair",
+      "theme": "misc",
+      "item": "my_event098_fancychair",
+      "file": "furniture-models/v1/misc_my_event098_fancychair.glb",
+      "sizeKB": 375,
+      "imgCount": 1,
+      "furnitureIds": [
+        211323
+      ]
+    },
+    "misc_my_event098_flowertable": {
+      "key": "misc_my_event098_flowertable",
+      "theme": "misc",
+      "item": "my_event098_flowertable",
+      "file": "furniture-models/v1/misc_my_event098_flowertable.glb",
+      "sizeKB": 1136,
+      "imgCount": 1,
+      "furnitureIds": [
+        211324
+      ]
+    },
+    "misc_my_event098_blanketset": {
+      "key": "misc_my_event098_blanketset",
+      "theme": "misc",
+      "item": "my_event098_blanketset",
+      "file": "furniture-models/v1/misc_my_event098_blanketset.glb",
+      "sizeKB": 511,
+      "imgCount": 1,
+      "furnitureIds": [
+        211325
+      ]
     }
   },
   "byFurnitureId": {
@@ -6397,6 +6441,26 @@
       "key": "misc_my_event097_racinggame",
       "file": "furniture-models/v1/misc_my_event097_racinggame.glb",
       "sizeKB": 668
+    },
+    "211322": {
+      "key": "misc_my_event098_allinonearcade",
+      "file": "furniture-models/v1/misc_my_event098_allinonearcade.glb",
+      "sizeKB": 240
+    },
+    "211323": {
+      "key": "misc_my_event098_fancychair",
+      "file": "furniture-models/v1/misc_my_event098_fancychair.glb",
+      "sizeKB": 375
+    },
+    "211324": {
+      "key": "misc_my_event098_flowertable",
+      "file": "furniture-models/v1/misc_my_event098_flowertable.glb",
+      "sizeKB": 1136
+    },
+    "211325": {
+      "key": "misc_my_event098_blanketset",
+      "file": "furniture-models/v1/misc_my_event098_blanketset.glb",
+      "sizeKB": 511
     },
     "301001": {
       "key": "trophy_set101",

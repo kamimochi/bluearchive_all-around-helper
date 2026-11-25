@@ -39,6 +39,11 @@
     "sizeKB": 6223,
     "source": "r2"
   },
+  "10154": {
+    "file": "sd-models/v3/CH0339.glb",
+    "sizeKB": 7178,
+    "source": "r2"
+  },
   "20060": {
     "file": "sd-models/v3/CH0347.glb",
     "sizeKB": 7086,
@@ -57,6 +62,11 @@
   "20063": {
     "file": "sd-models/v3/CH0380.glb",
     "sizeKB": 4163,
+    "source": "r2"
+  },
+  "20064": {
+    "file": "sd-models/v3/CH0340.glb",
+    "sizeKB": 4032,
     "source": "r2"
   },
   "26016": {
