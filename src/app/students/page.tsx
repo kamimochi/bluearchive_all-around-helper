@@ -3846,7 +3846,7 @@ export default function StudentsPage() {
                           href={
                             ev.storyEventId
                               ? `/story?eventId=${ev.storyEventId}`
-                              : `/events`
+                              : `/events?eventId=${ev.schaleId}`
                           }
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs font-bold text-slate-700 hover:text-sky-700 transition"
                         >

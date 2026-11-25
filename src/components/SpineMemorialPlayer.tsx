@@ -86,12 +86,12 @@ async function fetchMemorialScripts(): Promise<Record<string, { animation: strin
   return {};
 }
 
-const ASSET_BASE_URL = toR2AssetUrl(
-  "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/assets"
-);
-const AUDIO_BASE_URL = toR2AssetUrl(
-  "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/audio"
-);
+const ORIGIN_ASSET_BASE_URL =
+  "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/assets";
+const ORIGIN_AUDIO_BASE_URL =
+  "https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer-Asset/main/memorial/audio";
+const ASSET_BASE_URL = toR2AssetUrl(ORIGIN_ASSET_BASE_URL);
+const AUDIO_BASE_URL = toR2AssetUrl(ORIGIN_AUDIO_BASE_URL);
 
 type InteractionMode = "auto" | "pat" | "look" | "pan";
 
@@ -501,8 +501,20 @@ export const SpineMemorialPlayer: React.FC<SpineMemorialPlayerProps> = ({
     }
     containerEl.appendChild(innerDiv);
 
-    Promise.all([ensureSpineRuntime(), fetchMemorialScripts()])
-      .then(([, scriptsMap]) => {
+    async function resolveMemAssetBase(): Promise<string> {
+      try {
+        const res = await fetch(`${ASSET_BASE_URL}/${spineHomeId}.skel`, {
+          method: "HEAD",
+        });
+        if (res.ok) return ASSET_BASE_URL;
+      } catch {
+        // R2 object not mirrored yet -> fall back cleanly to GitHub origin (CORS: *)
+      }
+      return ORIGIN_ASSET_BASE_URL;
+    }
+
+    Promise.all([ensureSpineRuntime(), fetchMemorialScripts(), resolveMemAssetBase()])
+      .then(([, scriptsMap, resolvedAssetBase]) => {
         if (cancelled || !window.spine) return;
 
         const playSfx = (fileName: string) => {
@@ -513,14 +525,19 @@ export const SpineMemorialPlayer: React.FC<SpineMemorialPlayerProps> = ({
           }
           const charCodeMatch = fileName.match(/^(.+?)(?=_memoriallobby|_)/i);
           const folderName = charCodeMatch ? charCodeMatch[1] : fileName.split("_")[0];
-          const audioUrl = `${AUDIO_BASE_URL}/${folderName}/${fileName}.ogg`;
-          const audio = new Audio(audioUrl);
+          const r2AudioUrl = `${AUDIO_BASE_URL}/${folderName}/${fileName}.ogg`;
+          const originAudioUrl = `${ORIGIN_AUDIO_BASE_URL}/${folderName}/${fileName}.ogg`;
+          const audio = new Audio(r2AudioUrl);
           audio.volume = 0.65;
-          let healed = false;
+          let fallbackStep = 0;
           audio.onerror = () => {
-            if (!healed) {
-              healed = true;
-              audio.src = toR2MirrorApiUrl(audioUrl);
+            if (fallbackStep === 0) {
+              fallbackStep = 1;
+              audio.src = originAudioUrl;
+              audio.play().catch(() => {});
+            } else if (fallbackStep === 1) {
+              fallbackStep = 2;
+              audio.src = toR2MirrorApiUrl(originAudioUrl);
               audio.play().catch(() => {});
             }
           };
@@ -545,8 +562,8 @@ export const SpineMemorialPlayer: React.FC<SpineMemorialPlayerProps> = ({
         };
 
         const p = new window.spine.SpinePlayer(playerDomId, {
-          skelUrl: `${ASSET_BASE_URL}/${spineHomeId}.skel`,
-          atlasUrl: `${ASSET_BASE_URL}/${spineHomeId}.atlas`,
+          skelUrl: `${resolvedAssetBase}/${spineHomeId}.skel`,
+          atlasUrl: `${resolvedAssetBase}/${spineHomeId}.atlas`,
           showControls: false,
           premultipliedAlpha: false,
           backgroundColor: "#00000000",

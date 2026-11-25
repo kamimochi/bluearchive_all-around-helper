@@ -313,11 +313,7 @@ export default function EventsPage() {
         });
     };
 
-    if (viewMode === "archive") {
-      timerId = setTimeout(loadSchedule, 1500);
-    } else {
-      loadSchedule();
-    }
+    loadSchedule();
     return () => {
       cancelled = true;
       if (timerId) clearTimeout(timerId);
@@ -380,6 +376,27 @@ export default function EventsPage() {
     () => scheduleCatalogItems.filter((i) => i.category === "gacha"),
     [scheduleCatalogItems]
   );
+
+  const pickupsByEventId = useMemo(() => {
+    const map = new Map<number, { id: number; name: string }[]>();
+    const sorted = [...gachaScheduleItems].sort(
+      (a, b) => Number(Boolean(a.isRerun)) - Number(Boolean(b.isRerun)) || a.startAt - b.startAt
+    );
+    for (const g of sorted) {
+      if (!g.eventSchaleId || !g.students?.length) continue;
+      let list = map.get(g.eventSchaleId);
+      if (!list) {
+        list = [];
+        map.set(g.eventSchaleId, list);
+      }
+      for (const st of g.students) {
+        if (!list.some((x) => x.id === st.id)) {
+          list.push({ id: st.id, name: st.name });
+        }
+      }
+    }
+    return map;
+  }, [gachaScheduleItems]);
 
   const activeFilterCount = useMemo(() => {
     let c = 0;
@@ -1415,13 +1432,23 @@ export default function EventsPage() {
               </div>
 
               {/* 関連メタ情報バー（ヒーロー内から整理・移動） */}
-              {(selectedEvent.welfareStudent ||
-                (selectedEvent.schools && selectedEvent.schools.length > 0) ||
-                (selectedEvent.mechanics &&
-                  selectedEvent.mechanics.length > 0)) && (
+              {(() => {
+                const selectedEventPickups = pickupsByEventId.get(selectedEvent.schaleId) || [];
+                if (
+                  !selectedEvent.welfareStudent &&
+                  selectedEventPickups.length === 0 &&
+                  !(selectedEvent.schools && selectedEvent.schools.length > 0) &&
+                  !(selectedEvent.mechanics && selectedEvent.mechanics.length > 0)
+                ) {
+                  return null;
+                }
+                return (
                 <div className="px-5 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center gap-2 text-xs">
                   {selectedEvent.welfareStudent && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold">
+                    <Link
+                      href={`/students?id=${selectedEvent.welfareStudent.id}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold transition"
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={getAvatarUrlByCharId(
@@ -1435,8 +1462,28 @@ export default function EventsPage() {
                       />
                       <Gift className="w-3 h-3 text-amber-600" />
                       配布: {selectedEvent.welfareStudent.name}
-                    </span>
+                    </Link>
                   )}
+                  {selectedEventPickups.map((st) => (
+                    <Link
+                      key={st.id}
+                      href={`/students?id=${st.id}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-[11px] font-bold transition"
+                      title={`${st.name} の生徒DBを開く`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={getAvatarUrlByCharId(st.id)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-4 h-4 rounded-full object-cover bg-white"
+                      />
+                      <Sparkles className="w-3 h-3 text-sky-600" />
+                      PU: {st.name}
+                    </Link>
+                  ))}
                   {selectedEvent.schools?.map((sch) => (
                     <span
                       key={sch}
@@ -1454,7 +1501,8 @@ export default function EventsPage() {
                     </span>
                   ))}
                 </div>
-              )}
+                );
+              })()}
 
               {/* セクション切替タブ（本編・後日談・ミニゲームストーリーがある場合） */}
               {(groupedEpisodes.afterword.length > 0 ||

@@ -28,6 +28,26 @@ async function main() {
   const storiesDb = JSON.parse(
     fs.readFileSync("data/stories.json", "utf8")
   );
+  const pickupStudentIdsByEventId = new Map();
+  try {
+    const schedPath = path.join(process.cwd(), "public", "data", "scheduleCatalog.json");
+    if (fs.existsSync(schedPath)) {
+      const sched = JSON.parse(fs.readFileSync(schedPath, "utf8"));
+      for (const item of sched.items || []) {
+        if (item.category !== "gacha" || !item.eventSchaleId) continue;
+        let set = pickupStudentIdsByEventId.get(item.eventSchaleId);
+        if (!set) {
+          set = new Set();
+          pickupStudentIdsByEventId.set(item.eventSchaleId, set);
+        }
+        for (const st of item.students || []) {
+          if (st?.id) set.add(st.id);
+        }
+      }
+    }
+  } catch {
+    // optional
+  }
 
   // Map BGM by title (lowercased) and trackNo
   const bgmByTitle = new Map();
@@ -269,9 +289,17 @@ async function main() {
     const bondStudentId = st.Id === 10099 ? 10098 : st.Id === 10144 ? 10143 : st.Id;
     const bondEpisodes = bondEpsByStudentId.get(bondStudentId) || [];
 
-    // Appearing Events
+    // Appearing Events (featured story events, welfare events, and pickup gacha events)
     const appearingEvents = eventsCatalog
-      .filter((ev) => (ev.featuredStudents || []).includes(st.Name) || (ev.featuredStudents || []).includes(baseName))
+      .filter((ev) => {
+        if ((ev.featuredStudents || []).includes(st.Name) || (ev.featuredStudents || []).includes(baseName)) {
+          return true;
+        }
+        if (ev.welfareStudent?.id === st.Id) return true;
+        const puSet = pickupStudentIdsByEventId.get(ev.schaleId);
+        return Boolean(puSet && puSet.has(st.Id));
+      })
+      .sort((a, b) => (b.openJp || 0) - (a.openJp || 0))
       .map((ev) => ({
         schaleId: ev.schaleId,
         name: ev.name,
