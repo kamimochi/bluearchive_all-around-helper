@@ -676,19 +676,6 @@ export default function ScheduleCalendarView({
       const evStatus = getStatusRank(ev);
       const linkedGachas = [...(eventLinkedGachasMap.get(ev.id) || [])];
 
-      // Unlinked date-window fallback (strictly < ev.endAt so next-event 11:00 banners are never stolen)
-      for (const g of gachas) {
-        if (consumedGachas.has(g.id) || g.eventSchaleId) continue;
-        if (g.startAt >= ev.startAt - 86400 && g.startAt < ev.endAt) {
-          consumedGachas.add(g.id);
-          eventGachaSet.add(g.id);
-          linkedGachas.push(g);
-        }
-      }
-      linkedGachas.sort(
-        (a, b) => a.startAt - b.startAt || a.id.localeCompare(b.id)
-      );
-
       const entries: GanttEntry[] = [
         { kind: "item", item: ev },
         ...linkedGachas.map((g): GanttEntry => ({ kind: "item", item: g })),
@@ -1596,11 +1583,6 @@ export default function ScheduleCalendarView({
                                     />
                                   );
                                 })}
-                                <span className="relative z-20 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-bold text-amber-800 shadow-2xs">
-                                  {campaignsExpanded
-                                    ? "▲ キャンペーン詳細を折りたたむ"
-                                    : "▼ クリックしてキャンペーンを展開"}
-                                </span>
                               </div>
                             </div>
                           </div>

@@ -787,24 +787,6 @@ async function main() {
       const bannerUrl = fields.Image ? wikiFileUrl(fields.Image) : undefined;
       if (bannerUrl) candidateBannerUrls.push(bannerUrl);
 
-      // Link to enclosing / matching story event (covers Week 1 and Week 2 pickups held during a 2-week event)
-      let matchedEvent;
-      if (!isPermanentPool) {
-        const overlapping = eventPeriods.filter(
-          (ep) => startAt >= ep.startAt - 2 * 86400 && endAt <= ep.endAt + 2 * 86400
-        );
-        if (overlapping.length > 0) {
-          overlapping.sort(
-            (a, b) => Math.abs(a.startAt - startAt) - Math.abs(b.startAt - startAt)
-          );
-          matchedEvent = overlapping[0];
-        } else {
-          matchedEvent = eventPeriods.find(
-            (ep) => Math.abs(ep.startAt - startAt) <= 3 * 86400
-          );
-        }
-      }
-
       const isCollab = /初音ミク|御坂|食蜂|佐天/.test(
         `${rawNameJp} ${students.map((s) => s.name).join(" ")}`
       );
@@ -856,10 +838,123 @@ async function main() {
         gachaKind,
         bannerUrl,
         students,
-        eventSchaleId: matchedEvent?.schaleId,
         notes: fields.Notes || undefined,
         tag: isRerun ? `${kindLabel}・復刻` : kindLabel,
       });
+    }
+  }
+
+  // Verified event-to-pickup linking: filter out unrelated Week-2 rerun banners, Select Fes/Select PU, Fes reruns, and Lore Pt.2/Pt.3
+  const NO_PU_EVENT_IDS = new Set([855, 858, 863]);
+  const EXPLICIT_EVENT_PU_ALLOW = new Set([
+    "812:10061", // サクラコ (どたばたシスター rerun)
+    "822:10062", // トキ (アトラ・ハシース)
+    "822:20024", // ナギサ (アトラ・ハシース)
+    "823:10063", // コユキ (プレナパテス)
+    "831:10079", // 御坂美琴 (とあるコラボ)
+    "831:10080", // 食蜂操祈 (とあるコラボ)
+  ]);
+  const epCharsByEventId = new Map();
+  const epIndexPath = path.join(ROOT, "public", "data", "eventsEpisodeIndex.json");
+  if (fs.existsSync(epIndexPath)) {
+    const epIdxRaw = JSON.parse(fs.readFileSync(epIndexPath, "utf8"));
+    for (const [eidStr, eps] of Object.entries(epIdxRaw)) {
+      const ids = new Set();
+      const baseNames = new Set();
+      for (const ep of eps || []) {
+        for (const [sp, cid] of ep.c || []) {
+          ids.add(cid);
+          const jpSt = jpById.get(cid);
+          if (jpSt?.baseName) baseNames.add(jpSt.baseName);
+          if (sp) baseNames.add(sp);
+        }
+      }
+      epCharsByEventId.set(Number(eidStr), { ids, baseNames });
+    }
+  }
+  const debutBySid = new Map();
+  for (const g of gachaItems) {
+    if (g.isPermanentPool || String(g.gachaKind || "").startsWith("select")) continue;
+    for (const st of g.students || []) {
+      const prev = debutBySid.get(st.id);
+      if (prev === undefined || g.startAt < prev) {
+        debutBySid.set(st.id, g.startAt);
+      }
+    }
+  }
+  const timedEventPeriods = eventPeriods.filter(
+    (ep) => !ep.id.endsWith("-perm") && ep.schaleId
+  );
+  const origByEid = new Map();
+  const rerunByEid = new Map();
+  for (const ep of timedEventPeriods) {
+    if (ep.id.endsWith("-orig")) origByEid.set(ep.schaleId, ep);
+    else if (ep.id.endsWith("-rerun")) rerunByEid.set(ep.schaleId, ep);
+  }
+  for (const g of gachaItems) {
+    if (
+      g.isPermanentPool ||
+      String(g.gachaKind || "").startsWith("select") ||
+      (g.gachaKind === "fes" && g.isRerun) ||
+      !g.students?.length
+    ) {
+      continue;
+    }
+    let cands = timedEventPeriods.filter(
+      (ep) => g.startAt >= ep.startAt - 2 * 86400 && g.endAt <= ep.endAt + 2 * 86400
+    );
+    if (cands.length === 0) {
+      cands = timedEventPeriods.filter(
+        (ep) => Math.abs(ep.startAt - g.startAt) <= 3 * 86400
+      );
+    }
+    if (cands.length === 0) continue;
+    cands.sort((a, b) => Math.abs(a.startAt - g.startAt) - Math.abs(b.startAt - g.startAt));
+    const ep = cands[0];
+    const eid = ep.schaleId;
+    if (!eid || NO_PU_EVENT_IDS.has(eid)) continue;
+
+    const epInfo = epCharsByEventId.get(eid);
+    const hasEp = Boolean(epInfo && epInfo.baseNames.size > 0);
+    const origP = origByEid.get(eid);
+    const rerunP = rerunByEid.get(eid);
+    const isEvRerun = ep.id.endsWith("-rerun");
+
+    let linked = false;
+    for (const st of g.students) {
+      const jpSt = jpById.get(st.id);
+      const baseName = jpSt?.baseName || st.name;
+      const debutTs = debutBySid.get(st.id) ?? g.startAt;
+      const isTrueDebut = !g.isRerun && Math.abs(g.startAt - debutTs) <= 2 * 86400;
+      const inEp =
+        !hasEp ||
+        epInfo.ids.has(st.id) ||
+        epInfo.baseNames.has(baseName) ||
+        EXPLICIT_EVENT_PU_ALLOW.has(`${eid}:${st.id}`);
+
+      if (isTrueDebut) {
+        if (!isEvRerun) {
+          if (inEp) {
+            linked = true;
+            break;
+          }
+        } else if (g.startAt <= ep.startAt + 3 * 86400 && inEp) {
+          linked = true;
+          break;
+        }
+      } else {
+        const fromOrig =
+          origP && debutTs >= origP.startAt - 2 * 86400 && debutTs <= origP.endAt + 2 * 86400;
+        const fromRerun =
+          rerunP && debutTs >= rerunP.startAt - 2 * 86400 && debutTs <= rerunP.startAt + 3 * 86400;
+        if ((fromOrig || fromRerun) && inEp) {
+          linked = true;
+          break;
+        }
+      }
+    }
+    if (linked) {
+      g.eventSchaleId = eid;
     }
   }
 
