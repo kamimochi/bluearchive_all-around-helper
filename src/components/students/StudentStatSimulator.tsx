@@ -358,8 +358,12 @@ export function StudentStatSimulator({
                     key={k}
                     type="button"
                     onClick={() => {
-                      setSelectedStatKey(k);
-                      if (!showBreakdown) setShowBreakdown(true);
+                      if (showBreakdown && selectedStatKey === k) {
+                        setShowBreakdown(false);
+                      } else {
+                        setSelectedStatKey(k);
+                        setShowBreakdown(true);
+                      }
                     }}
                     className={`flex items-center justify-between py-1.5 px-1.5 rounded-lg text-left transition cursor-pointer ${
                       isSelected
@@ -825,7 +829,7 @@ export function StudentStatSimulator({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-black text-slate-800 flex items-center gap-1">
                   <Heart className="w-3.5 h-3.5 fill-pink-500 text-pink-500" />
-                  絆ランク（衣装違い合算）
+                  絆ランク
                 </span>
                 <div className="flex items-center gap-1">
                   {[20, 50].map((val) => (
@@ -1052,7 +1056,7 @@ export function StudentStatSimulator({
           <div className="p-3 rounded-xl bg-white border border-slate-200/80 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-black text-slate-800">
-                スキルレベル（「スキル詳細」タブと連動）
+                スキルレベル
               </span>
               <div className="flex items-center gap-1">
                 <button

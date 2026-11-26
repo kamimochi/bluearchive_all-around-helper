@@ -1210,10 +1210,6 @@ export default function StudentsPage() {
       }
       return [...parts, token].join(" ");
     });
-    setMobileView("list");
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
   }
 
   function isFilterTokenActive(token: string) {
@@ -3149,7 +3145,7 @@ export default function StudentsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
                       <Crosshair className="w-4 h-4 text-sky-500" />
-                      戦地適性（市街地 / 屋外 / 屋内）
+                      戦地適性
                     </h3>
                   </div>
 
@@ -3220,7 +3216,7 @@ export default function StudentsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                     <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                      通常装備スロット (3枠)
+                      通常装備スロット
                     </h4>
                     <div className="grid grid-cols-3 gap-2">
                       {selectedStudent.equipment.map((eq, i) => {
@@ -3281,7 +3277,7 @@ export default function StudentsPage() {
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider">
-                        愛用品 (固有装備)
+                        愛用品
                       </h4>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -4340,7 +4336,7 @@ export default function StudentsPage() {
                 {[
                   {
                     key: "basic" as const,
-                    label: "基本・学園・部活 (1画面)",
+                    label: "基本・学園・部活",
                     count: basicFilterCount,
                   },
                   {
