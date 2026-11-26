@@ -65,6 +65,7 @@ export function buildStudentsIndexPayload(catalog) {
       st.altCount ?? 1,
       st.hardStages?.length ? st.hardStages : null,
       st.shops?.length ? st.shops : null,
+      st.ooparts?.length ? st.ooparts : null,
     ];
   });
   return { v: 1, rows };

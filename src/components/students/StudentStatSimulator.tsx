@@ -141,7 +141,13 @@ function formatBreakdownParts(
   const totalCoeff = detail.equipCoeff + detail.passiveCoeff;
   if (Math.abs(totalCoeff) > 1e-6) {
     const pct = (totalCoeff * 100).toFixed(1).replace(/\.0$/, "");
-    parts.push({ label: "倍率補正", value: `×${(1 + totalCoeff).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")} (+${pct}%)` });
+    const coeffLabel =
+      Math.abs(detail.equipCoeff) > 1e-6 && Math.abs(detail.passiveCoeff) > 1e-6
+        ? "装備+PS倍率"
+        : Math.abs(detail.equipCoeff) > 1e-6
+          ? "装備倍率"
+          : "PS倍率";
+    parts.push({ label: coeffLabel, value: `×${(1 + totalCoeff).toFixed(3).replace(/0+$/, "").replace(/\.$/, "")} (+${pct}%)` });
   }
   if (detail.outerBonus !== 0) {
     parts.push({ label: "最終加算", value: fmtSigned(detail.outerBonus) });
@@ -160,6 +166,31 @@ export function StudentStatSimulator({
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [selectedStatKey, setSelectedStatKey] = useState<StatKey>("AttackPower");
   const [activePreset, setActivePreset] = useState<BuildPresetId | "custom">("ue2");
+
+  const effectivePreset = useMemo<BuildPresetId | "custom">(() => {
+    if (activePreset === "custom") return "custom";
+    const target = getBuildPreset(activePreset, student);
+    const same =
+      build.level === target.level &&
+      build.star === target.star &&
+      build.ueStar === target.ueStar &&
+      build.weaponLevel === target.weaponLevel &&
+      build.gearTier === target.gearTier &&
+      build.bondDefault === target.bondDefault &&
+      build.exLv === target.exLv &&
+      build.normalLv === target.normalLv &&
+      build.passiveLv === target.passiveLv &&
+      build.subLv === target.subLv &&
+      build.applyPassiveSkill === target.applyPassiveSkill &&
+      build.equipTiers[0] === target.equipTiers[0] &&
+      build.equipTiers[1] === target.equipTiers[1] &&
+      build.equipTiers[2] === target.equipTiers[2] &&
+      build.potential.hp === target.potential.hp &&
+      build.potential.atk === target.potential.atk &&
+      build.potential.heal === target.potential.heal &&
+      Object.keys(build.bondOverrides).length === 0;
+    return same ? activePreset : "custom";
+  }, [activePreset, build, student]);
 
   const minStar = Math.max(1, Math.min(5, student.starGrade || 3));
   const hasWeapon = Boolean(student.weapon);
@@ -288,14 +319,14 @@ export function StudentStatSimulator({
           </button>
 
           <select
-            value={activePreset}
+            value={effectivePreset}
             onChange={(e) =>
               handlePresetChange(e.target.value as BuildPresetId | "custom")
             }
             aria-label="育成プリセット"
             className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-400"
           >
-            {activePreset === "custom" && <option value="custom">カスタム</option>}
+            {effectivePreset === "custom" && <option value="custom">カスタム</option>}
             <option value="ue2">固有2 Lv.40</option>
             <option value="ue3">固有3 Lv.50</option>
             <option value="star5">★5 T10</option>
@@ -928,9 +959,24 @@ export function StudentStatSimulator({
               >
                 {(
                   [
-                    { key: "hp", label: "最大HP", itemIdx: 1 },
-                    { key: "atk", label: "攻撃力", itemIdx: 2 },
-                    { key: "heal", label: "治癒力", itemIdx: 3 },
+                    {
+                      key: "hp",
+                      label: "最大HP",
+                      wbName: "応用体育WB",
+                      icon: "item_icon_workbook_potentialmaxhp",
+                    },
+                    {
+                      key: "atk",
+                      label: "攻撃力",
+                      wbName: "応用射撃WB",
+                      icon: "item_icon_workbook_potentialattack",
+                    },
+                    {
+                      key: "heal",
+                      label: "治癒力",
+                      wbName: "応用衛生WB",
+                      icon: "item_icon_workbook_potentialhealpower",
+                    },
                   ] as const
                 ).map((p) => {
                   const val = build.potential[p.key];
@@ -938,21 +984,27 @@ export function StudentStatSimulator({
                     <div key={p.key} className="flex items-center gap-2">
                       <img
                         src={toR2AssetUrl(
-                          `https://schaledb.com/images/item/icon/item_icon_material_potential_${p.itemIdx}.webp`
+                          `https://schaledb.com/images/item/icon/${p.icon}.webp`
                         )}
-                        alt={p.label}
-                        className="w-6 h-6 object-contain shrink-0"
+                        alt={p.wbName}
+                        title={`${p.wbName} (${p.label})`}
+                        className="w-7 h-7 object-contain shrink-0"
                         onError={(e) => {
                           const img = e.currentTarget as HTMLImageElement;
                           if (!img.dataset.fb) {
                             img.dataset.fb = "1";
-                            img.src = `https://schaledb.com/images/item/icon/item_icon_material_potential_${p.itemIdx}.webp`;
+                            img.src = `https://schaledb.com/images/item/icon/${p.icon}.webp`;
                           }
                         }}
                       />
-                      <span className="text-[11px] font-bold text-slate-700 w-12 shrink-0">
-                        {p.label}
-                      </span>
+                      <div className="w-24 shrink-0 leading-tight">
+                        <div className="text-[11px] font-bold text-slate-800 truncate">
+                          {p.wbName}
+                        </div>
+                        <div className="text-[9.5px] font-bold text-slate-400">
+                          {p.label}
+                        </div>
+                      </div>
                       <input
                         type="range"
                         min={0}

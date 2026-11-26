@@ -387,6 +387,18 @@ async function main() {
 
       equipmentCodes: st.Equipment || [],
       equipment: (st.Equipment || []).map((e) => equipmentLabels[e] || e),
+      ooparts: (() => {
+        const list = [];
+        for (const arr of [...(st.SkillExMaterial || []), ...(st.SkillMaterial || [])]) {
+          for (const iid of arr || []) {
+            if (iid >= 100 && iid < 1000) {
+              const base = Math.floor(iid / 10) * 10;
+              if (!list.includes(base)) list.push(base);
+            }
+          }
+        }
+        return list;
+      })(),
       collectionBG: st.CollectionBG || "",
       wikiBgFile,
 

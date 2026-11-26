@@ -80,6 +80,7 @@ import {
   Box,
   Sparkles,
   Calculator,
+  Star,
 } from "lucide-react";
 import {
   analyzeStudentCapabilities,
@@ -267,6 +268,7 @@ interface StudentCatalogItem {
   }[];
   hardStages?: string[];
   shops?: string[];
+  ooparts?: number[];
   __isIndexOnly?: boolean;
 }
 
@@ -329,7 +331,8 @@ type StudentIndexTuple = [
   string, // 46: gearName
   number, // 47: altCount
   string[] | null, // 48: hardStages
-  string[] | null // 49: shops
+  string[] | null, // 49: shops
+  number[] | null // 50: ooparts
 ];
 
 function hydrateStudentIndexPayload(raw: unknown): StudentCatalogItem[] {
@@ -467,6 +470,7 @@ function hydrateStudentIndexPayload(raw: unknown): StudentCatalogItem[] {
       appearingEvents: [],
       ...(r[48] ? { hardStages: r[48] } : {}),
       ...(r[49] ? { shops: r[49] } : {}),
+      ...(r[50] ? { ooparts: r[50] } : {}),
       __isIndexOnly: true,
     };
   });
@@ -612,6 +616,33 @@ function getStatIconUrl(statCode: string): string {
   );
 }
 
+const OOPART_CATALOG: { id: number; name: string; icon: string }[] = [
+  { id: 100, name: "ネブラディスク", icon: "item_icon_material_nebra_3" },
+  { id: 110, name: "ファイストス円盤", icon: "item_icon_material_phaistos_3" },
+  { id: 120, name: "ヴォルフスエック鋼鉄", icon: "item_icon_material_wolfsegg_3" },
+  { id: 130, name: "ニムルドレンズ", icon: "item_icon_material_nimrud_3" },
+  { id: 140, name: "マンドレイク", icon: "item_icon_material_mandragora_3" },
+  { id: 150, name: "レヒニッツ写本", icon: "item_icon_material_rohonc_3" },
+  { id: 160, name: "エーテル", icon: "item_icon_material_ether_3" },
+  { id: 170, name: "アンティキティラ装置", icon: "item_icon_material_antikythera_3" },
+  { id: 180, name: "ヴォイニッチ手稿", icon: "item_icon_material_voynich_3" },
+  { id: 190, name: "水晶埴輪", icon: "item_icon_material_crystalhaniwa_3" },
+  { id: 200, name: "トーテムポール", icon: "item_icon_material_totempole_3" },
+  { id: 210, name: "古代の電池", icon: "item_icon_material_baghdad_3" },
+  { id: 220, name: "黄金の布", icon: "item_icon_material_goldenfleece_3" },
+  { id: 230, name: "髪伸び人形", icon: "item_icon_material_kikuko_3" },
+  { id: 240, name: "円盤型ペンダント", icon: "item_icon_material_discocolgante_3" },
+  { id: 250, name: "古代文明のメダル", icon: "item_icon_material_atlantismedal_3" },
+  { id: 260, name: "中空十二面体", icon: "item_icon_material_romandice_3" },
+  { id: 270, name: "黄金シャトル", icon: "item_icon_material_quimbaya_3" },
+  { id: 280, name: "古代ロケット", icon: "item_icon_material_rocket_3" },
+  { id: 290, name: "ミステリーストーン", icon: "item_icon_material_winnistone_3" },
+];
+
+function getOopartIconUrl(icon: string): string {
+  return toR2AssetUrl(`https://schaledb.com/images/item/icon/${icon}.webp`);
+}
+
 function renderSkillDesc(skill: SkillInfo, level: number): string {
   const maxLv = skill.parameters?.[0]?.length || 1;
   const idx = Math.min(Math.max(level - 1, 0), maxLv - 1);
@@ -705,6 +736,9 @@ export default function StudentsPage() {
   const [filterGear, setFilterGear] = useState<"all" | "yes" | "no">("all");
   const [filterCover, setFilterCover] = useState<"all" | "yes" | "no">("all");
   const [groupByBaseStudent, setGroupByBaseStudent] = useState<boolean>(false);
+  const [hideCostumeAlts, setHideCostumeAlts] = useState<boolean>(false);
+  const [selectedOoparts, setSelectedOoparts] = useState<number[]>([]);
+  const [oopartMatchMode, setOopartMatchMode] = useState<"or" | "and">("or");
 
   // Skill Performance Filters (EX / NS / PS / SS + Target + Structured Tags)
   const [selectedSkillSlots, setSelectedSkillSlots] = useState<SkillSlotKey[]>([]);
@@ -1101,7 +1135,9 @@ export default function StudentsPage() {
     selectedIndoorGrades.length +
     (filterGear !== "all" ? 1 : 0) +
     (filterCover !== "all" ? 1 : 0) +
-    (groupByBaseStudent ? 1 : 0);
+    (groupByBaseStudent ? 1 : 0) +
+    (hideCostumeAlts ? 1 : 0) +
+    selectedOoparts.length;
 
   const skillFilterCount =
     selectedSkillSlots.length +
@@ -1141,6 +1177,9 @@ export default function StudentsPage() {
     setFilterGear("all");
     setFilterCover("all");
     setGroupByBaseStudent(false);
+    setHideCostumeAlts(false);
+    setSelectedOoparts([]);
+    setOopartMatchMode("or");
     setSelectedSkillSlots([]);
     setSelectedSkillTargets([]);
     setSelectedSkillEffects([]);
@@ -1213,6 +1252,15 @@ export default function StudentsPage() {
       if (filterGear === "no" && st.hasGear) return false;
       if (filterCover === "yes" && !st.cover) return false;
       if (filterCover === "no" && st.cover) return false;
+      if (hideCostumeAlts && st.name !== st.baseName) return false;
+      if (selectedOoparts.length > 0) {
+        const stOoparts = st.ooparts || [];
+        const okOopart =
+          oopartMatchMode === "and"
+            ? selectedOoparts.every((id) => stOoparts.includes(id))
+            : selectedOoparts.some((id) => stOoparts.includes(id));
+        if (!okOopart) return false;
+      }
 
       const cap = studentCapabilitiesMap.get(st.id);
 
@@ -1404,6 +1452,8 @@ export default function StudentsPage() {
             銃: st.weaponType,
             equip: st.equipment,
             装備: st.equipment,
+            oopart: (st.ooparts || []).map((id) => OOPART_CATALOG.find((o) => o.id === id)?.name || ""),
+            オーパーツ: (st.ooparts || []).map((id) => OOPART_CATALOG.find((o) => o.id === id)?.name || ""),
             gear: st.hasGear ? "あり" : "なし",
             愛用品: st.hasGear ? "あり" : "なし",
             cost: exCost,
@@ -1507,6 +1557,9 @@ export default function StudentsPage() {
     filterGear,
     filterCover,
     groupByBaseStudent,
+    hideCostumeAlts,
+    selectedOoparts,
+    oopartMatchMode,
     selectedSkillSlots,
     selectedSkillTargets,
     selectedSkillEffects,
@@ -2561,6 +2614,36 @@ export default function StudentsPage() {
                       <X className="w-2.5 h-2.5" />
                     </button>
                   ))}
+                  {hideCostumeAlts && (
+                    <button
+                      type="button"
+                      onClick={() => setHideCostumeAlts(false)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-700 text-white text-[10px] font-bold cursor-pointer hover:brightness-110"
+                    >
+                      <span>衣装違い非表示</span>
+                      <X className="w-2.5 h-2.5" />
+                    </button>
+                  )}
+                  {selectedOoparts.map((oid) => {
+                    const oop = OOPART_CATALOG.find((o) => o.id === oid);
+                    if (!oop) return null;
+                    return (
+                      <button
+                        key={`chip-oop-${oid}`}
+                        type="button"
+                        onClick={() => toggleItem(selectedOoparts, oid, setSelectedOoparts)}
+                        className="inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold cursor-pointer hover:brightness-110"
+                      >
+                        <img
+                          src={getOopartIconUrl(oop.icon)}
+                          alt=""
+                          className="w-3.5 h-3.5 object-contain shrink-0"
+                        />
+                        <span>オーパーツ:{oop.name}</span>
+                        <X className="w-2.5 h-2.5" />
+                      </button>
+                    );
+                  })}
                   <button
                     type="button"
                     onClick={() => setShowFilterDrawer(true)}
@@ -3068,33 +3151,6 @@ export default function StudentsPage() {
                       <Crosshair className="w-4 h-4 text-sky-500" />
                       戦地適性（市街地 / 屋外 / 屋内）
                     </h3>
-                    {selectedStudent.weapon && selectedStudent.weapon.adaptationValue > 0 && (
-                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={effectiveBuild.ueStar >= 3}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setBuildState((prev) => ({
-                              ...prev,
-                              star: 5,
-                              ueStar: checked ? Math.max(3, prev.ueStar) : Math.min(2, prev.ueStar),
-                              weaponLevel: checked
-                                ? Math.max(
-                                    prev.weaponLevel || 50,
-                                    prev.ueStar >= 4 ? 60 : 50
-                                  )
-                                : Math.min(
-                                    UE_MAX_WEAPON_LEVEL[2],
-                                    prev.weaponLevel || UE_MAX_WEAPON_LEVEL[2]
-                                  ),
-                            }));
-                          }}
-                          className="rounded text-sky-600"
-                        />
-                        <span>固有武器★3 戦地適性強化を反映</span>
-                      </label>
-                    )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
@@ -3329,6 +3385,177 @@ export default function StudentsPage() {
                         </Link>
                       </div>
                     </div>
+
+                    {/* Interactive Unique Weapon Rank & Lv Slider */}
+                    {(() => {
+                      const maxWeaponLv = UE_MAX_WEAPON_LEVEL[effectiveBuild.ueStar] ?? 0;
+                      const effWeaponLv = wUnlocked
+                        ? Math.max(1, Math.min(maxWeaponLv, effectiveBuild.weaponLevel || maxWeaponLv))
+                        : 0;
+                      return (
+                        <div className="px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="text-[11px] font-bold text-slate-300 mr-1">
+                                固有ランク:
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setBuildState((prev) => ({
+                                    ...prev,
+                                    ueStar: 0,
+                                    weaponLevel: 0,
+                                  }))
+                                }
+                                className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                  !wUnlocked
+                                    ? "bg-slate-600 text-white ring-1 ring-white/30"
+                                    : "bg-white/10 text-slate-300 hover:bg-white/15"
+                                }`}
+                              >
+                                未解放
+                              </button>
+                              {[1, 2, 3, 4].map((u) => {
+                                const active = effectiveBuild.ueStar === u;
+                                const filled = u <= effectiveBuild.ueStar;
+                                return (
+                                  <button
+                                    key={`card-ue-${u}`}
+                                    type="button"
+                                    onClick={() =>
+                                      setBuildState((prev) => {
+                                        const nextCap = UE_MAX_WEAPON_LEVEL[u] ?? 30;
+                                        const oldCap = UE_MAX_WEAPON_LEVEL[prev.ueStar] ?? 0;
+                                        const nextWeaponLv =
+                                          prev.weaponLevel <= 0 ||
+                                          prev.weaponLevel > nextCap ||
+                                          (oldCap > 0 && prev.weaponLevel === oldCap)
+                                            ? nextCap
+                                            : prev.weaponLevel;
+                                        return {
+                                          ...prev,
+                                          star: 5,
+                                          ueStar: u,
+                                          weaponLevel: nextWeaponLv,
+                                        };
+                                      })
+                                    }
+                                    title={`固有武器 ★${u} (上限 Lv.${UE_MAX_WEAPON_LEVEL[u]})`}
+                                    className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                                      active
+                                        ? "bg-sky-500 text-white ring-1 ring-sky-300"
+                                        : filled
+                                        ? "bg-sky-500/25 text-sky-200 hover:bg-sky-500/35"
+                                        : "bg-white/10 text-slate-300 hover:bg-white/15"
+                                    }`}
+                                  >
+                                    <Star
+                                      className={`w-3 h-3 ${
+                                        active
+                                          ? "fill-white text-white"
+                                          : filled
+                                          ? "fill-sky-300 text-sky-300"
+                                          : "fill-transparent text-slate-400"
+                                      }`}
+                                    />
+                                    <span>★{u}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <label className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/35 border border-white/15 text-xs font-black text-white">
+                                <span className="text-[10px] text-sky-300 font-bold">Lv.</span>
+                                <input
+                                  type="number"
+                                  min={wUnlocked ? 1 : 0}
+                                  max={wUnlocked ? maxWeaponLv : 60}
+                                  value={effWeaponLv}
+                                  onChange={(e) => {
+                                    const raw = parseInt(e.target.value, 10);
+                                    if (Number.isNaN(raw)) return;
+                                    const clamped = Math.max(0, Math.min(60, raw));
+                                    if (clamped === 0) {
+                                      setBuildState((prev) => ({
+                                        ...prev,
+                                        ueStar: 0,
+                                        weaponLevel: 0,
+                                      }));
+                                    } else {
+                                      const inferredUe =
+                                        clamped <= 30 ? 1 : clamped <= 40 ? 2 : clamped <= 50 ? 3 : 4;
+                                      setBuildState((prev) => ({
+                                        ...prev,
+                                        star: 5,
+                                        ueStar: Math.max(prev.ueStar, inferredUe),
+                                        weaponLevel: clamped,
+                                      }));
+                                    }
+                                  }}
+                                  className="w-8 text-center bg-transparent focus:outline-none tabular-nums"
+                                  aria-label="固有武器レベル数値入力"
+                                />
+                                {wUnlocked && (
+                                  <span className="text-[10px] text-slate-400 font-bold">
+                                    / {maxWeaponLv}
+                                  </span>
+                                )}
+                              </label>
+                              {wUnlocked && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setBuildState((prev) => ({
+                                      ...prev,
+                                      weaponLevel: maxWeaponLv,
+                                    }))
+                                  }
+                                  className="px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/30 text-[10px] font-bold cursor-pointer transition"
+                                >
+                                  MAX ({maxWeaponLv})
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <input
+                            type="range"
+                            min={wUnlocked ? 1 : 0}
+                            max={wUnlocked ? maxWeaponLv : 60}
+                            value={effWeaponLv}
+                            onChange={(e) => {
+                              const raw = Number(e.target.value) || 0;
+                              if (raw <= 0) {
+                                setBuildState((prev) => ({
+                                  ...prev,
+                                  ueStar: 0,
+                                  weaponLevel: 0,
+                                }));
+                                return;
+                              }
+                              const inferredUe =
+                                raw <= 30 ? 1 : raw <= 40 ? 2 : raw <= 50 ? 3 : 4;
+                              setBuildState((prev) => ({
+                                ...prev,
+                                star: 5,
+                                ueStar:
+                                  prev.ueStar >= 1
+                                    ? Math.min(prev.ueStar, 4)
+                                    : inferredUe,
+                                weaponLevel:
+                                  prev.ueStar >= 1
+                                    ? Math.max(1, Math.min(UE_MAX_WEAPON_LEVEL[prev.ueStar] ?? 60, raw))
+                                    : raw,
+                              }));
+                            }}
+                            aria-label="固有武器レベルスライダー"
+                            className="w-full h-1.5 accent-sky-400 cursor-pointer"
+                          />
+                        </div>
+                      );
+                    })()}
 
                     {selectedCap && (selectedCap.weapon3.transition || selectedCap.weapon2.hasUpgrade) && (
                       <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -4508,15 +4735,26 @@ export default function StudentsPage() {
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1 flex-wrap">
                     <span className="text-[11px] font-black text-slate-700">衣装違いの数</span>
-                    <label className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 cursor-pointer hover:text-slate-900">
-                      <input
-                        type="checkbox"
-                        checked={groupByBaseStudent}
-                        onChange={(e) => setGroupByBaseStudent(e.target.checked)}
-                        className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                      />
-                      <span>同一生徒をまとめる</span>
-                    </label>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <label className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 cursor-pointer hover:text-slate-900">
+                        <input
+                          type="checkbox"
+                          checked={hideCostumeAlts}
+                          onChange={(e) => setHideCostumeAlts(e.target.checked)}
+                          className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                        />
+                        <span>衣装違い非表示</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 cursor-pointer hover:text-slate-900">
+                        <input
+                          type="checkbox"
+                          checked={groupByBaseStudent}
+                          onChange={(e) => setGroupByBaseStudent(e.target.checked)}
+                          className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                        />
+                        <span>同一生徒をまとめる</span>
+                      </label>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {[
@@ -4643,6 +4881,74 @@ export default function StudentsPage() {
                       該当する部活がありません
                     </span>
                   )}
+                </div>
+              </div>
+
+              {/* Full-width row: 使用するオーパーツ (20種) */}
+              <div className="lg:col-span-12 border-t border-slate-100 pt-2.5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-black text-slate-700">
+                      使用するオーパーツ ({OOPART_CATALOG.length}種)
+                    </span>
+                    <div className="inline-flex items-center rounded-full bg-slate-100 p-0.5 border border-slate-200/80">
+                      {(["or", "and"] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setOopartMatchMode(m)}
+                          className={`px-2 py-0.2 rounded-full text-[10px] font-black uppercase transition cursor-pointer ${
+                            oopartMatchMode === m
+                              ? "bg-[#2b6cb0] text-white shadow-2xs"
+                              : "text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          {m === "or" ? "いずれか (OR)" : "両方一致 (AND)"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {selectedOoparts.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOoparts([])}
+                      className="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      クリア ({selectedOoparts.length})
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {OOPART_CATALOG.map((oop) => {
+                    const active = selectedOoparts.includes(oop.id);
+                    return (
+                      <button
+                        key={oop.id}
+                        type="button"
+                        onClick={() => toggleItem(selectedOoparts, oop.id, setSelectedOoparts)}
+                        className={`inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
+                          active
+                            ? "bg-amber-600 text-white ring-2 ring-amber-300"
+                            : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
+                        }`}
+                      >
+                        <img
+                          src={getOopartIconUrl(oop.icon)}
+                          alt=""
+                          onError={(e) => {
+                            const img = e.currentTarget as HTMLImageElement;
+                            if (!img.dataset.fb) {
+                              img.dataset.fb = "1";
+                              img.src = `https://schaledb.com/images/item/icon/${oop.icon}.webp`;
+                            }
+                          }}
+                          className="w-4 h-4 object-contain shrink-0"
+                        />
+                        <span>{oop.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
