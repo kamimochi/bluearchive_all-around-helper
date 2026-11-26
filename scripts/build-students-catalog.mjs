@@ -3,13 +3,15 @@ import path from "path";
 import { writeStudentsIndex } from "./lib/studentsIndexBuilder.mjs";
 
 async function main() {
-  console.log("Fetching SchaleDB localization & Spine Characters.json...");
-  const [locRes, spineCharsRes] = await Promise.all([
+  console.log("Fetching SchaleDB localization, equipment & Spine Characters.json...");
+  const [locRes, eqRes, spineCharsRes] = await Promise.all([
     fetch("https://schaledb.com/data/jp/localization.min.json"),
+    fetch("https://schaledb.com/data/jp/equipment.min.json"),
     fetch("https://raw.githubusercontent.com/asdfdsa12/BA-Spine-Viewer/main/memorial/Characters.json"),
   ]);
 
   const loc = await locRes.json();
+  const eqRaw = await eqRes.json();
   const spineCharsData = await spineCharsRes.json();
   const spineChars = spineCharsData.characters || [];
 
@@ -150,12 +152,24 @@ async function main() {
 
   function formatSkill(sk) {
     if (!sk || !sk.Name) return null;
+    const buffs = (sk.Effects || [])
+      .filter(
+        (e) =>
+          e &&
+          e.Type === "Buff" &&
+          Array.isArray(e.Target) &&
+          e.Target.includes("Self") &&
+          e.Stat &&
+          Array.isArray(e.Value?.[0])
+      )
+      .map((e) => ({ stat: e.Stat, values: e.Value[0] }));
     return {
       name: sk.Name,
       desc: cleanSkillDesc(sk.Desc),
       parameters: sk.Parameters || [],
       cost: sk.Cost || null,
       icon: sk.Icon || "",
+      ...(buffs.length > 0 ? { buffs } : {}),
     };
   }
 
@@ -400,6 +414,8 @@ async function main() {
         defense100: st.DefensePower100,
         heal1: st.HealPower1,
         heal100: st.HealPower100,
+        defensePenetration1: st.DefensePenetration1 || 0,
+        defensePenetration100: st.DefensePenetration100 || 0,
         dodge: st.DodgePoint,
         accuracy: st.AccuracyPoint,
         critical: st.CriticalPoint,
@@ -432,6 +448,7 @@ async function main() {
             hp100: st.Weapon.MaxHP100 || 0,
             heal1: st.Weapon.HealPower1 || 0,
             heal100: st.Weapon.HealPower100 || 0,
+            statLevelUpType: st.Weapon.StatLevelUpType || "Standard",
           }
         : null,
 
@@ -445,8 +462,14 @@ async function main() {
               return loc.Stat?.[baseKey] || baseKey;
             }),
             statValues: (st.Gear.StatValue || []).map((v) => (Array.isArray(v) ? v[0] : v)),
+            rawStatTypes: st.Gear.StatType || [],
+            rawStatValues: (st.Gear.StatValue || []).map((v) => (Array.isArray(v) ? v[0] : v)),
           }
         : null,
+
+      favorAlts: st.FavorAlts || [],
+      favorStatType: st.FavorStatType || [],
+      favorStatValue: st.FavorStatValue || [],
 
       altCount,
       altIds,
@@ -650,6 +673,23 @@ async function main() {
 
   // Sort by defaultOrder ascending
   catalog.sort((a, b) => a.defaultOrder - b.defaultOrder);
+
+  const equipCats = ["Hat", "Gloves", "Shoes", "Bag", "Badge", "Hairpin", "Charm", "Watch", "Necklace"];
+  const eqStatsOut = Object.fromEntries(equipCats.map((c) => [c, {}]));
+  const eqEntries = Array.isArray(eqRaw) ? eqRaw : Object.values(eqRaw || {});
+  for (const e of eqEntries) {
+    const cat = e?.Category;
+    const tier = Number(e?.Tier || 0);
+    if (cat && eqStatsOut[cat] && tier >= 1 && Array.isArray(e.StatType) && e.StatType.length > 0) {
+      eqStatsOut[cat][String(tier)] = {
+        statTypes: e.StatType,
+        statValues: (e.StatValue || []).map((v) => (Array.isArray(v) ? v[1] ?? v[0] ?? 0 : v)),
+      };
+    }
+  }
+  const eqOutPath = path.join("src", "lib", "equipmentStatsData.json");
+  fs.writeFileSync(eqOutPath, JSON.stringify(eqStatsOut), "utf8");
+  console.log(`Wrote equipment stats table to ${eqOutPath}`);
 
   const publicDir = path.join("public", "data");
   fs.mkdirSync(publicDir, { recursive: true });

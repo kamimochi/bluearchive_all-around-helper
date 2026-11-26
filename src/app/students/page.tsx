@@ -95,6 +95,18 @@ import {
   type SkillTargetKey,
   type SkillEffectTag,
 } from "@/lib/studentSkillTags";
+import {
+  StudentStatSimulator,
+  type StudentSimulatorAltInfo,
+} from "@/components/students/StudentStatSimulator";
+import {
+  UE_MAX_WEAPON_LEVEL,
+  type SkillBuffEffect,
+  type StudentBuildState,
+  calculateStudentStats,
+  clampBuildForStudent,
+  getBuildPreset,
+} from "@/lib/studentStatCalc";
 
 interface SkillInfo {
   name: string;
@@ -102,6 +114,7 @@ interface SkillInfo {
   parameters: string[][];
   cost: number[] | null;
   icon: string;
+  buffs?: SkillBuffEffect[];
 }
 
 interface StudentCatalogItem {
@@ -179,6 +192,8 @@ interface StudentCatalogItem {
     defense100: number;
     heal1: number;
     heal100: number;
+    defensePenetration1?: number;
+    defensePenetration100?: number;
     dodge: number;
     accuracy: number;
     critical: number;
@@ -210,6 +225,7 @@ interface StudentCatalogItem {
     hp100: number;
     heal1: number;
     heal100: number;
+    statLevelUpType?: string;
   } | null;
 
   hasGear: boolean;
@@ -218,7 +234,13 @@ interface StudentCatalogItem {
     desc: string;
     statTypes: string[];
     statValues: number[];
+    rawStatTypes?: string[];
+    rawStatValues?: number[];
   } | null;
+
+  favorAlts?: number[];
+  favorStatType?: string[];
+  favorStatValue?: number[][];
 
   altCount: number;
   altIds: number[];
@@ -794,16 +816,10 @@ export default function StudentsPage() {
   // Right Pane Detail Tabs
   const [activeTab, setActiveTab] = useState<"stats" | "skills" | "profile" | "voice">("stats");
 
-  // Stat & Skill calculators
-  const [calcLevel, setCalcLevel] = useState<number>(90);
-  const [includeWeaponStats, setIncludeWeaponStats] = useState<boolean>(false);
-  const [weaponStar3Terrain, setWeaponStar3Terrain] = useState<boolean>(false);
-  const [exSkillLv, setExSkillLv] = useState<number>(5);
-  const [normalSkillLv, setNormalSkillLv] = useState<number>(10);
-  const [passiveSkillLv, setPassiveSkillLv] = useState<number>(10);
-  const [subSkillLv, setSubSkillLv] = useState<number>(10);
-  const [useGearNormalSkill, setUseGearNormalSkill] = useState<boolean>(true);
-  const [useWeaponPassiveSkill, setUseWeaponPassiveSkill] = useState<boolean>(true);
+  // Unified Build Simulator & Skill State (shared across 性能・装備 and スキル詳細 tabs)
+  const [buildState, setBuildState] = useState<StudentBuildState>(() =>
+    getBuildPreset("ue2")
+  );
 
   // Voice & BGM playback
   const [voicesMap, setVoicesMap] = useState<StudentVoicesMap>({});
@@ -1534,25 +1550,35 @@ export default function StudentsPage() {
     return () => observer.disconnect();
   }, [listVisibleCount, filteredStudents.length]);
 
-  // Calculate interpolated stats for selectedStudent at calcLevel
+  // Unified clamped build state & calculated stats for selectedStudent
+  const effectiveBuild = useMemo(() => {
+    if (!selectedStudent) return buildState;
+    return clampBuildForStudent(buildState, selectedStudent);
+  }, [buildState, selectedStudent]);
+
   const calculatedStats = useMemo(() => {
     if (!selectedStudent) return null;
-    const ratio = (calcLevel - 1) / 99;
-    const lerp = (v1: number, v100: number) => Math.round(v1 + (v100 - v1) * ratio);
+    return calculateStudentStats(selectedStudent, STUDENT_BY_ID, effectiveBuild);
+  }, [selectedStudent, STUDENT_BY_ID, effectiveBuild]);
 
-    let hp = lerp(selectedStudent.stats.hp1, selectedStudent.stats.hp100);
-    let atk = lerp(selectedStudent.stats.attack1, selectedStudent.stats.attack100);
-    const def = lerp(selectedStudent.stats.defense1, selectedStudent.stats.defense100);
-    let heal = lerp(selectedStudent.stats.heal1, selectedStudent.stats.heal100);
-
-    if (includeWeaponStats && selectedStudent.weapon) {
-      hp += selectedStudent.weapon.hp100;
-      atk += selectedStudent.weapon.attack100;
-      heal += selectedStudent.weapon.heal100;
-    }
-
-    return { hp, atk, def, heal };
-  }, [selectedStudent, calcLevel, includeWeaponStats]);
+  const simulatorAlts = useMemo<StudentSimulatorAltInfo[]>(() => {
+    if (!selectedStudent) return [];
+    const ids = Array.from(
+      new Set([selectedStudent.id, ...(selectedStudent.favorAlts || [])])
+    );
+    return ids
+      .map((id) => {
+        const st = STUDENT_BY_ID.get(id);
+        if (!st) return null;
+        const m = st.name.match(/（([^）]+)）/);
+        return {
+          id: st.id,
+          name: st.name,
+          costumeLabel: m ? m[1] : "通常",
+        };
+      })
+      .filter((x): x is StudentSimulatorAltInfo => Boolean(x));
+  }, [selectedStudent, STUDENT_BY_ID]);
 
   // Standing Sprite & Static Memorial Lobby Pan/Zoom Handlers (Mobile Pinch + 1-finger Drag + PC Wheel)
   // Callback ref that attaches non-passive wheel & touchmove listeners so zooming the image never scrolls/zooms the page
@@ -3046,8 +3072,24 @@ export default function StudentsPage() {
                       <label className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200 cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={weaponStar3Terrain}
-                          onChange={(e) => setWeaponStar3Terrain(e.target.checked)}
+                          checked={effectiveBuild.ueStar >= 3}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setBuildState((prev) => ({
+                              ...prev,
+                              star: 5,
+                              ueStar: checked ? Math.max(3, prev.ueStar) : Math.min(2, prev.ueStar),
+                              weaponLevel: checked
+                                ? Math.max(
+                                    prev.weaponLevel || 50,
+                                    prev.ueStar >= 4 ? 60 : 50
+                                  )
+                                : Math.min(
+                                    UE_MAX_WEAPON_LEVEL[2],
+                                    prev.weaponLevel || UE_MAX_WEAPON_LEVEL[2]
+                                  ),
+                            }));
+                          }}
                           className="rounded text-sky-600"
                         />
                         <span>固有武器★3 戦地適性強化を反映</span>
@@ -3077,7 +3119,7 @@ export default function StudentsPage() {
                       },
                     ].map((t) => {
                       const bonus =
-                        weaponStar3Terrain &&
+                        effectiveBuild.ueStar >= 3 &&
                         selectedStudent.weapon &&
                         selectedStudent.weapon.adaptationType === t.key
                           ? selectedStudent.weapon.adaptationValue
@@ -3109,114 +3151,16 @@ export default function StudentsPage() {
                   </div>
                 </div>
 
-                {/* Level Slider & Main Stats Table with Official Stat Icons */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
-                      <Shield className="w-4 h-4 text-sky-500" />
-                      ステータス計算機 (Lv.{calcLevel})
-                    </h3>
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-2 text-xs font-bold">
-                        <span>Lv.1</span>
-                        <input
-                          type="range"
-                          min={1}
-                          max={90}
-                          value={Math.min(90, calcLevel)}
-                          onChange={(e) => setCalcLevel(Math.min(90, Math.max(1, Number(e.target.value))))}
-                          className="w-28 sm:w-36 accent-sky-600 cursor-pointer"
-                        />
-                        <span>Lv.90</span>
-                      </div>
-                      {selectedStudent.weapon && (
-                        <label className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={includeWeaponStats}
-                            onChange={(e) => setIncludeWeaponStats(e.target.checked)}
-                            className="rounded text-indigo-600"
-                          />
-                          <span>固有武器(Lv.MAX)加算</span>
-                        </label>
-                      )}
-                    </div>
-                  </div>
+                {/* Interactive Build & Stat Simulator */}
+                <StudentStatSimulator
+                  student={selectedStudent}
+                  alts={simulatorAlts}
+                  build={effectiveBuild}
+                  onChangeBuild={setBuildState}
+                  calculated={calculatedStats}
+                />
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {[
-                      { label: "最大HP", val: calculatedStats.hp.toLocaleString(), statIcon: "MaxHP" },
-                      { label: "攻撃力", val: calculatedStats.atk.toLocaleString(), statIcon: "AttackPower" },
-                      { label: "防御力", val: calculatedStats.def.toLocaleString(), statIcon: "DefensePower" },
-                      { label: "治癒力", val: calculatedStats.heal.toLocaleString(), statIcon: "HealPower" },
-                    ].map((sCard) => (
-                      <div
-                        key={sCard.label}
-                        className="p-3 rounded-xl bg-[#eef2f6] border border-slate-200/80 flex items-center gap-2.5"
-                      >
-                        <img
-                          src={getStatIconUrl(sCard.statIcon)}
-                          alt=""
-                          className="w-7 h-7 object-contain brightness-0 opacity-75 shrink-0"
-                        />
-                        <div>
-                          <div className="text-[11px] text-slate-500 font-bold">{sCard.label}</div>
-                          <div className="text-base sm:text-lg font-black text-slate-900">{sCard.val}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-xs">
-                    {[
-                      { label: "命中値", val: selectedStudent.stats.accuracy, icon: getStatIconUrl("AccuracyPoint") },
-                      { label: "回避値", val: selectedStudent.stats.dodge, icon: getStatIconUrl("DodgePoint") },
-                      { label: "会心値", val: selectedStudent.stats.critical, icon: getStatIconUrl("CriticalPoint") },
-                      {
-                        label: "会心ダメージ",
-                        val: `${selectedStudent.stats.criticalDamage}%`,
-                        icon: getStatIconUrl("CriticalDamageRate"),
-                      },
-                      { label: "安定値", val: selectedStudent.stats.stability, icon: getStatIconUrl("StabilityPoint") },
-                      { label: "通常射程", val: selectedStudent.stats.range, icon: getStatIconUrl("Range") },
-                      {
-                        label: "装弾数",
-                        val: `${selectedStudent.stats.ammoCount} (${selectedStudent.stats.ammoCost})`,
-                        icon: getStatIconUrl("AmmoCount"),
-                      },
-                      {
-                        label: "コスト回復力",
-                        val: selectedStudent.stats.regenCost,
-                        icon: getStatIconUrl("RegenCost"),
-                      },
-                      {
-                        label: "遮蔽物",
-                        val: selectedStudent.cover ? "使用する" : "不使用",
-                        icon: toR2AssetUrl("https://schaledb.com/images/ui/Combat_Icon_Cover_Ally.png"),
-                        noInvert: true,
-                      },
-                    ].map((stItem) => (
-                      <div
-                        key={stItem.label}
-                        className="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-2"
-                      >
-                        <img
-                          src={stItem.icon}
-                          alt=""
-                          className={`w-5 h-5 object-contain shrink-0 ${
-                            stItem.noInvert ? "" : "brightness-0 opacity-70"
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <div className="text-[10px] text-slate-400 font-bold truncate">{stItem.label}</div>
-                          <div className="font-bold text-slate-800">{stItem.val}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Equipment Slots (with Official T9 Equipment Icons) & Beloved Item (愛用品) */}
+                {/* Equipment Slots & Beloved Item (愛用品) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                     <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider">
@@ -3225,18 +3169,42 @@ export default function StudentsPage() {
                     <div className="grid grid-cols-3 gap-2">
                       {selectedStudent.equipment.map((eq, i) => {
                         const eqCode = selectedStudent.equipmentCodes?.[i] || EQUIP_ICON_CODE[eq] || "Hat";
+                        const slotTier = effectiveBuild.equipTiers[i] ?? 10;
+                        const iconTier = slotTier > 0 ? slotTier : 1;
                         return (
                           <div
                             key={i}
-                            className="py-2.5 px-2 rounded-xl bg-white border border-slate-200 flex flex-col items-center text-center shadow-2xs"
+                            className={`py-2.5 px-2 rounded-xl bg-white border border-slate-200 flex flex-col items-center text-center shadow-2xs ${
+                              slotTier === 0 ? "opacity-55" : ""
+                            }`}
                           >
-                            <div className="text-[10px] text-slate-400 font-bold mb-1">SLOT {i + 1}</div>
+                            <div className="text-[10px] font-bold mb-1 flex items-center gap-1 text-slate-400">
+                              <span>SLOT {i + 1}</span>
+                              <span
+                                className={`px-1.5 py-0.2 rounded font-black ${
+                                  slotTier > 0
+                                    ? "bg-sky-50 text-sky-700"
+                                    : "bg-slate-100 text-slate-400"
+                                }`}
+                              >
+                                {slotTier > 0 ? `T${slotTier}` : "未"}
+                              </span>
+                            </div>
                             <img
-                              src={getEquipmentTierIconUrl(eqCode, 9)}
+                              src={getEquipmentTierIconUrl(eqCode, iconTier)}
                               alt={eq}
-                              className="w-12 h-12 object-contain"
+                              className={`w-12 h-12 object-contain ${
+                                slotTier === 0 ? "grayscale" : ""
+                              }`}
                               onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = getEquipmentInvenIconUrl(eqCode);
+                                const img = e.currentTarget as HTMLImageElement;
+                                if (!img.dataset.step) {
+                                  img.dataset.step = "origin";
+                                  img.src = `https://schaledb.com/images/equipment/icon/equipment_icon_${eqCode.toLowerCase()}_tier${iconTier}.webp`;
+                                } else if (img.dataset.step === "origin") {
+                                  img.dataset.step = "inven";
+                                  img.src = getEquipmentInvenIconUrl(eqCode);
+                                }
                               }}
                             />
                             <div className="text-xs font-black text-slate-800 mt-1 flex items-center gap-1">
@@ -3261,12 +3229,20 @@ export default function StudentsPage() {
                       </h4>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          selectedStudent.hasGear
+                          !selectedStudent.hasGear
+                            ? "bg-slate-200 text-slate-600"
+                            : effectiveBuild.gearTier === 2
+                            ? "bg-pink-600 text-white"
+                            : effectiveBuild.gearTier === 1
                             ? "bg-pink-100 text-pink-700"
                             : "bg-slate-200 text-slate-600"
                         }`}
                       >
-                        {selectedStudent.hasGear ? "実装済み" : "未実装"}
+                        {!selectedStudent.hasGear
+                          ? "未実装"
+                          : effectiveBuild.gearTier > 0
+                          ? `T${effectiveBuild.gearTier} 反映中`
+                          : "未装備"}
                       </span>
                     </div>
                     {selectedStudent.hasGear && selectedStudent.gear ? (
@@ -3286,7 +3262,7 @@ export default function StudentsPage() {
                                 key={idx}
                                 className="px-2 py-0.5 rounded bg-pink-50 text-pink-700 font-bold text-[10px]"
                               >
-                                T1: {stType} +{selectedStudent.gear?.statValues[idx]}
+                                T1+: {stType} +{selectedStudent.gear?.statValues[idx]}
                               </span>
                             ))}
                           </div>
@@ -3306,29 +3282,42 @@ export default function StudentsPage() {
                 {/* Unique Weapon (固有武器) */}
                 {selectedStudent.weapon && (() => {
                   const selectedCap = studentCapabilitiesMap.get(selectedStudent.id);
+                  const wUnlocked = effectiveBuild.ueStar >= 1;
+                  const dispAtk = wUnlocked
+                    ? calculatedStats.weaponBonus.atk
+                    : selectedStudent.weapon.attack100;
+                  const dispHp = wUnlocked
+                    ? calculatedStats.weaponBonus.hp
+                    : selectedStudent.weapon.hp100;
+                  const dispHeal = wUnlocked
+                    ? calculatedStats.weaponBonus.heal
+                    : selectedStudent.weapon.heal100;
                   return (
                   <div className="p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3 shadow-md">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                       <div>
                         <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">
-                          UNIQUE WEAPON / 固有武器 ({selectedStudent.weaponType})
+                          UNIQUE WEAPON / 固有武器 ({selectedStudent.weaponType}){" "}
+                          {wUnlocked
+                            ? `· ★${effectiveBuild.ueStar} Lv.${effectiveBuild.weaponLevel}`
+                            : "· 未解放 (★5時MAX参考値)"}
                         </span>
                         <h4 className="text-base font-black text-white">{selectedStudent.weapon.name}</h4>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-                        {selectedStudent.weapon.attack100 > 0 && (
+                        {dispAtk > 0 && (
                           <span className="px-2.5 py-1 rounded-lg bg-white/10 text-sky-200">
-                            攻撃力 +{selectedStudent.weapon.attack100}
+                            攻撃力 +{dispAtk.toLocaleString()}
                           </span>
                         )}
-                        {selectedStudent.weapon.hp100 > 0 && (
+                        {dispHp > 0 && (
                           <span className="px-2.5 py-1 rounded-lg bg-white/10 text-emerald-200">
-                            最大HP +{selectedStudent.weapon.hp100}
+                            最大HP +{dispHp.toLocaleString()}
                           </span>
                         )}
-                        {selectedStudent.weapon.heal100 > 0 && (
+                        {dispHeal > 0 && (
                           <span className="px-2.5 py-1 rounded-lg bg-white/10 text-amber-200">
-                            治癒力 +{selectedStudent.weapon.heal100}
+                            治癒力 +{dispHeal.toLocaleString()}
                           </span>
                         )}
                         <Link
@@ -3393,64 +3382,104 @@ export default function StudentsPage() {
             {/* TAB 2: Skills (with Official Skill Icons!) */}
             {activeTab === "skills" && (
               <div className="p-4 sm:p-6 space-y-5">
-                {/* Skill Level Controls */}
+                {/* Skill Level Controls (Synced with Simulator) */}
                 <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
                   <div className="flex items-center gap-3">
-                    <span className="font-black text-slate-700">EXスキル Lv.{exSkillLv}</span>
+                    <span className="font-black text-slate-700">EXスキル Lv.{effectiveBuild.exLv}</span>
                     <input
                       type="range"
                       min={1}
                       max={5}
-                      value={exSkillLv}
-                      onChange={(e) => setExSkillLv(Number(e.target.value))}
+                      value={effectiveBuild.exLv}
+                      onChange={(e) =>
+                        setBuildState((prev) => ({
+                          ...prev,
+                          exLv: Number(e.target.value),
+                        }))
+                      }
                       className="w-24 accent-sky-600 cursor-pointer"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-slate-700">NS Lv.{normalSkillLv}</span>
+                      <span className="font-black text-slate-700">NS Lv.{effectiveBuild.normalLv}</span>
                       <input
                         type="range"
                         min={1}
                         max={10}
-                        value={normalSkillLv}
-                        onChange={(e) => setNormalSkillLv(Number(e.target.value))}
+                        value={effectiveBuild.normalLv}
+                        onChange={(e) =>
+                          setBuildState((prev) => ({
+                            ...prev,
+                            normalLv: Number(e.target.value),
+                          }))
+                        }
                         className="w-20 accent-emerald-600 cursor-pointer"
                         title="ノーマルスキル レベル"
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-slate-700">PS Lv.{passiveSkillLv}</span>
+                      <span className="font-black text-slate-700">PS Lv.{effectiveBuild.passiveLv}</span>
                       <input
                         type="range"
                         min={1}
                         max={10}
-                        value={passiveSkillLv}
-                        onChange={(e) => setPassiveSkillLv(Number(e.target.value))}
+                        value={effectiveBuild.passiveLv}
+                        onChange={(e) =>
+                          setBuildState((prev) => ({
+                            ...prev,
+                            passiveLv: Number(e.target.value),
+                          }))
+                        }
                         className="w-20 accent-amber-500 cursor-pointer"
                         title="パッシブスキル レベル"
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-slate-700">SS Lv.{subSkillLv}</span>
+                      <span className="font-black text-slate-700">SS Lv.{effectiveBuild.subLv}</span>
                       <input
                         type="range"
                         min={1}
                         max={10}
-                        value={subSkillLv}
-                        onChange={(e) => setSubSkillLv(Number(e.target.value))}
+                        value={effectiveBuild.subLv}
+                        onChange={(e) =>
+                          setBuildState((prev) => ({
+                            ...prev,
+                            subLv: Number(e.target.value),
+                          }))
+                        }
                         className="w-20 accent-purple-600 cursor-pointer"
                         title="サブスキル レベル"
                       />
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBuildState((prev) => ({
+                          ...prev,
+                          exLv: 5,
+                          normalLv: 10,
+                          passiveLv: 10,
+                          subLv: 10,
+                        }))
+                      }
+                      className="px-2.5 py-1 rounded-full bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold text-[11px] cursor-pointer transition"
+                    >
+                      全MAX (5/10/10/10)
+                    </button>
                     {selectedStudent.skills.gearNormal && (
                       <label className="inline-flex items-center gap-1.5 font-bold text-pink-700 bg-pink-50 px-2.5 py-1 rounded-full border border-pink-200 cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={useGearNormalSkill}
-                          onChange={(e) => setUseGearNormalSkill(e.target.checked)}
+                          checked={effectiveBuild.gearTier === 2}
+                          onChange={(e) =>
+                            setBuildState((prev) => ({
+                              ...prev,
+                              gearTier: e.target.checked ? 2 : 1,
+                            }))
+                          }
                         />
                         <span>愛用品T2 (NS+)</span>
                       </label>
@@ -3459,8 +3488,18 @@ export default function StudentsPage() {
                       <label className="inline-flex items-center gap-1.5 font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200 cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={useWeaponPassiveSkill}
-                          onChange={(e) => setUseWeaponPassiveSkill(e.target.checked)}
+                          checked={effectiveBuild.ueStar >= 2}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setBuildState((prev) => ({
+                              ...prev,
+                              star: 5,
+                              ueStar: checked ? Math.max(2, prev.ueStar) : Math.min(1, prev.ueStar),
+                              weaponLevel: checked
+                                ? Math.max(prev.weaponLevel || 40, 40)
+                                : Math.min(30, prev.weaponLevel || 30),
+                            }));
+                          }}
                         />
                         <span>固有武器★2 (PS+)</span>
                       </label>
@@ -3472,47 +3511,49 @@ export default function StudentsPage() {
                 <div className="space-y-3.5">
                   {(() => {
                     const cap = studentCapabilitiesMap.get(selectedStudent.id);
+                    const gearActive = effectiveBuild.gearTier === 2;
+                    const weaponPassiveActive = effectiveBuild.ueStar >= 2;
                     return [
                       {
                         slotKey: "ex" as SkillSlotKey,
                         typeLabel: "EXスキル",
                         badgeColor: "bg-sky-600 text-white",
                         skill: selectedStudent.skills.ex,
-                        lv: exSkillLv,
+                        lv: effectiveBuild.exLv,
                         isEx: true,
                       },
                       {
                         slotKey: "normal" as SkillSlotKey,
                         typeLabel:
-                          useGearNormalSkill && selectedStudent.skills.gearNormal
+                          gearActive && selectedStudent.skills.gearNormal
                             ? "ノーマルスキル+ (愛用品T2)"
                             : "ノーマルスキル",
                         badgeColor:
-                          useGearNormalSkill && selectedStudent.skills.gearNormal
+                          gearActive && selectedStudent.skills.gearNormal
                             ? "bg-pink-600 text-white"
                             : "bg-emerald-600 text-white",
                         skill:
-                          useGearNormalSkill && selectedStudent.skills.gearNormal
+                          gearActive && selectedStudent.skills.gearNormal
                             ? selectedStudent.skills.gearNormal
                             : selectedStudent.skills.normal,
-                        lv: normalSkillLv,
+                        lv: effectiveBuild.normalLv,
                         isEx: false,
                       },
                       {
                         slotKey: "passive" as SkillSlotKey,
                         typeLabel:
-                          useWeaponPassiveSkill && selectedStudent.skills.weaponPassive
+                          weaponPassiveActive && selectedStudent.skills.weaponPassive
                             ? "パッシブスキル+ (固有武器★2)"
                             : "パッシブスキル",
                         badgeColor:
-                          useWeaponPassiveSkill && selectedStudent.skills.weaponPassive
+                          weaponPassiveActive && selectedStudent.skills.weaponPassive
                             ? "bg-indigo-600 text-white"
                             : "bg-amber-500 text-white",
                         skill:
-                          useWeaponPassiveSkill && selectedStudent.skills.weaponPassive
+                          weaponPassiveActive && selectedStudent.skills.weaponPassive
                             ? selectedStudent.skills.weaponPassive
                             : selectedStudent.skills.passive,
-                        lv: passiveSkillLv,
+                        lv: effectiveBuild.passiveLv,
                         isEx: false,
                       },
                       {
@@ -3520,7 +3561,7 @@ export default function StudentsPage() {
                         typeLabel: "サブスキル",
                         badgeColor: "bg-purple-600 text-white",
                         skill: selectedStudent.skills.sub,
-                        lv: subSkillLv,
+                        lv: effectiveBuild.subLv,
                         isEx: false,
                       },
                     ].map((item, idx) => {
