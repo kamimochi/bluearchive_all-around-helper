@@ -104,6 +104,7 @@ import {
   UE_MAX_WEAPON_LEVEL,
   type SkillBuffEffect,
   type StudentBuildState,
+  calcLevelScale,
   calculateStudentStats,
   clampBuildForStudent,
   getBuildPreset,
@@ -641,6 +642,32 @@ const OOPART_CATALOG: { id: number; name: string; icon: string }[] = [
 
 function getOopartIconUrl(icon: string): string {
   return toR2AssetUrl(`https://schaledb.com/images/item/icon/${icon}.webp`);
+}
+
+const LV90_SCALE = calcLevelScale(90);
+
+function getLv90Stat(
+  st: StudentCatalogItem,
+  key: "hp" | "attack" | "defense" | "heal"
+): number {
+  const v100 =
+    key === "hp"
+      ? st.stats.hp100
+      : key === "attack"
+      ? st.stats.attack100
+      : key === "defense"
+      ? st.stats.defense100
+      : st.stats.heal100;
+  if (st.__isIndexOnly) return Math.round(v100 * LV90_SCALE);
+  const v1 =
+    key === "hp"
+      ? st.stats.hp1
+      : key === "attack"
+      ? st.stats.attack1
+      : key === "defense"
+      ? st.stats.defense1
+      : st.stats.heal1;
+  return Math.round(v1 + (v100 - v1) * LV90_SCALE);
 }
 
 function renderSkillDesc(skill: SkillInfo, level: number): string {
@@ -1514,13 +1541,13 @@ export default function StudentsPage() {
         case "altCount":
           return (a.altCount - b.altCount) * dir || a.defaultOrder - b.defaultOrder;
         case "hp":
-          return (a.stats.hp100 - b.stats.hp100) * dir;
+          return (getLv90Stat(a, "hp") - getLv90Stat(b, "hp")) * dir;
         case "attack":
-          return (a.stats.attack100 - b.stats.attack100) * dir;
+          return (getLv90Stat(a, "attack") - getLv90Stat(b, "attack")) * dir;
         case "defense":
-          return (a.stats.defense100 - b.stats.defense100) * dir;
+          return (getLv90Stat(a, "defense") - getLv90Stat(b, "defense")) * dir;
         case "heal":
-          return (a.stats.heal100 - b.stats.heal100) * dir;
+          return (getLv90Stat(a, "heal") - getLv90Stat(b, "heal")) * dir;
         case "cost": {
           const ca = a.skills.ex?.cost?.[4] ?? a.skills.ex?.cost?.[0] ?? 99;
           const cb = b.skills.ex?.cost?.[4] ?? b.skills.ex?.cost?.[0] ?? 99;
@@ -1824,8 +1851,8 @@ export default function StudentsPage() {
         isTheater
           ? "h-full rounded-2xl"
           : visualMode === "sd3d"
-          ? "h-[460px] sm:h-[540px] lg:h-[580px] rounded-xl border border-slate-200/80 shadow-inner"
-          : "h-[360px] sm:h-[460px] lg:h-[520px] rounded-xl border border-slate-200/80 shadow-inner"
+          ? "h-[26rem] sm:h-[31rem] lg:h-[34rem] rounded-xl border border-slate-200/80 shadow-inner"
+          : "h-[22rem] sm:h-[27rem] lg:h-[30.5rem] rounded-xl border border-slate-200/80 shadow-inner"
       }`}
     >
       {/* Mode 1: Standing Sprite Expression Viewer (with Mobile Pinch-Zoom & PC Wheel/Drag) */}
@@ -2367,7 +2394,7 @@ export default function StudentsPage() {
         <section
           className={`${
             mobileView === "detail" ? "hidden lg:flex" : "flex"
-          } lg:col-span-5 bg-white rounded-2xl shadow-xs border-t-2 border-t-[#00aeef] border border-sky-200/80 flex-col lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] overflow-hidden`}
+          } lg:col-span-5 bg-white rounded-2xl shadow-xs border-t-2 border-t-[#00aeef] border border-sky-200/80 flex-col lg:sticky lg:top-[4.25rem] lg:max-h-[calc(100vh-5.25rem)] overflow-hidden`}
         >
           {/* Schale Roster Control Bar */}
           <div className="p-3 sm:p-3.5 border-b border-sky-100 space-y-2.5 bg-sky-50/45">
@@ -2480,10 +2507,10 @@ export default function StudentsPage() {
                     <option value="height">身長順</option>
                     <option value="birthday">誕生日順</option>
                     <option value="age">年齢順</option>
-                    <option value="attack">攻撃力順 (Lv.100)</option>
-                    <option value="hp">最大HP順 (Lv.100)</option>
-                    <option value="defense">防御力順 (Lv.100)</option>
-                    <option value="heal">治癒力順 (Lv.100)</option>
+                    <option value="attack">攻撃力順 (Lv.90)</option>
+                    <option value="hp">最大HP順 (Lv.90)</option>
+                    <option value="defense">防御力順 (Lv.90)</option>
+                    <option value="heal">治癒力順 (Lv.90)</option>
                     <option value="cost">EXコスト順</option>
                   </select>
 
@@ -2661,10 +2688,10 @@ export default function StudentsPage() {
                 else if (sortBy === "birthday") metricBadge = st.birthday;
                 else if (sortBy === "age") metricBadge = st.characterAge;
                 else if (sortBy === "altCount") metricBadge = `別衣装:${st.altCount}`;
-                else if (sortBy === "attack") metricBadge = `ATK:${st.stats.attack100}`;
-                else if (sortBy === "hp") metricBadge = `HP:${st.stats.hp100}`;
-                else if (sortBy === "defense") metricBadge = `DEF:${st.stats.defense100}`;
-                else if (sortBy === "heal") metricBadge = `治癒:${st.stats.heal100}`;
+                else if (sortBy === "attack") metricBadge = `ATK:${getLv90Stat(st, "attack")}`;
+                else if (sortBy === "hp") metricBadge = `HP:${getLv90Stat(st, "hp")}`;
+                else if (sortBy === "defense") metricBadge = `DEF:${getLv90Stat(st, "defense")}`;
+                else if (sortBy === "heal") metricBadge = `治癒:${getLv90Stat(st, "heal")}`;
                 else if (sortBy === "cost") {
                   const c = st.skills.ex?.cost?.[4] ?? st.skills.ex?.cost?.[0] ?? "-";
                   metricBadge = `COST:${c}`;

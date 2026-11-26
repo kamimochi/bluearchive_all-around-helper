@@ -15,6 +15,13 @@ html.dark {
   color-scheme: dark;
 }
 
+/* Slightly zoomed-out (~90%) desktop density for cleaner above-the-fold layout without breaking WebGL/Canvas coordinates */
+@media (min-width: 1024px) {
+  html {
+    font-size: 90%;
+  }
+}
+
 body {
   background-color: var(--ba-bg-main);
   background-image:
