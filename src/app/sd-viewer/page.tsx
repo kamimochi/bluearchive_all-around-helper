@@ -5,7 +5,12 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { SchaleHeader } from "@/components/SchaleHeader";
 import { includesHiragana } from "@/lib/searchQueryParser";
-import { SD_MODEL_CATALOG, getSdModelInfo } from "@/lib/sdModelUrl";
+import {
+  SD_MODEL_CATALOG,
+  SD_EXTRA_MODELS,
+  getSdModelInfo,
+  type SdModelEntry,
+} from "@/lib/sdModelUrl";
 import { SD_DIORAMA_SCENES } from "@/lib/sdDioramaScenes";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { fetchCachedJson } from "@/lib/clientDataCache";
@@ -57,6 +62,21 @@ interface FlatBossModelItem {
 }
 
 type ViewerMode = "solo" | "diorama" | "boss" | "furniture";
+type SoloFilter = "all" | "playable" | "extra";
+
+interface SoloModelItem {
+  key: string;
+  kind: "playable" | "extra";
+  studentId: number;
+  extraId?: string;
+  name: string;
+  fullRuby: string;
+  school: string;
+  club: string;
+  badgeLabel?: string;
+  portraitUrl: string;
+  model: SdModelEntry;
+}
 
 export default function SdViewerPage() {
   const [viewerMode, setViewerMode] = useState<ViewerMode>("solo");
@@ -64,9 +84,10 @@ export default function SdViewerPage() {
     SD_DIORAMA_SCENES[0].id
   );
 
-  // Solo students
+  // Solo students & extra/NPC models
   const [students, setStudents] = useState<SlimStudentEntry[]>([]);
-  const [selectedId, setSelectedId] = useState<number>(10005);
+  const [selectedSoloKey, setSelectedSoloKey] = useState<string>("student:10005");
+  const [soloFilter, setSoloFilter] = useState<SoloFilter>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -123,15 +144,17 @@ export default function SdViewerPage() {
         setStudents(parsed);
 
         if (typeof window !== "undefined") {
-          const idParam = Number(
-            new URLSearchParams(window.location.search).get("id")
-          );
-          if (idParam && parsed.some((s) => s.id === idParam)) {
-            setSelectedId(idParam);
+          const sp = new URLSearchParams(window.location.search);
+          const extraParam = sp.get("extra");
+          const idParam = Number(sp.get("id"));
+          if (extraParam && SD_EXTRA_MODELS.some((e) => e.id === extraParam)) {
+            setSelectedSoloKey(`extra:${extraParam}`);
+          } else if (idParam && parsed.some((s) => s.id === idParam)) {
+            setSelectedSoloKey(`student:${idParam}`);
           } else if (parsed.some((s) => s.id === 10005)) {
-            setSelectedId(10005);
+            setSelectedSoloKey("student:10005");
           } else if (parsed[0]) {
-            setSelectedId(parsed[0].id);
+            setSelectedSoloKey(`student:${parsed[0].id}`);
           }
         }
         setLoading(false);
@@ -220,28 +243,64 @@ export default function SdViewerPage() {
     };
   }, [viewerMode, furnItems.length]);
 
-  const filteredStudents = useMemo(() => {
+  const allSoloItems = useMemo<SoloModelItem[]>(() => {
+    const playable: SoloModelItem[] = [];
+    for (const st of students) {
+      const model = getSdModelInfo(st.id);
+      if (!model) continue;
+      playable.push({
+        key: `student:${st.id}`,
+        kind: "playable",
+        studentId: st.id,
+        name: st.name,
+        fullRuby: st.fullRuby,
+        school: st.school,
+        club: st.club,
+        portraitUrl: `https://schaledb.com/images/student/icon/${st.id}.webp`,
+        model,
+      });
+    }
+    const extras: SoloModelItem[] = SD_EXTRA_MODELS.map((e) => ({
+      key: `extra:${e.id}`,
+      kind: "extra",
+      studentId: 0,
+      extraId: e.id,
+      name: e.name,
+      fullRuby: e.fullRuby,
+      school: e.school,
+      club: e.club,
+      badgeLabel: e.badgeLabel,
+      portraitUrl: e.portraitUrl,
+      model: {
+        file: e.file,
+        sizeKB: e.sizeKB,
+        source: e.source,
+      },
+    }));
+    return [...playable, ...extras];
+  }, [students]);
+
+  const filteredSoloItems = useMemo(() => {
     const q = searchQuery.trim();
-    if (!q) return students;
-    return students.filter((st) =>
-      includesHiragana(`${st.name} ${st.fullRuby} ${st.school} ${st.club}`, q)
-    );
-  }, [students, searchQuery]);
+    return allSoloItems.filter((item) => {
+      if (soloFilter === "playable" && item.kind !== "playable") return false;
+      if (soloFilter === "extra" && item.kind !== "extra") return false;
+      if (!q) return true;
+      return includesHiragana(
+        `${item.name} ${item.fullRuby} ${item.school} ${item.club} ${item.badgeLabel || ""}`,
+        q
+      );
+    });
+  }, [allSoloItems, soloFilter, searchQuery]);
 
-  const activeStudent = useMemo(() => {
+  const activeSoloItem = useMemo<SoloModelItem | null>(() => {
     return (
-      students.find((s) => s.id === selectedId) ||
-      students[0] || {
-        id: 10005,
-        name: "ホシノ",
-        fullRuby: "ほしの",
-        school: "アビドス",
-        club: "対策委員会",
-      }
+      allSoloItems.find((x) => x.key === selectedSoloKey) ||
+      allSoloItems[0] ||
+      null
     );
-  }, [students, selectedId]);
+  }, [allSoloItems, selectedSoloKey]);
 
-  const activeModel = getSdModelInfo(activeStudent.id);
   const activeDiorama =
     SD_DIORAMA_SCENES.find((s) => s.id === selectedSceneId) ||
     SD_DIORAMA_SCENES[0];
@@ -307,6 +366,21 @@ export default function SdViewerPage() {
     }
   };
 
+  const handleSelectSoloItem = (item: SoloModelItem) => {
+    setSelectedSoloKey(item.key);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (item.kind === "extra" && item.extraId) {
+        url.searchParams.set("extra", item.extraId);
+        url.searchParams.delete("id");
+      } else {
+        url.searchParams.set("id", String(item.studentId));
+        url.searchParams.delete("extra");
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#f3f7fa] text-slate-800">
       <SchaleHeader
@@ -337,9 +411,17 @@ export default function SdViewerPage() {
               <Armchair className="w-3.5 h-3.5 text-amber-600" />
               <span>家具・アイテム図鑑へ</span>
             </Link>
+          ) : viewerMode === "solo" && activeSoloItem?.kind === "extra" ? (
+            <Link
+              href="/gallery"
+              className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#00aeef]" />
+              <span>ギャラリーを見る</span>
+            </Link>
           ) : (
             <Link
-              href={`/students?id=${activeStudent.id}`}
+              href={`/students?id=${activeSoloItem?.studentId || 10005}`}
               className="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 text-xs font-bold flex items-center gap-1.5 transition"
             >
               <Users className="w-3.5 h-3.5 text-[#00aeef]" />
@@ -365,7 +447,7 @@ export default function SdViewerPage() {
               <Box className="w-3.5 h-3.5" />
               <span>単体 SD 3D</span>
               <span className={`text-[10px] px-1.5 rounded-full ${viewerMode === "solo" ? "bg-white/25 text-white" : "bg-sky-50 text-sky-700"}`}>
-                {students.length || 281}名
+                {allSoloItems.length || 281 + SD_EXTRA_MODELS.length}名
               </span>
             </button>
 
@@ -437,7 +519,7 @@ export default function SdViewerPage() {
             <div className="p-3 border-b border-sky-100 space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#163a63]">
                 <Box className="w-4 h-4 text-[#00aeef]" />
-                SD 3D 対応生徒 ({filteredStudents.length} / {students.length}名)
+                SD 3D 対応モデル ({filteredSoloItems.length} / {allSoloItems.length}体)
               </div>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -458,6 +540,41 @@ export default function SdViewerPage() {
                   </button>
                 )}
               </div>
+              <div className="flex items-center gap-1 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setSoloFilter("all")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                    soloFilter === "all"
+                      ? "bg-[#00aeef] text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-sky-50"
+                  }`}
+                >
+                  すべて ({allSoloItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSoloFilter("playable")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                    soloFilter === "playable"
+                      ? "bg-[#00aeef] text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-sky-50"
+                  }`}
+                >
+                  実装済み ({students.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSoloFilter("extra")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                    soloFilter === "extra"
+                      ? "bg-[#00aeef] text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-sky-50"
+                  }`}
+                >
+                  未実装・NPC ({SD_EXTRA_MODELS.length})
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
@@ -465,15 +582,19 @@ export default function SdViewerPage() {
                 <div className="p-6 text-center text-xs font-bold text-slate-400">
                   生徒一覧を読み込み中...
                 </div>
+              ) : filteredSoloItems.length === 0 ? (
+                <div className="p-6 text-center text-xs font-bold text-slate-400">
+                  該当するモデルがありません
+                </div>
               ) : (
-                filteredStudents.map((st) => {
-                  const active = st.id === activeStudent.id;
-                  const info = getSdModelInfo(st.id);
+                filteredSoloItems.map((item) => {
+                  const active = activeSoloItem?.key === item.key;
+                  const isNpcBadge = item.badgeLabel === "未実装" || item.badgeLabel === "NPC";
                   return (
                     <button
-                      key={st.id}
+                      key={item.key}
                       type="button"
-                      onClick={() => setSelectedId(st.id)}
+                      onClick={() => handleSelectSoloItem(item)}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl border text-left transition cursor-pointer ${
                         active
                           ? "bg-sky-50 border-[#00aeef] ring-1 ring-[#00aeef]/40"
@@ -482,26 +603,41 @@ export default function SdViewerPage() {
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={toR2AssetUrl(
-                          `https://schaledb.com/images/student/icon/${st.id}.webp`
-                        )}
-                        alt={st.name}
+                        src={toR2AssetUrl(item.portraitUrl)}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.src !== item.portraitUrl) {
+                            img.src = item.portraitUrl;
+                          }
+                        }}
+                        alt={item.name}
                         loading="lazy"
-                        className="w-8 h-8 rounded-full object-cover bg-slate-100 shrink-0"
+                        className="w-8 h-8 rounded-full object-cover object-top bg-slate-100 shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-black text-slate-800 truncate">
-                          {st.name}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs font-black text-slate-800 truncate">
+                            {item.name}
+                          </span>
+                          {item.badgeLabel && (
+                            <span
+                              className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                                isNpcBadge
+                                  ? "bg-amber-100 text-amber-800 border border-amber-200/80"
+                                  : "bg-slate-100 text-slate-600 border border-slate-200/80"
+                              }`}
+                            >
+                              {item.badgeLabel}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[10px] text-slate-500 truncate">
-                          {st.school} / {st.club}
+                          {item.school} / {item.club}
                         </div>
                       </div>
-                      {info && (
-                        <span className="text-[9.5px] font-mono text-slate-400 shrink-0">
-                          {(info.sizeKB / 1024).toFixed(1)}MB
-                        </span>
-                      )}
+                      <span className="text-[9.5px] font-mono text-slate-400 shrink-0">
+                        {(item.model.sizeKB / 1024).toFixed(1)}MB
+                      </span>
                     </button>
                   );
                 })
@@ -510,12 +646,12 @@ export default function SdViewerPage() {
           </aside>
 
           <section className="lg:col-span-8 bg-white rounded-2xl border border-sky-200/80 shadow-2xs overflow-hidden h-[560px] lg:h-[calc(100vh-160px)] flex flex-col">
-            {activeModel ? (
+            {activeSoloItem ? (
               <SdModelViewer
-                studentId={activeStudent.id}
-                studentName={activeStudent.name}
-                modelFile={activeModel.file}
-                sizeKB={activeModel.sizeKB}
+                studentId={activeSoloItem.studentId}
+                studentName={activeSoloItem.name}
+                modelFile={activeSoloItem.model.file}
+                sizeKB={activeSoloItem.model.sizeKB}
                 compact={false}
                 showPopoutLink={false}
               />

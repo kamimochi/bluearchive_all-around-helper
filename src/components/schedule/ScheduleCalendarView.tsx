@@ -6,8 +6,10 @@ import {
   BarChart3,
   Cake,
   CalendarCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   ExternalLink,
   LayoutGrid,
@@ -70,6 +72,12 @@ type MonthBand =
       key: string;
       anchorStart: number;
       kind: "misc_row";
+      items: ScheduleItem[];
+    }
+  | {
+      key: string;
+      anchorStart: number;
+      kind: "campaign_group";
       items: ScheduleItem[];
     };
 
@@ -255,6 +263,7 @@ function buildMonthlyCardBands(
   for (const m of miscItems) {
     const p = getJstParts(m.startAt);
     const { tier, subRank } = getScheduleCategoryTier(m);
+    const isCamp = m.category === "campaign" && !m.isPermanentAddition;
     rawEntries.push({
       month: p.month,
       anchorStart: m.startAt,
@@ -263,9 +272,9 @@ function buildMonthlyCardBands(
       subRank,
       orderWeight: 2,
       band: {
-        key: `misc-${m.id}`,
+        key: `${isCamp ? "camp" : "misc"}-${m.id}`,
         anchorStart: m.startAt,
-        kind: "misc_row",
+        kind: isCamp ? "campaign_group" : "misc_row",
         items: [m],
       },
     });
@@ -295,7 +304,22 @@ function buildMonthlyCardBands(
       );
     });
     const merged: MonthBand[] = [];
+    let monthCampaignBand: Extract<MonthBand, { kind: "campaign_group" }> | null = null;
     for (const ent of entries) {
+      if (ent.band.kind === "campaign_group") {
+        if (!monthCampaignBand) {
+          monthCampaignBand = {
+            key: `campgrp-${year}-${monthNum}`,
+            anchorStart: ent.band.anchorStart,
+            kind: "campaign_group",
+            items: [...ent.band.items],
+          };
+          merged.push(monthCampaignBand);
+        } else {
+          monthCampaignBand.items.push(...ent.band.items);
+        }
+        continue;
+      }
       const prev = merged[merged.length - 1];
       if (ent.band.kind === "misc_row" && prev && prev.kind === "misc_row") {
         prev.items.push(...ent.band.items);
@@ -334,6 +358,10 @@ export default function ScheduleCalendarView({
   const [expandedMonthBirthdayKey, setExpandedMonthBirthdayKey] = useState<string | null>(
     null
   );
+  const [campaignsExpanded, setCampaignsExpanded] = useState<boolean>(false);
+  const [expandedCampaignMonths, setExpandedCampaignMonths] = useState<
+    Record<string, boolean>
+  >({});
 
   useEffect(() => {
     let cancelled = false;
@@ -507,7 +535,12 @@ export default function ScheduleCalendarView({
     return count;
   }, [windowDays, birthdaysByKey]);
 
-  const { ganttRows, permLinkedGachaIds, eventLinkedGachaIds } = useMemo(() => {
+  const {
+    ganttEntries,
+    campaignRows,
+    permLinkedGachaIds,
+    eventLinkedGachaIds,
+  } = useMemo(() => {
     const visible = filteredItems.filter((item) => {
       if (item.isPermanentPool) return false;
       const startDayUnix = getJstDayStartUnix(item.startAt);
@@ -546,12 +579,21 @@ export default function ScheduleCalendarView({
     const otherPerms = visible
       .filter((i) => i.isPermanentAddition && i.additionKind !== "イベント常設化")
       .sort(sortByStart);
+    const campaignRowsList = visible
+      .filter((i) => !i.isPermanentAddition && i.category === "campaign")
+      .sort(
+        (a, b) =>
+          getStatusRank(a) - getStatusRank(b) ||
+          getJstDayStartUnix(a.startAt) - getJstDayStartUnix(b.startAt) ||
+          a.id.localeCompare(b.id)
+      );
     const otherTimed = visible
       .filter(
         (i) =>
           !i.isPermanentAddition &&
           i.category !== "event" &&
-          i.category !== "gacha"
+          i.category !== "gacha" &&
+          i.category !== "campaign"
       )
       .sort(sortByStart);
 
@@ -560,7 +602,35 @@ export default function ScheduleCalendarView({
     const permGachaSet = new Set<string>();
     const eventGachaSet = new Set<string>();
 
-    // イベント常設化と同日開始のピックアップを紐付ける
+    // Pass 1: Bind all timed gachas that explicitly declare eventSchaleId to their matching Event FIRST
+    const eventLinkedGachasMap = new Map<string, ScheduleItem[]>();
+    for (const g of gachas) {
+      if (!g.eventSchaleId) continue;
+      const overlapping = timedEvents.filter(
+        (ev) =>
+          ev.eventSchaleId === g.eventSchaleId &&
+          g.startAt < ev.endAt + 3 * 86400 &&
+          g.endAt > ev.startAt - 2 * 86400
+      );
+      const chosen =
+        overlapping.sort(
+          (a, b) => Math.abs(a.startAt - g.startAt) - Math.abs(b.startAt - g.startAt)
+        )[0] ||
+        timedEvents.find(
+          (ev) =>
+            ev.eventSchaleId === g.eventSchaleId &&
+            Math.abs(ev.startAt - g.startAt) <= 18 * 86400
+        );
+      if (chosen) {
+        const list = eventLinkedGachasMap.get(chosen.id) || [];
+        list.push(g);
+        eventLinkedGachasMap.set(chosen.id, list);
+        consumedGachas.add(g.id);
+        eventGachaSet.add(g.id);
+      }
+    }
+
+    // Pass 2: イベント常設化と同日開始のピックアップを紐付ける（eventSchaleId不一致や既紐付けは除外）
     const permLinkedGachasMap = new Map<string, ScheduleItem[]>();
     const pickupLinkedPermEvents: ScheduleItem[] = [];
     const standalonePermEvents: ScheduleItem[] = [];
@@ -568,7 +638,10 @@ export default function ScheduleCalendarView({
     for (const permEv of permEvents) {
       const permDay = getJstDayStartUnix(permEv.startAt);
       const sameDayGachas = gachas.filter(
-        (g) => !consumedGachas.has(g.id) && getJstDayStartUnix(g.startAt) === permDay
+        (g) =>
+          !consumedGachas.has(g.id) &&
+          (!g.eventSchaleId || g.eventSchaleId === permEv.eventSchaleId) &&
+          getJstDayStartUnix(g.startAt) === permDay
       );
       if (sameDayGachas.length > 0) {
         pickupLinkedPermEvents.push(permEv);
@@ -582,6 +655,10 @@ export default function ScheduleCalendarView({
       }
     }
 
+    type GanttEntry =
+      | { kind: "item"; item: ScheduleItem }
+      | { kind: "campaign_toggle" };
+
     const groups: {
       endedRank: number;
       tier: number;
@@ -589,35 +666,33 @@ export default function ScheduleCalendarView({
       subRank: number;
       anchorDay: number;
       key: string;
-      rows: ScheduleItem[];
+      entries: GanttEntry[];
     }[] = [];
 
-    // 1. 最上位: 現在開催中のストーリーイベント＋付随ピックアップ＆期間内常設化
+    // 1. 最上位: ストーリーイベント＋結びついた全ピックアップ＆期間内常設化（終了済みPUもイベント配下に保持）
     for (const ev of timedEvents) {
       const evStartDay = getJstDayStartUnix(ev.startAt);
       const evEndDay = getJstDayStartUnix(ev.endAt);
       const evStatus = getStatusRank(ev);
-      const evEnded = evStatus === 2;
-      const rows: ScheduleItem[] = [ev];
+      const linkedGachas = [...(eventLinkedGachasMap.get(ev.id) || [])];
 
-      const startGachas = gachas.filter((g) => {
-        if (consumedGachas.has(g.id)) return false;
-        // 開催中のイベント内でも、すでに終了した第1弾PU等は下側の終了済みエリアへ送る
-        if (!evEnded && getStatusRank(g) === 2) return false;
-        const gDay = getJstDayStartUnix(g.startAt);
-        return (
-          gDay === evStartDay ||
-          (g.eventSchaleId &&
-            ev.eventSchaleId &&
-            g.eventSchaleId === ev.eventSchaleId &&
-            gDay <= evEndDay)
-        );
-      });
-      for (const g of startGachas) {
-        consumedGachas.add(g.id);
-        eventGachaSet.add(g.id);
-        rows.push(g);
+      // Unlinked date-window fallback (strictly < ev.endAt so next-event 11:00 banners are never stolen)
+      for (const g of gachas) {
+        if (consumedGachas.has(g.id) || g.eventSchaleId) continue;
+        if (g.startAt >= ev.startAt - 86400 && g.startAt < ev.endAt) {
+          consumedGachas.add(g.id);
+          eventGachaSet.add(g.id);
+          linkedGachas.push(g);
+        }
       }
+      linkedGachas.sort(
+        (a, b) => a.startAt - b.startAt || a.id.localeCompare(b.id)
+      );
+
+      const entries: GanttEntry[] = [
+        { kind: "item", item: ev },
+        ...linkedGachas.map((g): GanttEntry => ({ kind: "item", item: g })),
+      ];
 
       const enclosedPerms = pickupLinkedPermEvents.filter((p) => {
         if (consumedPerms.has(p.id)) return false;
@@ -626,33 +701,23 @@ export default function ScheduleCalendarView({
       });
       for (const p of enclosedPerms) {
         consumedPerms.add(p.id);
-        rows.push(p);
+        entries.push({ kind: "item", item: p });
         for (const pg of permLinkedGachasMap.get(p.id) || []) {
-          rows.push(pg);
+          entries.push({ kind: "item", item: pg });
         }
       }
 
-      const midGachas = gachas.filter((g) => {
-        if (consumedGachas.has(g.id)) return false;
-        if (!evEnded && getStatusRank(g) === 2) return false;
-        const gDay = getJstDayStartUnix(g.startAt);
-        return gDay > evStartDay && gDay <= evEndDay;
-      });
-      for (const g of midGachas) {
-        consumedGachas.add(g.id);
-        eventGachaSet.add(g.id);
-        rows.push(g);
-      }
-
-      const tier = !viewingCurrentWindow ? 0 : evStatus === 0 ? 0 : 9;
+      const hasLiveGacha = linkedGachas.some((g) => getStatusRank(g) === 0);
+      const effectiveStatus = evStatus === 0 || hasLiveGacha ? 0 : evStatus;
+      const tier = !viewingCurrentWindow ? 0 : effectiveStatus === 0 ? 0 : 9;
       groups.push({
-        endedRank: evStatus === 2 ? 1 : 0,
+        endedRank: effectiveStatus === 2 ? 1 : 0,
         tier,
-        statusRank: evStatus,
+        statusRank: effectiveStatus,
         subRank: 0,
         anchorDay: evStartDay,
         key: ev.id,
-        rows,
+        entries,
       });
     }
 
@@ -673,11 +738,11 @@ export default function ScheduleCalendarView({
         subRank: 0,
         anchorDay: getJstDayStartUnix(p.startAt),
         key: p.id,
-        rows,
+        entries: rows.map((item) => ({ kind: "item", item })),
       });
     }
 
-    // 3. イベントに紐付かないピックアップ（および終了済みPU）
+    // 3. イベントに紐付かないピックアップ
     for (const g of gachas) {
       if (consumedGachas.has(g.id)) continue;
       const st = getStatusRank(g);
@@ -689,7 +754,7 @@ export default function ScheduleCalendarView({
         subRank: 1,
         anchorDay: getJstDayStartUnix(g.startAt),
         key: g.id,
-        rows: [g],
+        entries: [{ kind: "item", item: g }],
       });
     }
 
@@ -705,7 +770,7 @@ export default function ScheduleCalendarView({
           subRank: perm.category === "custom" ? 0 : 1,
           anchorDay,
           key: perm.id,
-          rows: [perm],
+          entries: [{ kind: "item", item: perm }],
         });
       } else {
         groups.push({
@@ -715,7 +780,7 @@ export default function ScheduleCalendarView({
           subRank: isStoryAdditionItem(perm) ? 0 : 1,
           anchorDay,
           key: perm.id,
-          rows: [perm],
+          entries: [{ kind: "item", item: perm }],
         });
       }
     }
@@ -734,8 +799,6 @@ export default function ScheduleCalendarView({
         tier = 6;
       } else if (item.category === "limit_break") {
         tier = 7;
-      } else if (item.category === "campaign") {
-        tier = 8;
       } else if (isTacticalChallengeItem(item)) {
         tier = 9;
       } else if (item.category === "custom") {
@@ -749,12 +812,25 @@ export default function ScheduleCalendarView({
       groups.push({
         endedRank: st === 2 ? 1 : 0,
         tier,
-        // Keep active raids at the top of each category tier, upcoming next, and already ended grouped cleanly at the bottom
         statusRank: st,
         subRank,
         anchorDay: getJstDayStartUnix(item.startAt),
         key: item.id,
-        rows: [item],
+        entries: [{ kind: "item", item }],
+      });
+    }
+
+    // 6. キャンペーンまとめ行（折りたたみ式プルダウン）
+    if (campaignRowsList.length > 0) {
+      const hasNonEndedCamp = campaignRowsList.some((c) => getStatusRank(c) < 2);
+      groups.push({
+        endedRank: hasNonEndedCamp ? 0 : 1,
+        tier: 8,
+        statusRank: campaignRowsList.some((c) => getStatusRank(c) === 0) ? 0 : 1,
+        subRank: 0,
+        anchorDay: getJstDayStartUnix(campaignRowsList[0].startAt),
+        key: "__campaign_toggle__",
+        entries: [{ kind: "campaign_toggle" }],
       });
     }
 
@@ -768,10 +844,9 @@ export default function ScheduleCalendarView({
         a.key.localeCompare(b.key)
     );
 
-    const orderedRows = groups.flatMap((g) => g.rows);
-
     return {
-      ganttRows: orderedRows,
+      ganttEntries: groups.flatMap((g) => g.entries),
+      campaignRows: campaignRowsList,
       permLinkedGachaIds: permGachaSet,
       eventLinkedGachaIds: eventGachaSet,
     };
@@ -1287,12 +1362,12 @@ export default function ScheduleCalendarView({
                 <span>誕生日 {showBirthdays ? "ON" : "OFF"}</span>
               </button>
               <span className="text-[11px] font-bold text-slate-500">
-                {ganttRows.length} 件
+                {ganttEntries.length} 件
               </span>
             </div>
           </div>
 
-          {ganttRows.length === 0 && (!showBirthdays || windowBirthdayCount === 0) ? (
+          {ganttEntries.length === 0 && (!showBirthdays || windowBirthdayCount === 0) ? (
             <div className="py-14 text-center text-xs text-slate-400">
               {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}{" "}
               の該当スケジュールはありません。
@@ -1436,7 +1511,180 @@ export default function ScheduleCalendarView({
                     </div>
                   )}
 
-                  {ganttRows.map((item) => {
+                  {ganttEntries.map((entry) => {
+                    if (entry.kind === "campaign_toggle") {
+                      const liveCampCount = campaignRows.filter(
+                        (c) => c.startAt <= nowUnix && c.endAt >= nowUnix
+                      ).length;
+                      return (
+                        <React.Fragment key="__campaign_group__">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setCampaignsExpanded((v) => !v)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setCampaignsExpanded((v) => !v);
+                              }
+                            }}
+                            className="flex items-stretch bg-amber-50/45 hover:bg-amber-50/80 transition cursor-pointer shadow-[inset_4px_0_0_0_#f59e0b]"
+                          >
+                            <div className="w-56 sm:w-64 shrink-0 px-3 py-2 border-r border-sky-100 flex items-center justify-between gap-2 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 shrink-0 flex items-center justify-center text-[10px] font-black">
+                                  2倍
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-black text-amber-900 truncate">
+                                    キャンペーン一覧
+                                  </div>
+                                  <div className="text-[10px] font-bold text-amber-700/80">
+                                    {liveCampCount > 0 ? `開催中 ${liveCampCount}件 / ` : ""}
+                                    全{campaignRows.length}件
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="p-1 rounded-full bg-white border border-amber-200 text-amber-700 shrink-0">
+                                {campaignsExpanded ? (
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                )}
+                              </span>
+                            </div>
+
+                            <div className="flex-1 relative py-2.5 flex items-center overflow-hidden">
+                              <div
+                                className="absolute inset-0 grid pointer-events-none"
+                                style={{
+                                  gridTemplateColumns: `repeat(${WINDOW_DAYS}, minmax(0, 1fr))`,
+                                }}
+                              >
+                                {windowDays.map((d) => (
+                                  <div
+                                    key={d.index}
+                                    className={`border-r border-sky-50/70 last:border-r-0 ${
+                                      d.isToday ? "bg-sky-100/45" : ""
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <div className="relative z-10 w-full h-5 mx-2">
+                                {campaignRows.slice(0, 12).map((c) => {
+                                  const sIdx = Math.max(
+                                    0,
+                                    Math.min(
+                                      WINDOW_DAYS - 1,
+                                      Math.round((getJstDayStartUnix(c.startAt) - windowStartUnix) / 86400)
+                                    )
+                                  );
+                                  const eIdx = Math.max(
+                                    sIdx,
+                                    Math.min(
+                                      WINDOW_DAYS - 1,
+                                      Math.round((getJstDayStartUnix(c.endAt) - windowStartUnix) / 86400)
+                                    )
+                                  );
+                                  const lPct = (sIdx / WINDOW_DAYS) * 100;
+                                  const wPct = ((eIdx - sIdx + 1) / WINDOW_DAYS) * 100;
+                                  return (
+                                    <div
+                                      key={c.id}
+                                      className="absolute top-1.5 h-2 rounded-full bg-amber-400/55 border border-amber-500/40"
+                                      style={{ left: `${lPct}%`, width: `${wPct}%` }}
+                                    />
+                                  );
+                                })}
+                                <span className="relative z-20 inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/90 border border-amber-200 text-[10px] font-bold text-amber-800 shadow-2xs">
+                                  {campaignsExpanded
+                                    ? "▲ キャンペーン詳細を折りたたむ"
+                                    : "▼ クリックしてキャンペーンを展開"}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {campaignsExpanded &&
+                            campaignRows.map((item) => {
+                              const meta = SCHEDULE_CATEGORY_META[item.category];
+                              const rawStartIdx = Math.round(
+                                (getJstDayStartUnix(item.startAt) - windowStartUnix) / 86400
+                              );
+                              const rawEndIdx = Math.round(
+                                (getJstDayStartUnix(item.endAt) - windowStartUnix) / 86400
+                              );
+                              const clampedStartIdx = Math.max(0, Math.min(WINDOW_DAYS - 1, rawStartIdx));
+                              const clampedEndIdx = Math.max(clampedStartIdx, Math.min(WINDOW_DAYS - 1, rawEndIdx));
+                              const leftPct = (clampedStartIdx / WINDOW_DAYS) * 100;
+                              const widthPct = ((clampedEndIdx - clampedStartIdx + 1) / WINDOW_DAYS) * 100;
+                              const clippedLeft = rawStartIdx < 0;
+                              const clippedRight = rawEndIdx >= WINDOW_DAYS;
+                              const rowHeadline = getScheduleHeadline(item);
+                              const isSelected = selectedItem?.id === item.id;
+                              return (
+                                <div
+                                  key={item.id}
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => selectScheduleItem(isSelected ? null : item)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      selectScheduleItem(isSelected ? null : item);
+                                    }
+                                  }}
+                                  className={`flex items-stretch transition cursor-pointer shadow-[inset_4px_0_0_0_#fcd34d] ${
+                                    isSelected ? "bg-sky-200/70" : "bg-amber-50/20 hover:bg-amber-50/50"
+                                  }`}
+                                >
+                                  <div className="w-56 sm:w-64 shrink-0 pl-5 pr-3 py-1.5 border-r border-sky-100 flex items-center gap-2 min-w-0">
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9.5px] font-black shrink-0">
+                                      {item.tag || "2倍"}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="text-[11px] font-bold text-slate-700 truncate">
+                                        {rowHeadline}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex-1 relative py-2 flex items-center overflow-hidden">
+                                    <div
+                                      className="absolute inset-0 grid pointer-events-none"
+                                      style={{ gridTemplateColumns: `repeat(${WINDOW_DAYS}, minmax(0, 1fr))` }}
+                                    >
+                                      {windowDays.map((d) => (
+                                        <div
+                                          key={d.index}
+                                          className={`border-r border-sky-50/70 last:border-r-0 ${
+                                            d.isToday ? "bg-sky-100/45" : ""
+                                          }`}
+                                        />
+                                      ))}
+                                    </div>
+                                    <div
+                                      className={`relative z-20 h-5 flex items-center px-2 text-[10px] font-bold shadow-2xs transition ${getItemBarStyle(
+                                        item
+                                      )} ${clippedLeft ? "rounded-l-none" : "rounded-l-full"} ${
+                                        clippedRight ? "rounded-r-none" : "rounded-r-full"
+                                      }`}
+                                      style={{ marginLeft: `${leftPct}%`, width: `${widthPct}%` }}
+                                      title={`${rowHeadline} (${formatJstDateTime(item.startAt)} 〜 ${formatJstDateTime(item.endAt)})`}
+                                    >
+                                      <span className="truncate">
+                                        {clippedLeft ? "← " : ""}
+                                        {formatJstDate(item.startAt).slice(5)}〜{formatJstDate(item.endAt).slice(5)}
+                                        {clippedRight ? " →" : ""}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                        </React.Fragment>
+                      );
+                    }
+
+                    const item = entry.item;
                     const meta = SCHEDULE_CATEGORY_META[item.category];
                     const rawStartIdx = Math.round(
                       (getJstDayStartUnix(item.startAt) - windowStartUnix) /
@@ -2089,6 +2337,91 @@ export default function ScheduleCalendarView({
                                 );
                               })}
                             </div>
+                          </div>
+                        );
+                      }
+
+                      if (band.kind === "campaign_group") {
+                        const isOpen = Boolean(expandedCampaignMonths[band.key]);
+                        const liveCount = band.items.filter(
+                          (c) => c.startAt <= nowUnix && c.endAt >= nowUnix
+                        ).length;
+                        return (
+                          <div
+                            key={band.key}
+                            className="rounded-2xl bg-amber-50/45 border border-amber-200/80 overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedCampaignMonths((prev) => ({
+                                  ...prev,
+                                  [band.key]: !prev[band.key],
+                                }))
+                              }
+                              className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-amber-50/80 transition cursor-pointer"
+                            >
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-black shrink-0">
+                                  キャンペーン
+                                </span>
+                                <span className="text-xs font-black text-amber-950">
+                                  {liveCount > 0 ? `開催中 ${liveCount}件 · ` : ""}全{band.items.length}件
+                                </span>
+                                {!isOpen && (
+                                  <span className="text-[11px] font-semibold text-amber-800/75 truncate max-w-md">
+                                    ({band.items.slice(0, 3).map((c) => c.title).join("・")}
+                                    {band.items.length > 3 ? " 他" : ""})
+                                  </span>
+                                )}
+                              </div>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 shrink-0">
+                                <span>{isOpen ? "折りたたむ" : "展開して見る"}</span>
+                                {isOpen ? (
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                ) : (
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                )}
+                              </span>
+                            </button>
+
+                            {isOpen && (
+                              <div className="p-3 pt-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 border-t border-amber-200/60 bg-white/50">
+                                {band.items.map((item) => {
+                                  const meta = SCHEDULE_CATEGORY_META[item.category];
+                                  const campTheme = getCampaignTheme(item.title, item.tag);
+                                  const isSel = selectedItem?.id === item.id;
+                                  return (
+                                    <button
+                                      key={item.id}
+                                      type="button"
+                                      onClick={() => selectScheduleItem(isSel ? null : item)}
+                                      className={`text-left rounded-xl border p-2.5 transition flex gap-2.5 items-center cursor-pointer ${
+                                        isSel
+                                          ? "border-[#00aeef] ring-2 ring-sky-200 bg-white"
+                                          : campTheme?.cardClass || "border-amber-200 bg-white hover:border-amber-400"
+                                      }`}
+                                    >
+                                      {campTheme ? (
+                                        <span className={`px-2 py-1 rounded-lg text-[10px] font-black shrink-0 ${campTheme.badgeClass}`}>
+                                          {item.tag || "2倍"}
+                                        </span>
+                                      ) : (
+                                        <span className={`w-2 h-8 rounded-full shrink-0 ${meta.dotColor}`} />
+                                      )}
+                                      <div className="min-w-0 flex-1 space-y-0.5">
+                                        <div className="text-[10.5px] font-semibold text-slate-500">
+                                          {formatJstDate(item.startAt).slice(5)} 〜 {formatJstDate(item.endAt).slice(5)}
+                                        </div>
+                                        <div className="text-xs font-black text-slate-800 truncate">
+                                          {getScheduleHeadline(item)}
+                                        </div>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
                         );
                       }
