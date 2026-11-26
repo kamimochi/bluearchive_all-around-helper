@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback, useDeferredValue } from "react";
 import Link from "next/link";
 import eventsCatalogRaw from "@/lib/eventsCatalog.json";
 import { SchaleHeader } from "@/components/SchaleHeader";
@@ -211,6 +211,7 @@ export default function GalleryPage() {
 
   // Filters & Default Sort = 50音順 ("name")
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [charSubFilter, setCharSubFilter] = useState<
     "all" | "unimpl_outfit" | "unimpl_student"
   >("all");
@@ -467,7 +468,7 @@ export default function GalleryPage() {
     if (activeTab !== "characters" && activeTab !== "mobs") return [];
     const source = activeTab === "characters" ? charactersData : mobsData;
     const subFilter = activeTab === "characters" ? charSubFilter : mobSubFilter;
-    const q = searchQuery.trim();
+    const q = deferredSearchQuery.trim();
 
     const list = source.filter((item) => {
       if (
@@ -525,7 +526,7 @@ export default function GalleryPage() {
     mobSubFilter,
     storyCatFilter,
     locationFilter,
-    searchQuery,
+    deferredSearchQuery,
     sortOrder,
     showWounded,
   ]);
@@ -534,7 +535,7 @@ export default function GalleryPage() {
   const filteredImages = useMemo(() => {
     if (activeTab !== "stills" && activeTab !== "backgrounds") return [];
     const source = activeTab === "stills" ? stillsData : backgroundsData;
-    const q = searchQuery.trim();
+    const q = deferredSearchQuery.trim();
 
     const list = source.filter((item) => {
       if (activeTab === "stills") {
@@ -604,7 +605,7 @@ export default function GalleryPage() {
     pvGroupFilter,
     storyCatFilter,
     locationFilter,
-    searchQuery,
+    deferredSearchQuery,
     sortOrder,
   ]);
 

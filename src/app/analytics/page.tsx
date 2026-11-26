@@ -6,7 +6,7 @@ import SchaleHeader from "@/components/SchaleHeader";
 import { LabSubNav } from "@/components/lab/LabSubNav";
 import { includesHiragana } from "@/lib/searchQueryParser";
 import { fetchCachedJson, fetchCachedJsonStrict } from "@/lib/clientDataCache";
-import { useGlobalBgmJukebox } from "@/components/BgmJukeboxModal";
+import { useGlobalBgmJukebox } from "@/components/GlobalBgmJukeboxProvider";
 import type { ScheduleCatalogData, ScheduleItem } from "@/types/schedule";
 import {
   fetchScheduleCatalog,

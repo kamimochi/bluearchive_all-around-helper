@@ -1,14 +1,20 @@
 "use client";
 
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import {
+  type BgmJukeboxRuntimeApi,
+  type BgmJukeboxRuntimeState,
+  type BgmTrack,
+  GlobalBgmJukeboxProvider,
+  BgmJukeboxModal,
+  useGlobalBgmJukebox,
+} from "./GlobalBgmJukeboxProvider";
 import { parseSearchQuery, matchesParsedQuery } from "@/lib/searchQueryParser";
 import { isR2AssetUrl, toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
 import {
@@ -26,13 +32,8 @@ import {
   X,
 } from "lucide-react";
 
-export interface BgmTrack {
-  trackNo: number | null;
-  title: string;
-  artist: string;
-  file: string;
-  src: string;
-}
+export type { BgmTrack };
+export { GlobalBgmJukeboxProvider, BgmJukeboxModal, useGlobalBgmJukebox };
 
 let cachedBgmTracks: BgmTrack[] | null = null;
 let bgmCatalogPromise: Promise<BgmTrack[]> | null = null;
@@ -74,26 +75,12 @@ function setAmbientAudioSession(): void {
   }
 }
 
-interface GlobalBgmJukeboxContextValue {
-  openModal: (onPageClose?: () => void) => void;
-  closeModal: () => void;
-  modalOpen: boolean;
-  currentTrack: BgmTrack | null;
-  isPlaying: boolean;
-  togglePlayPause: () => void;
-}
-
-const GlobalBgmJukeboxContext =
-  createContext<GlobalBgmJukeboxContextValue | null>(null);
-
-export function useGlobalBgmJukebox() {
-  return useContext(GlobalBgmJukeboxContext);
-}
-
-export function GlobalBgmJukeboxProvider({
-  children,
+export function BgmJukeboxRuntime({
+  onRegisterApi,
+  onStateChange,
 }: {
-  children: React.ReactNode;
+  onRegisterApi: (api: BgmJukeboxRuntimeApi | null) => void;
+  onStateChange: (st: BgmJukeboxRuntimeState) => void;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [miniPlayerVisible, setMiniPlayerVisible] = useState(false);
@@ -668,22 +655,30 @@ export function GlobalBgmJukeboxProvider({
     cb?.();
   }, []);
 
-  const contextValue = useMemo<GlobalBgmJukeboxContextValue>(
-    () => ({
-      openModal,
-      closeModal,
-      modalOpen,
-      currentTrack,
-      isPlaying,
-      togglePlayPause,
-    }),
-    [openModal, closeModal, modalOpen, currentTrack, isPlaying, togglePlayPause]
-  );
+  const apiRef = useRef<BgmJukeboxRuntimeApi>({
+    openModal,
+    closeModal,
+    togglePlayPause,
+  });
+  apiRef.current = { openModal, closeModal, togglePlayPause };
+
+  useEffect(() => {
+    onRegisterApi({
+      openModal: (cb) => apiRef.current.openModal(cb),
+      closeModal: () => apiRef.current.closeModal(),
+      togglePlayPause: () => apiRef.current.togglePlayPause(),
+    });
+    return () => {
+      onRegisterApi(null);
+    };
+  }, [onRegisterApi]);
+
+  useEffect(() => {
+    onStateChange({ modalOpen, currentTrack, isPlaying });
+  }, [modalOpen, currentTrack, isPlaying, onStateChange]);
 
   return (
-    <GlobalBgmJukeboxContext.Provider value={contextValue}>
-      {children}
-
+    <>
       {/* Hidden fallback audio element kept mounted site-wide */}
       <audio ref={fallbackAudioRef} crossOrigin="anonymous" preload="metadata" />
 
@@ -1055,32 +1050,6 @@ export function GlobalBgmJukeboxProvider({
           </div>
         </div>
       )}
-    </GlobalBgmJukeboxContext.Provider>
+    </>
   );
-}
-
-/**
- * Page-level modal trigger wrapper that delegates to the global site-wide BGM Jukebox
- * so playback keeps running even after closing the modal or switching pages.
- */
-export function BgmJukeboxModal({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
-  const ctx = useGlobalBgmJukebox();
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (!ctx) return;
-    if (open) {
-      ctx.openModal(() => onCloseRef.current());
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, Boolean(ctx)]);
-
-  return null;
 }

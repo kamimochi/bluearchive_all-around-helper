@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -640,6 +640,8 @@ const OOPART_CATALOG: { id: number; name: string; icon: string }[] = [
   { id: 290, name: "ミステリーストーン", icon: "item_icon_material_winnistone_3" },
 ];
 
+const OOPART_NAME_BY_ID = new Map(OOPART_CATALOG.map((o) => [o.id, o.name]));
+
 function getOopartIconUrl(icon: string): string {
   return toR2AssetUrl(`https://schaledb.com/images/item/icon/${icon}.webp`);
 }
@@ -740,6 +742,7 @@ export default function StudentsPage() {
 
   // Search, Filters & Sort
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [clubFilterQuery, setClubFilterQuery] = useState<string>("");
   const [showSearchHelp, setShowSearchHelp] = useState<boolean>(false);
   const [showFilterDrawer, setShowFilterDrawer] = useState<boolean>(false);
@@ -1136,14 +1139,6 @@ export default function StudentsPage() {
     [STUDENTS_CATALOG]
   );
 
-  const studentCapabilitiesMap = useMemo(() => {
-    const map = new Map<number, ReturnType<typeof analyzeStudentCapabilities>>();
-    for (const st of STUDENTS_CATALOG) {
-      map.set(st.id, analyzeStudentCapabilities(st));
-    }
-    return map;
-  }, [STUDENTS_CATALOG]);
-
   const basicFilterCount =
     selectedSchools.length +
     selectedClubs.length +
@@ -1184,6 +1179,29 @@ export default function StudentsPage() {
     (filterGearNsPlusOnly ? 1 : 0);
 
   const activeFilterCount = basicFilterCount + skillFilterCount + weaponFilterCount;
+
+  const needsFullCapabilities =
+    Boolean(deferredSearchQuery.trim()) ||
+    skillFilterCount > 0 ||
+    weaponFilterCount > 0 ||
+    (showFilterDrawer && (filterModalTab === "skills" || filterModalTab === "weapon"));
+
+  const studentCapabilitiesMap = useMemo(() => {
+    const map = new Map<number, ReturnType<typeof analyzeStudentCapabilities>>();
+    if (!needsFullCapabilities) return map;
+    for (const st of STUDENTS_CATALOG) {
+      map.set(st.id, analyzeStudentCapabilities(st));
+    }
+    return map;
+  }, [STUDENTS_CATALOG, needsFullCapabilities]);
+
+  const selectedStudentCap = useMemo(() => {
+    if (!selectedStudent) return null;
+    return (
+      studentCapabilitiesMap.get(selectedStudent.id) ??
+      analyzeStudentCapabilities(selectedStudent)
+    );
+  }, [studentCapabilitiesMap, selectedStudent]);
 
   const resetAllFilters = () => {
     setSelectedSchools([]);
@@ -1245,7 +1263,7 @@ export default function StudentsPage() {
 
   // Filter & Sort Students
   const filteredStudents = useMemo(() => {
-    const parsedQ = parseSearchQuery(searchQuery);
+    const parsedQ = parseSearchQuery(deferredSearchQuery);
 
     const list = STUDENTS_CATALOG.filter((st) => {
       if (selectedSchools.length > 0 && !selectedSchools.includes(st.school)) return false;
@@ -1475,8 +1493,8 @@ export default function StudentsPage() {
             銃: st.weaponType,
             equip: st.equipment,
             装備: st.equipment,
-            oopart: (st.ooparts || []).map((id) => OOPART_CATALOG.find((o) => o.id === id)?.name || ""),
-            オーパーツ: (st.ooparts || []).map((id) => OOPART_CATALOG.find((o) => o.id === id)?.name || ""),
+            oopart: (st.ooparts || []).map((id) => OOPART_NAME_BY_ID.get(id) || ""),
+            オーパーツ: (st.ooparts || []).map((id) => OOPART_NAME_BY_ID.get(id) || ""),
             gear: st.hasGear ? "あり" : "なし",
             愛用品: st.hasGear ? "あり" : "なし",
             cost: exCost,
@@ -1561,7 +1579,7 @@ export default function StudentsPage() {
 
     return finalList;
   }, [
-    searchQuery,
+    deferredSearchQuery,
     selectedSchools,
     selectedClubs,
     selectedAltCounts,
@@ -1655,6 +1673,172 @@ export default function StudentsPage() {
       })
       .filter((x): x is StudentSimulatorAltInfo => Boolean(x));
   }, [selectedStudent, STUDENT_BY_ID]);
+
+  const rosterCardsGrid = useMemo(() => {
+    return filteredStudents.slice(0, listVisibleCount).map((st) => {
+      const isSelected = st.id === selectedStudent?.id;
+      let metricBadge: string | null = null;
+      if (sortBy === "height") metricBadge = st.heightMetric;
+      else if (sortBy === "birthday") metricBadge = st.birthday;
+      else if (sortBy === "age") metricBadge = st.characterAge;
+      else if (sortBy === "altCount") metricBadge = `別衣装:${st.altCount}`;
+      else if (sortBy === "attack") metricBadge = `ATK:${getLv90Stat(st, "attack")}`;
+      else if (sortBy === "hp") metricBadge = `HP:${getLv90Stat(st, "hp")}`;
+      else if (sortBy === "defense") metricBadge = `DEF:${getLv90Stat(st, "defense")}`;
+      else if (sortBy === "heal") metricBadge = `治癒:${getLv90Stat(st, "heal")}`;
+      else if (sortBy === "cost") {
+        const c = st.skills.ex?.cost?.[4] ?? st.skills.ex?.cost?.[0] ?? "-";
+        metricBadge = `COST:${c}`;
+      }
+
+      return (
+        <button
+          key={st.id}
+          type="button"
+          onClick={() => {
+            setSelectedStudentId(st.id);
+            setMobileView("detail");
+            if (typeof window !== "undefined" && window.innerWidth < 1024) {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
+          className={`ba-card-contain group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
+            isSelected
+              ? "border-[#00aeef] ring-2 ring-[#00aeef]/60 bg-sky-50/70 shadow-md -translate-y-0.5"
+              : "border-slate-200/90 bg-white hover:border-[#00aeef] hover:shadow-md hover:-translate-y-0.5"
+          }`}
+        >
+          {/* Fast Lightweight WebP Roster Thumbnail */}
+          <div className="relative h-28 sm:h-30 w-full bg-slate-100 overflow-hidden shrink-0">
+            <img
+              src={getFastThumbUrl(
+                `https://schaledb.com/images/student/collection/${st.id}.webp`,
+                130,
+                60
+              )}
+              alt={st.name}
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                const img = e.currentTarget as HTMLImageElement;
+                const coll = toR2AssetUrl(
+                  `https://schaledb.com/images/student/collection/${st.id}.webp`
+                );
+                const iconFb = toR2AssetUrl(
+                  `https://schaledb.com/images/student/icon/${st.id}.webp`
+                );
+                if (
+                  img.src.includes("/thumbs/") ||
+                  img.src.includes("wsrv.nl")
+                ) {
+                  img.src = coll;
+                } else if (img.src !== iconFb) {
+                  img.src = iconFb;
+                }
+              }}
+              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+            />
+
+            {!simpleCardMode && (
+              <>
+                {/* Top-left Official Role / Attack / Defense Icon Badges */}
+                <div className="absolute top-1 left-1 flex items-center gap-0.5">
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center shadow ${
+                      st.squadType === "STRIKER" ? "bg-[#d92626]" : "bg-[#0073e6]"
+                    }`}
+                    title={`${st.squadType} / ${st.tacticRole}`}
+                  >
+                    <img
+                      src={getRoleIconUrl(st.tacticRoleCode)}
+                      alt={st.tacticRole}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-3.5 h-3.5 object-contain"
+                    />
+                  </span>
+                  <span
+                    className={`w-4 h-4 rounded-full flex items-center justify-center shadow ${
+                      BULLET_BG_HEX[st.bulletType] || "bg-slate-700"
+                    }`}
+                    title={`攻撃: ${st.bulletType}`}
+                  >
+                    <img
+                      src={toR2AssetUrl("https://schaledb.com/images/ui/Type_Attack.png")}
+                      alt={st.bulletType}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-3 h-3 object-contain"
+                    />
+                  </span>
+                  <span
+                    className={`w-4 h-4 rounded-full flex items-center justify-center shadow ${
+                      ARMOR_BG_HEX[st.armorType] || "bg-slate-600"
+                    }`}
+                    title={`防御: ${st.armorType}`}
+                  >
+                    <img
+                      src={toR2AssetUrl("https://schaledb.com/images/ui/Type_Defense.png")}
+                      alt={st.armorType}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-3 h-3 object-contain"
+                    />
+                  </span>
+                </div>
+
+                {/* Top-right Official School Emblem Badge */}
+                <span
+                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/65 backdrop-blur-xs flex items-center justify-center shadow"
+                  title={st.schoolLong}
+                >
+                  <img
+                    src={getSchoolIconUrl(st.schoolCode)}
+                    alt={st.school}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-3.5 h-3.5 object-contain"
+                  />
+                </span>
+
+                {/* Bottom Star & Weapon Pill */}
+                <div className="absolute bottom-1 inset-x-1.5 flex items-center justify-between text-[10px] pointer-events-none">
+                  <span className="text-amber-300 font-black tracking-tighter drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                    {"★".repeat(st.starGrade)}
+                  </span>
+                  <span className="text-white font-black italic bg-slate-900/75 px-1 rounded text-[9px] shadow-xs">
+                    {st.weaponType}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Student Name & Meta */}
+          <div className="p-1.5 flex flex-col gap-0.5 bg-white border-t-2 border-t-[#00aeef]/40">
+            <div className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-snug">
+              {st.name}
+            </div>
+            {!simpleCardMode && (
+              <div className="flex items-center justify-between gap-1 text-[9px] text-slate-500 truncate">
+                <span className="truncate">{st.school}</span>
+                {st.availability !== "恒常" && st.availability !== "アーカイブ募集" && (
+                  <span className="px-1 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
+                    {st.availability.replace("イベント", "").replace("限定", "") || "限定"}
+                  </span>
+                )}
+              </div>
+            )}
+            {metricBadge && (
+              <div className="mt-0.5 px-1.5 py-0.5 rounded bg-sky-100/80 text-sky-800 text-[9px] font-bold text-center truncate">
+                {metricBadge}
+              </div>
+            )}
+          </div>
+        </button>
+      );
+    });
+  }, [filteredStudents, listVisibleCount, selectedStudent?.id, simpleCardMode, sortBy]);
 
   // Standing Sprite & Static Memorial Lobby Pan/Zoom Handlers (Mobile Pinch + 1-finger Drag + PC Wheel)
   // Callback ref that attaches non-passive wheel & touchmove listeners so zooming the image never scrolls/zooms the page
@@ -2681,172 +2865,7 @@ export default function StudentsPage() {
           {/* Student Cards Scrollable Left Roster Grid */}
           <div className="p-3 overflow-y-auto flex-1 scrollbar-thin">
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 gap-2">
-              {filteredStudents.slice(0, listVisibleCount).map((st) => {
-                const isSelected = st.id === selectedStudent.id;
-                let metricBadge: string | null = null;
-                if (sortBy === "height") metricBadge = st.heightMetric;
-                else if (sortBy === "birthday") metricBadge = st.birthday;
-                else if (sortBy === "age") metricBadge = st.characterAge;
-                else if (sortBy === "altCount") metricBadge = `別衣装:${st.altCount}`;
-                else if (sortBy === "attack") metricBadge = `ATK:${getLv90Stat(st, "attack")}`;
-                else if (sortBy === "hp") metricBadge = `HP:${getLv90Stat(st, "hp")}`;
-                else if (sortBy === "defense") metricBadge = `DEF:${getLv90Stat(st, "defense")}`;
-                else if (sortBy === "heal") metricBadge = `治癒:${getLv90Stat(st, "heal")}`;
-                else if (sortBy === "cost") {
-                  const c = st.skills.ex?.cost?.[4] ?? st.skills.ex?.cost?.[0] ?? "-";
-                  metricBadge = `COST:${c}`;
-                }
-
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedStudentId(st.id);
-                      setMobileView("detail");
-                      if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }
-                    }}
-                    className={`ba-card-contain group relative flex flex-col rounded-xl overflow-hidden border text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? "border-[#00aeef] ring-2 ring-[#00aeef]/60 bg-sky-50/70 shadow-md -translate-y-0.5"
-                        : "border-slate-200/90 bg-white hover:border-[#00aeef] hover:shadow-md hover:-translate-y-0.5"
-                    }`}
-                  >
-                    {/* Fast Lightweight WebP Roster Thumbnail */}
-                    <div className="relative h-28 sm:h-30 w-full bg-slate-100 overflow-hidden shrink-0">
-                      <img
-                        src={getFastThumbUrl(
-                          `https://schaledb.com/images/student/collection/${st.id}.webp`,
-                          130,
-                          60
-                        )}
-                        alt={st.name}
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          const img = e.currentTarget as HTMLImageElement;
-                          const coll = toR2AssetUrl(
-                            `https://schaledb.com/images/student/collection/${st.id}.webp`
-                          );
-                          const iconFb = toR2AssetUrl(
-                            `https://schaledb.com/images/student/icon/${st.id}.webp`
-                          );
-                          if (
-                            img.src.includes("/thumbs/") ||
-                            img.src.includes("wsrv.nl")
-                          ) {
-                            img.src = coll;
-                          } else if (img.src !== iconFb) {
-                            img.src = iconFb;
-                          }
-                        }}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                      />
-
-                      {!simpleCardMode && (
-                        <>
-                          {/* Top-left Official Role / Attack / Defense Icon Badges */}
-                          <div className="absolute top-1 left-1 flex items-center gap-0.5">
-                            {/* Role Icon inside Squad-colored badge */}
-                            <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center shadow ${
-                                st.squadType === "STRIKER" ? "bg-[#d92626]" : "bg-[#0073e6]"
-                              }`}
-                              title={`${st.squadType} / ${st.tacticRole}`}
-                            >
-                              <img
-                                src={getRoleIconUrl(st.tacticRoleCode)}
-                                alt={st.tacticRole}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-3.5 h-3.5 object-contain"
-                              />
-                            </span>
-                            {/* Attack Type Icon */}
-                            <span
-                              className={`w-4 h-4 rounded-full flex items-center justify-center shadow ${
-                                BULLET_BG_HEX[st.bulletType] || "bg-slate-700"
-                              }`}
-                              title={`攻撃: ${st.bulletType}`}
-                            >
-                              <img
-                                src={toR2AssetUrl("https://schaledb.com/images/ui/Type_Attack.png")}
-                                alt={st.bulletType}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-3 h-3 object-contain"
-                              />
-                            </span>
-                            {/* Defense Type Icon */}
-                            <span
-                              className={`w-4 h-4 rounded-full flex items-center justify-center shadow ${
-                                ARMOR_BG_HEX[st.armorType] || "bg-slate-600"
-                              }`}
-                              title={`防御: ${st.armorType}`}
-                            >
-                              <img
-                                src={toR2AssetUrl("https://schaledb.com/images/ui/Type_Defense.png")}
-                                alt={st.armorType}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-3 h-3 object-contain"
-                              />
-                            </span>
-                          </div>
-
-                          {/* Top-right Official School Emblem Badge */}
-                          <span
-                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/65 backdrop-blur-xs flex items-center justify-center shadow"
-                            title={st.schoolLong}
-                          >
-                            <img
-                              src={getSchoolIconUrl(st.schoolCode)}
-                              alt={st.school}
-                              loading="lazy"
-                              decoding="async"
-                              className="w-3.5 h-3.5 object-contain"
-                            />
-                          </span>
-
-                          {/* Bottom Star & Weapon Pill (No dark shadow gradient overlay) */}
-                          <div className="absolute bottom-1 inset-x-1.5 flex items-center justify-between text-[10px] pointer-events-none">
-                            <span className="text-amber-300 font-black tracking-tighter drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                              {"★".repeat(st.starGrade)}
-                            </span>
-                            <span className="text-white font-black italic bg-slate-900/75 px-1 rounded text-[9px] shadow-xs">
-                              {st.weaponType}
-                            </span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Student Name & Meta */}
-                    <div className="p-1.5 flex flex-col gap-0.5 bg-white border-t-2 border-t-[#00aeef]/40">
-                      <div className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-snug">
-                        {st.name}
-                      </div>
-                      {!simpleCardMode && (
-                        <div className="flex items-center justify-between gap-1 text-[9px] text-slate-500 truncate">
-                          <span className="truncate">{st.school}</span>
-                          {st.availability !== "恒常" && st.availability !== "アーカイブ募集" && (
-                            <span className="px-1 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
-                              {st.availability.replace("イベント", "").replace("限定", "") || "限定"}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {metricBadge && (
-                        <div className="mt-0.5 px-1.5 py-0.5 rounded bg-sky-100/80 text-sky-800 text-[9px] font-bold text-center truncate">
-                          {metricBadge}
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+              {rosterCardsGrid}
 
               {filteredStudents.length === 0 && (
                 <div className="col-span-full py-16 text-center space-y-2 text-slate-400">
@@ -3360,7 +3379,7 @@ export default function StudentsPage() {
 
                 {/* Unique Weapon (固有武器) */}
                 {selectedStudent.weapon && (() => {
-                  const selectedCap = studentCapabilitiesMap.get(selectedStudent.id);
+                  const selectedCap = selectedStudentCap;
                   const wUnlocked = effectiveBuild.ueStar >= 1;
                   const dispAtk = wUnlocked
                     ? calculatedStats.weaponBonus.atk
@@ -3760,7 +3779,7 @@ export default function StudentsPage() {
                 {/* Skill Cards List with Official Skill Icons + Extracted Structured Tags */}
                 <div className="space-y-3.5">
                   {(() => {
-                    const cap = studentCapabilitiesMap.get(selectedStudent.id);
+                    const cap = selectedStudentCap;
                     const gearActive = effectiveBuild.gearTier === 2;
                     const weaponPassiveActive = effectiveBuild.ueStar >= 2;
                     return [

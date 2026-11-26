@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -18,10 +18,7 @@ const MomoTalkWindowModal = dynamic(
   () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
   { ssr: false }
 );
-const BgmJukeboxModal = dynamic(
-  () => import("@/components/BgmJukeboxModal").then((m) => m.BgmJukeboxModal),
-  { ssr: false }
-);
+import { BgmJukeboxModal } from "@/components/GlobalBgmJukeboxProvider";
 const ScheduleCalendarView = dynamic(
   () => import("@/components/schedule/ScheduleCalendarView"),
   {
@@ -206,6 +203,7 @@ export default function EventsPage() {
 
   // 左ペイン：検索・ソート・詳細フィルター
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [showSearchHelp, setShowSearchHelp] = useState<boolean>(false);
   const [showFilterDrawer, setShowFilterDrawer] = useState<boolean>(false);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -434,7 +432,7 @@ export default function EventsPage() {
 
   // フィルタ＆検索演算子＆ソート済みイベント一覧
   const filteredEvents = useMemo(() => {
-    const parsedQuery = parseSearchQuery(searchQuery);
+    const parsedQuery = parseSearchQuery(deferredSearchQuery);
 
     const list = EVENTS_CATALOG.filter((ev) => {
       // 1. 種別
@@ -548,7 +546,7 @@ export default function EventsPage() {
       return sortOrder === "asc" ? diff : -diff;
     });
   }, [
-    searchQuery,
+    deferredSearchQuery,
     sortOrder,
     kindFilter,
     statusFilter,
@@ -1262,6 +1260,7 @@ export default function EventsPage() {
                         src={toR2AssetUrl(ev.bgImageUrl)}
                         alt=""
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 brightness-95"
                       />
@@ -1271,6 +1270,7 @@ export default function EventsPage() {
                         src={toR2AssetUrl(ev.logoImageUrl)}
                         alt={ev.name}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="absolute inset-0 w-full h-full object-contain p-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.55)] group-hover:scale-105 transition-transform duration-300"
                       />
@@ -1289,6 +1289,7 @@ export default function EventsPage() {
                             src={getAvatarUrlByCharId(ev.welfareStudent.id)}
                             alt={ev.welfareStudent.name}
                             loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
@@ -1655,6 +1656,7 @@ export default function EventsPage() {
                                         alt={sp}
                                         title={sp}
                                         loading="lazy"
+                                        decoding="async"
                                         referrerPolicy="no-referrer"
                                         className="w-7 h-7 rounded-full border-2 border-white bg-slate-100 object-cover shadow-2xs"
                                       />

@@ -15,14 +15,11 @@ const MomoTalkWindowModal = dynamic(
   () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
   { ssr: false }
 );
-const BgmJukeboxModal = dynamic(
-  () => import("@/components/BgmJukeboxModal").then((m) => m.BgmJukeboxModal),
-  { ssr: false }
-);
 const ScheduleCalendarView = dynamic(
   () => import("@/components/schedule/ScheduleCalendarView"),
   { ssr: false }
 );
+import { BgmJukeboxModal } from "@/components/GlobalBgmJukeboxProvider";
 import { CurrentEventsDashboard } from "@/components/home/CurrentEventsDashboard";
 import {
   fetchStudentBirthdays,

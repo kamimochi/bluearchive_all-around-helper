@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { GlobalBgmJukeboxProvider } from "@/components/BgmJukeboxModal";
+import { GlobalBgmJukeboxProvider } from "@/components/GlobalBgmJukeboxProvider";
 import { R2AutoMirrorHeal } from "@/components/R2AutoMirrorHeal";
 
 export const metadata: Metadata = {

@@ -7,10 +7,10 @@ import { SchaleHeader } from "@/components/SchaleHeader";
 import { includesHiragana } from "@/lib/searchQueryParser";
 import {
   SD_MODEL_CATALOG,
-  SD_EXTRA_MODELS,
   getSdModelInfo,
   type SdModelEntry,
 } from "@/lib/sdModelUrl";
+import { SD_EXTRA_MODELS } from "@/lib/sdExtraModels";
 import { SD_DIORAMA_SCENES } from "@/lib/sdDioramaScenes";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { fetchCachedJson } from "@/lib/clientDataCache";
