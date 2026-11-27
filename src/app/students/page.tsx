@@ -110,6 +110,31 @@ import {
   getBuildPreset,
 } from "@/lib/studentStatCalc";
 
+// R2 serves cache-Control immutable on collection portraits; bump query for refreshed portraits
+const COLLECTION_CACHE_BUSTER: Record<number, string> = {
+  10154: "?v=2",
+  20064: "?v=2",
+};
+
+function getStudentCollectionSourceUrl(studentId: number): string {
+  return `https://schaledb.com/images/student/collection/${studentId}.webp`;
+}
+
+function getStudentCollectionR2Url(studentId: number): string {
+  const suffix = COLLECTION_CACHE_BUSTER[studentId] || "";
+  return `${toR2AssetUrl(getStudentCollectionSourceUrl(studentId))}${suffix}`;
+}
+
+function getStudentCollectionThumbUrl(studentId: number): string {
+  const suffix = COLLECTION_CACHE_BUSTER[studentId] || "";
+  return `${getFastThumbUrl(getStudentCollectionSourceUrl(studentId), 160, 75)}${suffix}`;
+}
+
+// Per-student framing adjustments for collection cards whose face sits lower in the 200x226 frame
+const ROSTER_PORTRAIT_CLASS: Record<number, string> = {
+  10144: "object-center scale-[1.16] origin-[50%_85%] group-hover:scale-[1.21]",
+};
+
 interface SkillInfo {
   name: string;
   desc: string;
@@ -1709,21 +1734,15 @@ export default function StudentsPage() {
           }`}
         >
           {/* Fast Lightweight WebP Roster Thumbnail */}
-          <div className="relative h-28 sm:h-30 w-full bg-slate-100 overflow-hidden shrink-0">
+          <div className="relative aspect-[200/226] w-full bg-slate-100 overflow-hidden shrink-0">
             <img
-              src={getFastThumbUrl(
-                `https://schaledb.com/images/student/collection/${st.id}.webp`,
-                130,
-                60
-              )}
+              src={getStudentCollectionThumbUrl(st.id)}
               alt={st.name}
               loading="lazy"
               decoding="async"
               onError={(e) => {
                 const img = e.currentTarget as HTMLImageElement;
-                const coll = toR2AssetUrl(
-                  `https://schaledb.com/images/student/collection/${st.id}.webp`
-                );
+                const coll = getStudentCollectionR2Url(st.id);
                 const iconFb = toR2AssetUrl(
                   `https://schaledb.com/images/student/icon/${st.id}.webp`
                 );
@@ -1736,7 +1755,10 @@ export default function StudentsPage() {
                   img.src = iconFb;
                 }
               }}
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+              className={`w-full h-full object-cover transition-transform duration-300 ${
+                ROSTER_PORTRAIT_CLASS[st.id] ||
+                "object-center group-hover:scale-105"
+              }`}
             />
 
             {!simpleCardMode && (
@@ -2926,9 +2948,7 @@ export default function StudentsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <img
-                  src={toR2AssetUrl(
-                    `https://schaledb.com/images/student/collection/${selectedStudent.id}.webp`
-                  )}
+                  src={getStudentCollectionR2Url(selectedStudent.id)}
                   alt={selectedStudent.name}
                   onError={(e) => {
                     const img = e.currentTarget as HTMLImageElement;
@@ -2937,7 +2957,7 @@ export default function StudentsPage() {
                     );
                     if (img.src !== fb) img.src = fb;
                   }}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover object-top border-2 border-[#00aeef] shadow-sm shrink-0"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover object-center border-2 border-[#00aeef] shadow-sm shrink-0"
                 />
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -3102,9 +3122,7 @@ export default function StudentsPage() {
                         }`}
                       >
                         <img
-                          src={toR2AssetUrl(
-                            `https://schaledb.com/images/student/collection/${st.id}.webp`
-                          )}
+                          src={getStudentCollectionR2Url(st.id)}
                           alt={st.name}
                           onError={(e) => {
                             const img = e.currentTarget as HTMLImageElement;
@@ -3113,7 +3131,7 @@ export default function StudentsPage() {
                             );
                             if (img.src !== fb) img.src = fb;
                           }}
-                          className="w-5 h-5 rounded-full object-cover object-top"
+                          className="w-5 h-5 rounded-full object-cover object-center"
                         />
                         <span>{st.name}</span>
                       </button>
@@ -4305,9 +4323,7 @@ export default function StudentsPage() {
             >
               <span className="skew-x-12 inline-flex items-center gap-2">
                 <img
-                  src={toR2AssetUrl(
-                    `https://schaledb.com/images/student/collection/${selectedStudent.id}.webp`
-                  )}
+                  src={getStudentCollectionR2Url(selectedStudent.id)}
                   alt={selectedStudent.name}
                   onError={(e) => {
                     const img = e.currentTarget as HTMLImageElement;
@@ -4316,7 +4332,7 @@ export default function StudentsPage() {
                     );
                     if (img.src !== fb) img.src = fb;
                   }}
-                  className="w-6 h-6 rounded-full object-cover object-top border border-white/60"
+                  className="w-6 h-6 rounded-full object-cover object-center border border-white/60"
                 />
                 <span>{selectedStudent.name} の詳細へ ▶</span>
               </span>
@@ -5424,9 +5440,7 @@ export default function StudentsPage() {
           <div className="flex items-center justify-between gap-4 pb-3 text-white">
             <div className="flex items-center gap-3">
               <img
-                src={toR2AssetUrl(
-                  `https://schaledb.com/images/student/collection/${selectedStudent.id}.webp`
-                )}
+                src={getStudentCollectionR2Url(selectedStudent.id)}
                 alt={selectedStudent.name}
                 onError={(e) => {
                   const img = e.currentTarget as HTMLImageElement;
@@ -5435,7 +5449,7 @@ export default function StudentsPage() {
                   );
                   if (img.src !== fb) img.src = fb;
                 }}
-                className="w-10 h-10 rounded-xl object-cover object-top border border-sky-400/50"
+                className="w-10 h-10 rounded-xl object-cover object-center border border-sky-400/50"
               />
               <div>
                 <h2 className="text-base sm:text-lg font-black flex items-center gap-2">

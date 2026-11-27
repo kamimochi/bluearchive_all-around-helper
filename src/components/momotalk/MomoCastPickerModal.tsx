@@ -155,14 +155,14 @@ export function MomoCastPickerModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-1.5 sm:p-5"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white rounded-2xl border border-sky-200 shadow-2xl overflow-hidden flex flex-col max-h-[86vh]"
+        className="w-full max-w-2xl bg-white rounded-2xl border border-sky-200 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[86vh]"
       >
         {/* Header */}
-        <div className="px-4 py-3 bg-gradient-to-r from-[#f58a9b] to-[#f4728c] text-white flex items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 bg-gradient-to-r from-[#f58a9b] to-[#f4728c] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4" />
             <h2 className="font-black text-sm">キャストを追加</h2>
@@ -177,8 +177,8 @@ export function MomoCastPickerModal({
         </div>
 
         {/* Default Side Bar + Tabs */}
-        <div className="px-4 py-2.5 bg-sky-50/70 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex bg-white border border-sky-200/80 p-0.5 rounded-xl">
+        <div className="px-3 sm:px-4 py-2 sm:py-2.5 bg-sky-50/70 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="w-full sm:w-auto flex sm:inline-flex bg-white border border-sky-200/80 p-0.5 rounded-xl">
             {(
               [
                 ["students", "生徒名簿", Users],
@@ -190,13 +190,13 @@ export function MomoCastPickerModal({
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`flex-1 sm:flex-none justify-center inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                   tab === id
                     ? "bg-[#00aeef] text-white shadow-2xs"
                     : "text-slate-600 hover:text-sky-800"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 {label}
               </button>
             ))}
@@ -207,7 +207,7 @@ export function MomoCastPickerModal({
             <button
               type="button"
               onClick={() => setTargetSide("left")}
-              className={`px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+              className={`px-2 sm:px-2.5 py-1 rounded-lg border transition cursor-pointer ${
                 targetSide === "left"
                   ? "bg-[#4c5b6f] text-white border-[#4c5b6f]"
                   : "bg-white text-slate-600 border-slate-200"
@@ -218,7 +218,7 @@ export function MomoCastPickerModal({
             <button
               type="button"
               onClick={() => setTargetSide("right")}
-              className={`px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+              className={`px-2 sm:px-2.5 py-1 rounded-lg border transition cursor-pointer ${
                 targetSide === "right"
                   ? "bg-[#4a90d9] text-white border-[#4a90d9]"
                   : "bg-white text-slate-600 border-slate-200"
@@ -230,11 +230,11 @@ export function MomoCastPickerModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
           {tab === "students" && (
             <>
-              <div className="flex flex-wrap gap-2">
-                <div className="relative flex-1 min-w-[180px]">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1 min-w-0">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -247,7 +247,7 @@ export function MomoCastPickerModal({
                 <select
                   value={schoolFilter}
                   onChange={(e) => setSchoolFilter(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                  className="w-full sm:w-auto px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
                 >
                   {schools.map((sc) => (
                     <option key={sc} value={sc}>

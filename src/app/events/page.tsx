@@ -52,6 +52,7 @@ import {
   loadCustomSchedules,
   saveCustomSchedules,
 } from "@/lib/scheduleHelpers";
+import { fetchStudentBirthdays } from "@/lib/birthdayHelpers";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import type { ScheduleCatalogData, ScheduleItem } from "@/types/schedule";
 import {
@@ -299,6 +300,7 @@ export default function EventsPage() {
     const loadSchedule = () => {
       if (cancelled) return;
       setLoadingSchedule(true);
+      void fetchStudentBirthdays();
       fetchScheduleCatalog()
         .then((data: ScheduleCatalogData | null) => {
           if (!cancelled && data?.items) {

@@ -387,8 +387,14 @@ export function getStudentIconUrl(studentId: number): string {
   return toR2AssetUrl(`https://schaledb.com/images/student/icon/${studentId}.webp`);
 }
 
+const COLLECTION_PORTRAIT_CACHE_BUSTER: Record<number, string> = {
+  10154: "?v=2",
+  20064: "?v=2",
+};
+
 export function getStudentCollectionUrl(studentId: number): string {
-  return toR2AssetUrl(`https://schaledb.com/images/student/collection/${studentId}.webp`);
+  const v = COLLECTION_PORTRAIT_CACHE_BUSTER[studentId] || "";
+  return `${toR2AssetUrl(`https://schaledb.com/images/student/collection/${studentId}.webp`)}${v}`;
 }
 
 export function getSchedulePrimaryImage(item: ScheduleItem): string | undefined {
@@ -574,4 +580,32 @@ export function buildStudentGachaHistory(
   }
 
   return result;
+}
+
+export function isTacticalChallengeItem(item: ScheduleItem): boolean {
+  return item.category === "tactical_challenge" || /戦術対抗戦/.test(item.title);
+}
+
+export function isStoryAdditionItem(item: ScheduleItem): boolean {
+  return Boolean(
+    item.isPermanentAddition &&
+      /ストーリー|ミニ|グループ|メイン|サイド/.test(item.additionKind || item.title)
+  );
+}
+
+export function getScheduleCategoryTier(item: ScheduleItem): { tier: number; subRank: number } {
+  if (item.category === "custom") return { tier: 10, subRank: 0 };
+  if (item.category === "external") return { tier: 10, subRank: 1 };
+  if (item.isPermanentAddition) {
+    return { tier: 2, subRank: isStoryAdditionItem(item) ? 0 : 1 };
+  }
+  if (item.category === "event") return { tier: 0, subRank: 0 };
+  if (item.category === "gacha") return { tier: 1, subRank: 0 };
+  if (item.category === "total_assault") return { tier: 4, subRank: 0 };
+  if (item.category === "grand_assault") return { tier: 5, subRank: 0 };
+  if (item.category === "jfd") return { tier: 6, subRank: 0 };
+  if (item.category === "limit_break") return { tier: 7, subRank: 0 };
+  if (item.category === "campaign") return { tier: 8, subRank: 0 };
+  if (isTacticalChallengeItem(item)) return { tier: 9, subRank: 0 };
+  return { tier: 10, subRank: 1 };
 }

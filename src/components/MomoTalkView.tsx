@@ -8,7 +8,7 @@ import {
   CharacterPreset,
   StoryEpisode,
 } from "@/types/story";
-import { Search, ArrowUpDown, MessageSquare, User, Heart, X } from "lucide-react";
+import { Search, ArrowUpDown, MessageSquare, User, Heart, X, ChevronLeft } from "lucide-react";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import { includesHiragana } from "@/lib/searchQueryParser";
 import charProfileStatusMessages from "@/lib/charProfileStatusMessages.json";
@@ -138,14 +138,14 @@ function StudentMessageGroup({
       <StudentAvatar name={msg.speaker} avatarUrl={avatar} size="md" />
 
       {/* 右：生徒名＋連続吹き出し */}
-      <div className="flex flex-col items-start max-w-[78%]">
-        <span className="text-[13.5px] font-bold text-[#222222] mb-1 leading-none">
+      <div className="flex flex-col items-start min-w-0 max-w-[85%] sm:max-w-[78%]">
+        <span className="text-[13px] sm:text-[13.5px] font-bold text-[#222222] mb-1 leading-none">
           {highlight(msg.speaker)}
         </span>
 
-        <div className="flex flex-col items-start gap-1.5">
+        <div className="flex flex-col items-start gap-1.5 max-w-full">
           {bubbles.map((text, idx) => (
-            <div key={idx} className="relative inline-block">
+            <div key={idx} className="relative inline-block max-w-full">
               {/* 1つ目の吹き出しのみ左側に三角形のしっぽを付ける */}
               {idx === 0 && (
                 <span
@@ -153,7 +153,7 @@ function StudentMessageGroup({
                   className="absolute -left-[6px] top-[10px] w-0 h-0 border-t-[5px] border-t-transparent border-r-[7px] border-r-[#4c5b6f] border-b-[5px] border-b-transparent"
                 />
               )}
-              <div className="rounded-[7px] bg-[#4c5b6f] text-white px-3 py-1.5 text-[14.5px] font-medium leading-snug shadow-2xs whitespace-pre-wrap break-words">
+              <div className="rounded-[7px] bg-[#4c5b6f] text-white px-3 py-1.5 text-[13.5px] sm:text-[14.5px] font-medium leading-snug shadow-2xs whitespace-pre-wrap break-words">
                 {highlight(text)}
               </div>
             </div>
@@ -213,12 +213,12 @@ function SenseiReplyGroup({
 
       {/* 右寄せの青い吹き出し（添付画像の先生の吹き出しを完全再現） */}
       <div className="flex justify-end">
-        <div className="relative inline-block max-w-[75%]">
+        <div className="relative inline-block max-w-[85%] sm:max-w-[75%]">
           <span
             aria-hidden="true"
             className="absolute -right-[6px] top-[10px] w-0 h-0 border-t-[5px] border-t-transparent border-l-[7px] border-l-[#4a90d9] border-b-[5px] border-b-transparent"
           />
-          <div className="rounded-[7px] bg-[#4a90d9] text-white px-3.5 py-1.5 text-[14.5px] font-medium leading-snug shadow-2xs whitespace-pre-wrap break-words">
+          <div className="rounded-[7px] bg-[#4a90d9] text-white px-3 sm:px-3.5 py-1.5 text-[13.5px] sm:text-[14.5px] font-medium leading-snug shadow-2xs whitespace-pre-wrap break-words">
             {applySenseiName(activeOpt.text, senseiName)}
           </div>
         </div>
@@ -373,6 +373,9 @@ export function MomoTalkWindowModal({
 }) {
   const [filterText, setFilterText] = useState("");
   const [sortAsc, setSortAsc] = useState(true);
+  const [mobilePane, setMobilePane] = useState<"list" | "chat">(() =>
+    initialCharId || initialStudentName ? "chat" : "list"
+  );
   const [leftTab, setLeftTab] = useState<"chats" | "students">("chats");
 
   // 全エピソードからMomoTalkブロックを持つ生徒・トークを抽出、またはキャラクタープリセットを一覧化
@@ -510,14 +513,14 @@ export function MomoTalkWindowModal({
     studentList.find((s) => s.key === selectedStudentKey) || studentList[0];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6">
+    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-0 sm:p-6">
       {/* 添付画像のMomoTalkウィンドウ全体を再現 */}
-      <div className="w-full max-w-[960px] h-[85vh] max-h-[640px] rounded-[12px] overflow-hidden shadow-2xl border border-[#f58a9b] bg-white flex flex-col">
+      <div className="w-full max-w-[960px] h-[100dvh] sm:h-[85vh] sm:max-h-[680px] rounded-none sm:rounded-[12px] overflow-hidden shadow-2xl border-0 sm:border sm:border-[#f58a9b] bg-white flex flex-col">
         {/* ピンク色のトップタイトルバー */}
-        <div className="bg-[#f58a9b] text-white px-4 py-2.5 flex items-center justify-between flex-shrink-0 select-none">
+        <div className="bg-[#f58a9b] text-white px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between flex-shrink-0 select-none">
           <div className="flex items-center gap-2">
-            <PeachLogoIcon className="w-6 h-6 text-white" />
-            <span className="font-black text-[22px] tracking-tight leading-none">
+            <PeachLogoIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+            <span className="font-black text-[19px] sm:text-[22px] tracking-tight leading-none">
               MomoTalk
             </span>
             <span className="w-5 h-5 rounded-[4px] bg-white text-[#f58a9b] text-xs font-black flex items-center justify-center shadow-2xs">
@@ -527,17 +530,17 @@ export function MomoTalkWindowModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-white hover:text-white/80 p-1 transition-transform hover:scale-110"
+            className="text-white hover:text-white/80 p-1.5 transition-transform hover:scale-110 cursor-pointer"
             title="閉じる"
           >
-            <X className="w-7 h-7 stroke-[2.5]" />
+            <X className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
           </button>
         </div>
 
-        {/* 3ペインボディ（左端：アイコンタブ、中央左：生徒リスト、右：トークルーム） */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* 1. 左端ダークスレート色の縦ナビゲーションバー */}
-          <div className="w-14 sm:w-16 bg-[#4c5b6f] flex flex-col items-center py-3 gap-4 flex-shrink-0 select-none">
+        {/* 3ペインボディ（デスクトップは3ペイン、スマホは一覧⇔トークの2画面切替） */}
+        <div className="flex-1 flex overflow-hidden min-h-0">
+          {/* 1. 左端ダークスレート色の縦ナビゲーションバー（タブレット/PC） */}
+          <div className="hidden md:flex w-16 bg-[#4c5b6f] flex-col items-center py-3 gap-4 flex-shrink-0 select-none">
             <button
               type="button"
               onClick={() => setLeftTab("students")}
@@ -566,30 +569,62 @@ export function MomoTalkWindowModal({
           </div>
 
           {/* 2. 中央左：生徒リストペイン */}
-          <div className="w-56 sm:w-80 border-r border-slate-200 bg-[#f6f8fa] flex flex-col flex-shrink-0">
+          <div
+            className={`${
+              mobilePane === "list" ? "flex w-full" : "hidden"
+            } md:flex md:w-72 lg:w-80 border-r-0 md:border-r border-slate-200 bg-[#f6f8fa] flex-col flex-shrink-0 min-h-0`}
+          >
+            {/* スマホ専用上部タブ切替（生徒一覧 / メッセージ） */}
+            <div className="md:hidden bg-[#4c5b6f] grid grid-cols-2 shrink-0 select-none">
+              <button
+                type="button"
+                onClick={() => setLeftTab("students")}
+                className={`py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold transition-colors ${
+                  leftTab === "students"
+                    ? "bg-[#65768c] text-white border-b-2 border-[#f58a9b]"
+                    : "text-slate-300/80"
+                }`}
+              >
+                <User className="w-4 h-4" />
+                <span>生徒一覧</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab("chats")}
+                className={`py-2.5 flex items-center justify-center gap-1.5 text-xs font-bold transition-colors ${
+                  leftTab === "chats"
+                    ? "bg-[#65768c] text-white border-b-2 border-[#f58a9b]"
+                    : "text-slate-300/80"
+                }`}
+              >
+                <MessageSquare className="w-4 h-4 fill-current" />
+                <span>メッセージ</span>
+              </button>
+            </div>
+
             {/* 検索・ソートヘッダー */}
-            <div className="p-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-1.5">
+            <div className="p-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
               <span className="text-[12.5px] font-bold text-slate-700 whitespace-nowrap">
                 {leftTab === "chats"
                   ? `メッセージ (${studentList.length})`
                   : `生徒一覧 (${studentList.length})`}
               </span>
 
-              <div className="flex items-center gap-1 flex-1 justify-end">
-                <div className="relative flex-1 max-w-[120px]">
+              <div className="flex items-center gap-1.5 flex-1 justify-end min-w-0">
+                <div className="relative flex-1 max-w-[200px] md:max-w-[125px]">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
                     placeholder="名前"
-                    className="w-full pl-6 pr-2 py-1 text-xs bg-slate-100 border border-slate-200 rounded outline-none focus:border-pink-400"
+                    className="w-full pl-6 pr-2 py-1.5 sm:py-1 text-sm sm:text-xs bg-slate-100 border border-slate-200 rounded outline-none focus:border-pink-400"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setSortAsc(!sortAsc)}
-                  className="px-2 py-1 border border-slate-200 rounded bg-white hover:bg-slate-50 text-xs font-bold text-slate-600 flex items-center gap-0.5 shadow-2xs"
+                  className="px-2 py-1.5 sm:py-1 border border-slate-200 rounded bg-white hover:bg-slate-50 text-xs font-bold text-slate-600 flex items-center gap-0.5 shadow-2xs shrink-0"
                   title="並び替え"
                 >
                   <ArrowUpDown className="w-3.5 h-3.5" />
@@ -605,7 +640,10 @@ export function MomoTalkWindowModal({
                   <button
                     key={st.key}
                     type="button"
-                    onClick={() => setSelectedStudentKey(st.key)}
+                    onClick={() => {
+                      setSelectedStudentKey(st.key);
+                      setMobilePane("chat");
+                    }}
                     className={`w-full text-left px-3 py-2.5 flex items-center gap-3 transition-colors ${
                       isSelected
                         ? "bg-[#dfeaf2]"
@@ -646,7 +684,41 @@ export function MomoTalkWindowModal({
           </div>
 
           {/* 3. 右側：トーク履歴ペイン */}
-          <div className="flex-1 bg-white overflow-y-auto p-4 sm:p-6">
+          <div
+            className={`${
+              mobilePane === "chat" ? "flex flex-col flex-1" : "hidden"
+            } md:flex md:flex-col md:flex-1 bg-white min-w-0 min-h-0`}
+          >
+            {/* スマホ専用戻るバー */}
+            <div className="md:hidden px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobilePane("list")}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-slate-100 shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>一覧</span>
+              </button>
+              {activeStudent && (
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <StudentAvatar
+                    name={activeStudent.name}
+                    avatarUrl={activeStudent.avatarUrl}
+                    size="sm"
+                  />
+                  <span className="text-sm font-black text-slate-800 truncate">
+                    {activeStudent.displayName}
+                  </span>
+                  {activeStudent.affiliation && (
+                    <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.2 rounded shrink-0">
+                      {activeStudent.affiliation}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 min-h-0">
             {activeStudent ? (
               <>
                 {leftTab === "students" && (
@@ -699,8 +771,8 @@ export function MomoTalkWindowModal({
 
                         {/* エピソード開始ヘッダー または 絆ストーリー終了後の後日談区切り */}
                         {isNewEpisode ? (
-                          <div className="flex items-center justify-between bg-slate-100/90 border border-slate-200/90 rounded-lg px-3.5 py-2 mb-3">
-                            <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-slate-100/90 border border-slate-200/90 rounded-lg px-3 sm:px-3.5 py-2 mb-3">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
                               <span className="text-[11px] font-black px-2 py-0.5 rounded bg-[#428bca] text-white flex-shrink-0">
                                 {episode.episodeNumber}
                               </span>
@@ -714,7 +786,7 @@ export function MomoTalkWindowModal({
                                 onSelectEpisodeToRead(episode.id);
                                 onClose();
                               }}
-                              className="text-xs text-sky-600 hover:text-sky-800 font-bold flex-shrink-0 ml-2"
+                              className="text-xs text-sky-600 hover:text-sky-800 font-bold flex-shrink-0 ml-auto cursor-pointer"
                             >
                               ストーリー全文を開く →
                             </button>
@@ -722,11 +794,11 @@ export function MomoTalkWindowModal({
                         ) : null}
 
                         {isAfterwordBlock && (
-                          <div className="my-4 flex items-center gap-2.5 select-none">
+                          <div className="my-4 flex items-center gap-2 sm:gap-2.5 select-none">
                             <div className="h-px flex-1 border-t-2 border-dashed border-pink-300" />
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff5f7] border border-[#f4b8c3] text-[#d95b72] text-[11.5px] font-extrabold shadow-2xs">
-                              <MessageSquare className="w-3.5 h-3.5" />
-                              絆ストーリー「{episode.title}」終了後の後日談トーク
+                            <span className="inline-flex items-center justify-center text-center gap-1.5 px-3 py-1 rounded-full bg-[#fff5f7] border border-[#f4b8c3] text-[#d95b72] text-[11px] sm:text-[11.5px] font-extrabold shadow-2xs leading-snug max-w-[85%]">
+                              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                              <span>絆ストーリー「{episode.title}」終了後の後日談トーク</span>
                             </span>
                             <div className="h-px flex-1 border-t-2 border-dashed border-pink-300" />
                           </div>
@@ -795,8 +867,9 @@ export function MomoTalkWindowModal({
                   </p>
                 </div>
               )}
-              </>
-            ) : null}
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>

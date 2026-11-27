@@ -402,20 +402,20 @@ export function MomoPreviewPane({
     <div
       className={`bg-white flex flex-col overflow-hidden ${
         tall
-          ? "w-full max-w-[460px] h-[90vh] rounded-2xl shadow-2xl border-2 border-pink-300"
+          ? "w-full max-w-[460px] h-[100dvh] sm:h-[90vh] rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border-2 sm:border-pink-300"
           : "rounded-2xl border-2 border-slate-300/90 shadow-lg ring-1 ring-pink-200/70"
       }`}
     >
       {/* Classic MomoTalk Pink Header */}
-      <div className="bg-gradient-to-r from-[#f58a9b] to-[#f4728c] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-xs">
+      <div className="bg-gradient-to-r from-[#f58a9b] to-[#f4728c] text-white px-2.5 sm:px-3.5 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 shadow-xs">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-lg bg-white/25 flex items-center justify-center shrink-0">
             <Heart className="w-4 h-4 fill-white text-white" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-black text-sm tracking-tight">MomoTalk</span>
-              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-white/20 truncate max-w-[130px]">
+              <span className="font-black text-sm tracking-tight shrink-0">MomoTalk</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-white/20 truncate max-w-[90px] sm:max-w-[130px]">
                 {thread.title || "無題のトーク"}
               </span>
             </div>
@@ -501,8 +501,8 @@ export function MomoPreviewPane({
       <div
         ref={tall ? fullScrollRef : inlineScrollRef}
         onClick={handleCanvasTap}
-        className={`flex-1 overflow-y-auto px-3.5 py-4 space-y-3 bg-[#f9fafc] ${
-          tall ? "" : "max-h-[580px] min-h-[420px]"
+        className={`flex-1 overflow-y-auto px-3 sm:px-3.5 py-3.5 sm:py-4 space-y-3 bg-[#f9fafc] ${
+          tall ? "" : "max-h-[65dvh] min-h-[340px] lg:max-h-[580px] lg:min-h-[420px]"
         } ${playbackMode ? "cursor-pointer select-none" : ""}`}
       >
         {shownEntries.length === 0 && !isTypingNext ? (
@@ -750,7 +750,7 @@ export function MomoPreviewPane({
                 )}
 
                 <div
-                  className={`flex flex-col max-w-[78%] ${
+                  className={`flex flex-col min-w-0 max-w-[82%] sm:max-w-[78%] ${
                     isRight ? "items-end" : "items-start"
                   }`}
                 >
@@ -935,7 +935,7 @@ export function MomoPreviewPane({
       {isFullscreen && (
         <div
           onClick={() => setIsFullscreen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-0 sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}

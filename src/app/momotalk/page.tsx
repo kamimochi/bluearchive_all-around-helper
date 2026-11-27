@@ -522,44 +522,46 @@ export default function MomoTalkStudioPage() {
         activePage="momotalk"
         subTitle="ORIGINAL MOMOTALK STUDIO"
         extraRight={
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={handleExportSingleImage}
               disabled={exportingImage}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0284c7] to-[#00aeef] hover:opacity-90 text-white text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0284c7] to-[#00aeef] hover:opacity-90 text-white text-[11px] sm:text-xs font-bold shadow-2xs transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {exportingImage ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
-                <Camera className="w-3.5 h-3.5" />
+                <Camera className="w-3.5 h-3.5 shrink-0" />
               )}
+              <span className="sm:hidden">画像</span>
               <span className="hidden sm:inline">画像1枚にまとめる</span>
             </button>
             <button
               type="button"
               onClick={handleCreateThread}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#f58a9b] hover:bg-[#eb7689] text-white text-xs font-bold shadow-2xs transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-[#f58a9b] hover:bg-[#eb7689] text-white text-[11px] sm:text-xs font-bold shadow-2xs transition cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">新規</span>
               <span className="hidden sm:inline">新規トーク</span>
             </button>
             <button
               type="button"
               onClick={handleExportThread}
               title="現在のトークをJSON保存"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-bold transition cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden md:inline">保存JSON</span>
             </button>
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
               title="JSONファイルを読み込む"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-bold transition cursor-pointer"
+              className="inline-flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-sky-200 bg-white hover:bg-sky-50 text-sky-800 text-xs font-bold transition cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5" />
+              <Upload className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden md:inline">読込</span>
             </button>
             <input
@@ -574,35 +576,35 @@ export default function MomoTalkStudioPage() {
       />
 
       {/* Mobile Tab Switcher */}
-      <div className="lg:hidden bg-white border-b-2 border-slate-300 px-3 py-2 flex items-center gap-1.5 sticky top-[88px] z-20 shadow-xs">
+      <div className="lg:hidden bg-white border-b border-slate-200 px-2 py-1.5 flex items-center gap-1 sticky top-[86px] z-20 shadow-xs">
         {(
           [
-            ["cast", "1. 設定・キャスト", Users],
-            ["edit", "2. タイムライン", MessageCircle],
-            ["preview", "3. プレビュー", Heart],
+            ["cast", "設定・キャスト", Users],
+            ["edit", `編集 (${activeThread?.messages.length ?? 0})`, MessageCircle],
+            ["preview", "プレビュー", Heart],
           ] as const
         ).map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
             onClick={() => setMobileTab(id)}
-            className={`flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
               mobileTab === id
                 ? "bg-[#f58a9b] text-white shadow-2xs"
                 : "bg-slate-100 text-slate-600"
             }`}
           >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{label}</span>
           </button>
         ))}
       </div>
 
       {activeThread && (
-        <main className="max-w-[1480px] w-full mx-auto px-3 sm:px-5 py-4 flex-1 grid grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)_410px] xl:grid-cols-[330px_minmax(0,1fr)_440px] gap-4 items-start">
+        <main className="max-w-[1480px] w-full mx-auto px-2.5 sm:px-5 py-3 sm:py-4 flex-1 grid grid-cols-1 lg:grid-cols-[310px_minmax(0,1fr)_410px] xl:grid-cols-[330px_minmax(0,1fr)_440px] gap-3 sm:gap-4 items-start">
           {/* LEFT WORKSPACE PANEL: Threads + Settings + Cast */}
           <aside
-            className={`bg-white/95 rounded-2xl border-2 border-slate-300/90 shadow-md overflow-hidden ${
+            className={`min-w-0 bg-white/95 rounded-2xl border-2 border-slate-300/90 shadow-md overflow-hidden ${
               mobileTab === "cast" ? "block" : "hidden lg:block"
             }`}
           >
@@ -616,7 +618,7 @@ export default function MomoTalkStudioPage() {
               </span>
             </div>
 
-            <div className="p-3.5 space-y-4 bg-slate-50/70">
+            <div className="p-3 sm:p-3.5 space-y-3.5 sm:space-y-4 bg-slate-50/70">
               {/* Saved Threads */}
               <section className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -1051,7 +1053,7 @@ export default function MomoTalkStudioPage() {
               </span>
             </div>
 
-            <div className="p-3.5 space-y-3.5 bg-slate-100/75 flex-1">
+            <div className="p-2.5 sm:p-3.5 space-y-3 sm:space-y-3.5 bg-slate-100/75 flex-1">
               {/* Thread Header Bar */}
               <div className="bg-white rounded-xl border border-sky-200/90 p-3 shadow-xs space-y-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1100,10 +1102,10 @@ export default function MomoTalkStudioPage() {
                   const isSelected = activeMessageId === msg.id;
 
                   const cardFrameClass = isSystem
-                    ? "border-2 border-dashed border-slate-300 bg-white/90 mx-2 sm:mx-8 shadow-2xs"
+                    ? "border-2 border-dashed border-slate-300 bg-white/90 mx-0 sm:mx-8 shadow-2xs"
                     : isRight
-                      ? "border-y border-l border-sky-200 border-r-4 border-r-[#4a90d9] bg-gradient-to-l from-sky-50/60 to-white ml-2 sm:ml-6 shadow-sm"
-                      : "border-y border-r border-slate-200 border-l-4 border-l-[#4c5b6f] bg-white mr-2 sm:mr-6 shadow-sm";
+                      ? "border-y border-l border-sky-200 border-r-4 border-r-[#4a90d9] bg-gradient-to-l from-sky-50/60 to-white ml-0 sm:ml-6 shadow-sm"
+                      : "border-y border-r border-slate-200 border-l-4 border-l-[#4c5b6f] bg-white mr-0 sm:mr-6 shadow-sm";
 
                   return (
                     <div
@@ -1112,14 +1114,14 @@ export default function MomoTalkStudioPage() {
                         messageCardRefs.current[msg.id] = el;
                       }}
                       onClick={() => setActiveMessageId(msg.id)}
-                      className={`rounded-xl p-3 transition space-y-2.5 ${cardFrameClass} ${
+                      className={`rounded-xl p-2.5 sm:p-3 transition space-y-2.5 ${cardFrameClass} ${
                         isSelected ? "ring-2 ring-[#00aeef]" : ""
                       }`}
                     >
                       {/* Card Top Controls: Side Toggle + Speaker + Kind + Actions */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-black text-slate-400 px-1.5 py-0.5 rounded bg-slate-100">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pb-2 border-b border-slate-100">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="text-[10px] font-black text-slate-400 px-1.5 py-0.5 rounded bg-slate-100 shrink-0">
                             #{idx + 1}
                           </span>
 
@@ -1133,13 +1135,18 @@ export default function MomoTalkStudioPage() {
                                 });
                               }}
                               title="表示位置（左=受信 / 右=発信）を切替"
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer shrink-0 shadow-2xs ${
+                              className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer shrink-0 shadow-2xs ${
                                 isRight
                                   ? "bg-[#4a90d9] text-white"
                                   : "bg-[#4c5b6f] text-white"
                               }`}
                             >
-                              {isRight ? "右側（発信）▶" : "◀ 左側（受信）"}
+                              <span className="sm:hidden">
+                                {isRight ? "発信 ▶" : "◀ 受信"}
+                              </span>
+                              <span className="hidden sm:inline">
+                                {isRight ? "右側（発信）▶" : "◀ 左側（受信）"}
+                              </span>
                             </button>
                           )}
 
@@ -1151,7 +1158,7 @@ export default function MomoTalkStudioPage() {
                                   speakerId: e.target.value,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 max-w-[150px]"
+                              className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 max-w-[130px] sm:max-w-[160px] min-w-0"
                             >
                               {activeThread.cast.map((c) => (
                                 <option key={c.id} value={c.id}>
@@ -1286,7 +1293,7 @@ export default function MomoTalkStudioPage() {
                                     });
                                   }}
                                   placeholder={`吹き出し ${bIdx + 1}...`}
-                                  className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00aeef] resize-y"
+                                  className="flex-1 min-w-0 px-3 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-sm sm:text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00aeef] resize-y"
                                 />
                                 {msg.bubbles.length > 1 && (
                                   <button
@@ -1583,7 +1590,7 @@ export default function MomoTalkStudioPage() {
               {/* Bottom Quick Composer Bar */}
               <form
                 onSubmit={handleQuickAddMessage}
-                className="sticky bottom-3 bg-white/95 backdrop-blur-xs rounded-2xl border-2 border-[#00aeef] p-3 shadow-xl space-y-2"
+                className="sticky bottom-2 sm:bottom-3 bg-white/95 backdrop-blur-xs rounded-2xl border-2 border-[#00aeef] p-2.5 sm:p-3 shadow-xl space-y-2"
               >
                 <div className="flex flex-wrap items-center gap-1.5">
                   <select
@@ -1596,7 +1603,7 @@ export default function MomoTalkStudioPage() {
                       );
                       if (found) setQuickSide(found.defaultSide);
                     }}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 max-w-[140px] sm:max-w-none min-w-0"
                   >
                     {activeThread.cast.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1610,13 +1617,18 @@ export default function MomoTalkStudioPage() {
                     onClick={() =>
                       setQuickSide((s) => (s === "left" ? "right" : "left"))
                     }
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                    className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer shrink-0 ${
                       quickSide === "right"
                         ? "bg-[#4a90d9] text-white"
                         : "bg-[#4c5b6f] text-white"
                     }`}
                   >
-                    {quickSide === "right" ? "右側（発信）▶" : "◀ 左側（受信）"}
+                    <span className="sm:hidden">
+                      {quickSide === "right" ? "発信 ▶" : "◀ 受信"}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {quickSide === "right" ? "右側（発信）▶" : "◀ 左側（受信）"}
+                    </span>
                   </button>
 
                   <select
@@ -1656,11 +1668,11 @@ export default function MomoTalkStudioPage() {
                           ? "区切りやシステム表示を入力..."
                           : "メッセージを入力してタイムラインに追加..."
                     }
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00aeef] resize-none"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm sm:text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00aeef] resize-none"
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-black shadow-xs transition shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-black shadow-xs transition shrink-0 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     追加
@@ -1672,7 +1684,7 @@ export default function MomoTalkStudioPage() {
 
           {/* RIGHT WORKSPACE PANEL: Live Authentic MomoTalk Preview Dock */}
           <aside
-            className={`lg:sticky lg:top-[70px] bg-white/95 rounded-2xl border-2 border-pink-300/90 shadow-md p-2.5 space-y-2 ${
+            className={`min-w-0 lg:sticky lg:top-[70px] bg-white/95 rounded-2xl border-2 border-pink-300/90 shadow-md p-2 sm:p-2.5 space-y-2 ${
               mobileTab === "preview" ? "block" : "hidden lg:block"
             }`}
           >
