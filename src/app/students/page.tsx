@@ -132,7 +132,7 @@ function getStudentCollectionThumbUrl(studentId: number): string {
 
 // Per-student framing adjustments for collection cards whose face sits lower in the 200x226 frame
 const ROSTER_PORTRAIT_CLASS: Record<number, string> = {
-  10144: "object-center scale-[1.16] origin-[50%_85%] group-hover:scale-[1.21]",
+  10144: "object-[50%_78%] group-hover:scale-105",
 };
 
 interface SkillInfo {
@@ -1734,7 +1734,7 @@ export default function StudentsPage() {
           }`}
         >
           {/* Fast Lightweight WebP Roster Thumbnail */}
-          <div className="relative aspect-[200/226] w-full bg-slate-100 overflow-hidden shrink-0">
+          <div className="relative aspect-[16/15] w-full bg-slate-100 overflow-hidden shrink-0">
             <img
               src={getStudentCollectionThumbUrl(st.id)}
               alt={st.name}
@@ -1757,7 +1757,7 @@ export default function StudentsPage() {
               }}
               className={`w-full h-full object-cover transition-transform duration-300 ${
                 ROSTER_PORTRAIT_CLASS[st.id] ||
-                "object-center group-hover:scale-105"
+                "object-[50%_15%] group-hover:scale-105"
               }`}
             />
 
