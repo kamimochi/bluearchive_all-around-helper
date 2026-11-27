@@ -177,6 +177,7 @@ export function TierListMakerView() {
 
   // Drag & Drop state
   const dragItemIdRef = useRef<string | null>(null);
+  const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
   const [dragOverTierId, setDragOverTierId] = useState<string | null>(null);
   const [dragOverItemTarget, setDragOverItemTarget] = useState<{
     tierId: string;
@@ -671,22 +672,22 @@ export function TierListMakerView() {
 
   const sizeCfg = TILE_SIZE_CLASSES[tileSize];
 
+  const renderGhostTile = (item: TierItem, key: string) => (
+    <div
+      key={key}
+      className={`pointer-events-none rounded-lg overflow-hidden border-2 border-dashed border-[#00aeef]/80 bg-slate-800/40 opacity-40 select-none ${sizeCfg.box}`}
+    >
+      <TierAvatarImage item={item} />
+    </div>
+  );
+
   const renderTile = (
     item: TierItem,
     inTierId: string | null,
     dimmed = false
   ) => {
     const isSelected = selectedId === item.id;
-    const isDropBefore =
-      inTierId &&
-      dragOverItemTarget?.tierId === inTierId &&
-      dragOverItemTarget?.itemId === item.id &&
-      !dragOverItemTarget.after;
-    const isDropAfter =
-      inTierId &&
-      dragOverItemTarget?.tierId === inTierId &&
-      dragOverItemTarget?.itemId === item.id &&
-      dragOverItemTarget.after;
+    const isDraggingThis = Boolean(inTierId && draggingItemId === item.id);
 
     return (
       <div
@@ -694,11 +695,13 @@ export function TierListMakerView() {
         draggable
         onDragStart={(e) => {
           dragItemIdRef.current = item.id;
+          setDraggingItemId(item.id);
           e.dataTransfer.setData("text/plain", item.id);
           e.dataTransfer.effectAllowed = "move";
         }}
         onDragEnd={() => {
           dragItemIdRef.current = null;
+          setDraggingItemId(null);
           setDragOverTierId(null);
           setDragOverItemTarget(null);
           setDragOverPool(false);
@@ -722,6 +725,8 @@ export function TierListMakerView() {
             dragOverItemTarget?.itemId === item.id
               ? dragOverItemTarget.after
               : false;
+          dragItemIdRef.current = null;
+          setDraggingItemId(null);
           setDragOverTierId(null);
           setDragOverItemTarget(null);
           if (droppedId) {
@@ -738,9 +743,7 @@ export function TierListMakerView() {
           isSelected
             ? "ring-2 ring-[#00aeef] border-[#00aeef] scale-105 z-10 shadow-md"
             : "border-slate-200/90 hover:border-sky-400 hover:shadow-xs"
-        } ${dimmed ? "opacity-40 grayscale-[35%]" : ""} ${
-          isDropBefore ? "border-l-4 border-l-[#00aeef]" : ""
-        } ${isDropAfter ? "border-r-4 border-r-[#00aeef]" : ""}`}
+        } ${isDraggingThis ? "opacity-25" : dimmed ? "opacity-40 grayscale-[35%]" : ""}`}
       >
         <TierAvatarImage item={item} />
 
@@ -1012,6 +1015,10 @@ export function TierListMakerView() {
             const lightBg = isLightHexColor(tier.color);
             const isOverRow = dragOverTierId === tier.id;
             const isEditing = editingTierId === tier.id;
+            const ghostItem =
+              isOverRow && draggingItemId
+                ? scopedItemMap.get(draggingItemId) || null
+                : null;
 
             return (
               <div
@@ -1026,24 +1033,24 @@ export function TierListMakerView() {
                   {/* Tier Badge & Controls */}
                   <div
                     style={{ backgroundColor: tier.color }}
-                    className={`w-16 sm:w-22 shrink-0 rounded-l-2xl flex flex-col items-center justify-center p-1.5 relative select-none ${
+                    className={`w-[88px] sm:w-[96px] shrink-0 rounded-l-2xl overflow-hidden flex flex-col items-center justify-center px-1 py-1.5 relative select-none ${
                       lightBg ? "text-slate-950" : "text-white"
                     }`}
                   >
-                    <span className="font-black text-base sm:text-lg text-center leading-tight break-all px-1">
+                    <span className="font-black text-base sm:text-lg text-center leading-tight break-all px-1 max-w-full">
                       {tier.label || "-"}
                     </span>
 
-                    {/* Quick Up / Settings / Delete / Down */}
-                    <div className="mt-1.5 flex items-center gap-0.5">
+                    {/* Quick Up / Settings / Down / Delete */}
+                    <div className="mt-1.5 grid grid-cols-4 gap-0.5 w-full max-w-[78px] justify-items-center">
                       <button
                         type="button"
                         onClick={() => moveTierRow(tier.id, -1)}
                         disabled={tIdx === 0}
-                        className="p-0.5 rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
+                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
                         title="上へ移動"
                       >
-                        <ChevronUp className="w-3.5 h-3.5" />
+                        <ChevronUp className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
@@ -1052,25 +1059,25 @@ export function TierListMakerView() {
                             prev === tier.id ? null : tier.id
                           )
                         }
-                        className="p-0.5 rounded hover:bg-black/15 cursor-pointer"
+                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/15 cursor-pointer"
                         title="名前・色設定"
                       >
-                        <Settings2 className="w-3.5 h-3.5" />
+                        <Settings2 className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => moveTierRow(tier.id, 1)}
                         disabled={tIdx === state.tiers.length - 1}
-                        className="p-0.5 rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
+                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
                         title="下へ移動"
                       >
-                        <ChevronDown className="w-3.5 h-3.5" />
+                        <ChevronDown className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         disabled={state.tiers.length <= 1}
                         onClick={() => deleteTierRow(tier.id)}
-                        className="p-0.5 rounded hover:bg-black/20 disabled:opacity-25 cursor-pointer"
+                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/20 disabled:opacity-25 cursor-pointer"
                         title="このティアを削除"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1083,11 +1090,17 @@ export function TierListMakerView() {
                     onDragOver={(e) => {
                       e.preventDefault();
                       setDragOverTierId(tier.id);
+                      if (e.target === e.currentTarget) {
+                        setDragOverItemTarget(null);
+                      }
                     }}
                     onDragLeave={(e) => {
                       if (!e.currentTarget.contains(e.relatedTarget as Node)) {
                         setDragOverTierId((cur) =>
                           cur === tier.id ? null : cur
+                        );
+                        setDragOverItemTarget((cur) =>
+                          cur?.tierId === tier.id ? null : cur
                         );
                       }
                     }}
@@ -1096,6 +1109,8 @@ export function TierListMakerView() {
                       const droppedId =
                         dragItemIdRef.current ||
                         e.dataTransfer.getData("text/plain");
+                      dragItemIdRef.current = null;
+                      setDraggingItemId(null);
                       setDragOverTierId(null);
                       setDragOverItemTarget(null);
                       if (droppedId) {
@@ -1116,15 +1131,48 @@ export function TierListMakerView() {
                     className="flex-1 p-2 flex flex-wrap items-start content-start gap-1.5 min-w-0"
                   >
                     {placedItems.length === 0 ? (
-                      <div
-                        className={`w-full h-full min-h-[58px] rounded-xl pointer-events-none ${
-                          continuousTierId === tier.id
-                            ? "border border-dashed border-[#00aeef]/60"
-                            : ""
-                        }`}
-                      />
+                      ghostItem ? (
+                        renderGhostTile(ghostItem, `${tier.id}-ghost-empty`)
+                      ) : (
+                        <div
+                          className={`w-full h-full min-h-[58px] rounded-xl pointer-events-none ${
+                            continuousTierId === tier.id
+                              ? "border border-dashed border-[#00aeef]/60"
+                              : ""
+                          }`}
+                        />
+                      )
+                    ) : ghostItem && dragOverItemTarget?.tierId === tier.id ? (
+                      placedItems.flatMap((it) => {
+                        const out: React.ReactNode[] = [];
+                        const hit = dragOverItemTarget.itemId === it.id;
+                        if (
+                          hit &&
+                          !dragOverItemTarget.after &&
+                          it.id !== ghostItem.id
+                        ) {
+                          out.push(
+                            renderGhostTile(ghostItem, `${tier.id}-ghost`)
+                          );
+                        }
+                        out.push(renderTile(it, tier.id));
+                        if (
+                          hit &&
+                          dragOverItemTarget.after &&
+                          it.id !== ghostItem.id
+                        ) {
+                          out.push(
+                            renderGhostTile(ghostItem, `${tier.id}-ghost`)
+                          );
+                        }
+                        return out;
+                      })
                     ) : (
-                      placedItems.map((it) => renderTile(it, tier.id))
+                      <>
+                        {placedItems.map((it) => renderTile(it, tier.id))}
+                        {ghostItem &&
+                          renderGhostTile(ghostItem, `${tier.id}-ghost-end`)}
+                      </>
                     )}
                   </div>
                 </div>
@@ -1242,6 +1290,8 @@ export function TierListMakerView() {
             e.preventDefault();
             const droppedId =
               dragItemIdRef.current || e.dataTransfer.getData("text/plain");
+            dragItemIdRef.current = null;
+            setDraggingItemId(null);
             setDragOverPool(false);
             if (droppedId) {
               removeItemFromTiers(droppedId);

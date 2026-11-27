@@ -274,6 +274,100 @@ const EXCLUDED_NPC_AFFILIATIONS = new Set([
   "未使用データ",
 ]);
 
+export const SCHOOL_CLUB_ORDER: Record<string, string[]> = {
+  アビドス: ["対策委員会", "アビドス生徒会"],
+  ゲヘナ: [
+    "パンデモニウム・ソサエティー",
+    "風紀委員会",
+    "便利屋68",
+    "美食研究会",
+    "給食部",
+    "温泉開発部",
+    "救急医学部",
+    "キラキラ部",
+    "ゲヘナ再興委員会",
+  ],
+  トリニティ: [
+    "ティーパーティー",
+    "正義実現委員会",
+    "シスターフッド",
+    "補習授業部",
+    "救護騎士団",
+    "放課後スイーツ部",
+    "図書委員会",
+    "トリニティ自警団",
+  ],
+  ミレニアム: [
+    "セミナー",
+    "Cleaning&Clearing",
+    "ゲーム開発部",
+    "ヴェリタス",
+    "エンジニア部",
+    "特異現象捜査部",
+    "トレーニング部",
+    "疑似科学部",
+  ],
+  百鬼夜行: [
+    "陰陽部",
+    "お祭り運営委員会",
+    "百花繚乱紛争調停委員会",
+    "修行部",
+    "忍術研究部",
+    "花鳥風月部",
+    "魑魅一座・路上流",
+    "百鬼夜行（大預言者）",
+  ],
+  山海経: [
+    "玄龍門",
+    "玄武商会",
+    "梅花園",
+    "錬丹術研究会",
+    "京劇部",
+    "雛鳥組",
+  ],
+  レッドウィンター: [
+    "レッドウィンター事務局",
+    "227号特別クラス",
+    "183号特別クラス",
+    "知識解放戦線",
+    "出版部",
+    "工務部",
+  ],
+  ヴァルキューレ: ["公安局", "生活安全局", "矯正局"],
+  SRT: ["RABBIT小隊", "FOX小隊"],
+  アリウス: ["アリウススクワッド", "ニコメディアトゥループ"],
+  ハイランダー: [
+    "CCC",
+    "貨物輸送管理部",
+    "ハイランダー監理室",
+    "ハイランダー鉄道学園",
+  ],
+  ワイルドハント: [
+    "芸術評議会",
+    "寮監隊",
+    "オカルト研究会（第4寮404号室）",
+    "特殊交易部（第5寮402号室）",
+  ],
+  オデュッセイア: [
+    "ダイビング部",
+    "クルーズ運営部",
+    "オデッセイ海洋高等学校",
+    "アイランド",
+    "トライデント",
+  ],
+};
+
+function getClubSortRank(school: string, club?: string): number {
+  const c = (club || "").trim();
+  if (!c || c === "無し") return 10000;
+  const list = SCHOOL_CLUB_ORDER[school];
+  if (list) {
+    const idx = list.indexOf(c);
+    if (idx >= 0) return idx;
+  }
+  return 5000;
+}
+
 let cachedCatalogItemsPromise: Promise<TierItem[]> | null = null;
 
 export function fetchTierCatalogItems(): Promise<TierItem[]> {
@@ -286,9 +380,13 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
     .then(([studentsRaw, galleryRaw]) => {
       const items: TierItem[] = [];
       const students = Array.isArray(studentsRaw) ? studentsRaw : [];
+      const baseNameToClub = new Map<string, string>();
 
       for (const s of students) {
         const baseName = s.baseName || s.name;
+        if (s.club && s.club !== "無し" && !baseNameToClub.has(baseName)) {
+          baseNameToClub.set(baseName, s.club);
+        }
         const school =
           s.school && SCHOOL_INDEX_MAP.has(s.school) ? s.school : "その他";
         const origIconUrl = `https://schaledb.com/images/student/icon/${s.id}.webp`;
@@ -351,6 +449,7 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
           const fullWikiUrl = getWikiFileUrl(fileName);
           const fastThumb = getFastThumbUrl(fullWikiUrl, 160, 75);
           const school = normalizeNpcSchool(g.affiliation);
+          const inheritedClub = baseNameToClub.get(baseName);
 
           items.push({
             id: `uout:${g.spritePrefix}`,
@@ -359,8 +458,16 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
             baseName,
             isAlt: true,
             school,
-            club: vr || undefined,
-            searchText: [nm, baseName, vr, g.affiliation, school, g.spritePrefix]
+            club: inheritedClub || undefined,
+            searchText: [
+              nm,
+              baseName,
+              vr,
+              inheritedClub,
+              g.affiliation,
+              school,
+              g.spritePrefix,
+            ]
               .filter(Boolean)
               .join(" "),
             imageUrl: fastThumb,
@@ -415,9 +522,11 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
         const schoolDiff =
           getSchoolSortIndex(a.school) - getSchoolSortIndex(b.school);
         if (schoolDiff !== 0) return schoolDiff;
-        const aIsNpc = a.kind === "npc" ? 1 : 0;
-        const bIsNpc = b.kind === "npc" ? 1 : 0;
-        if (aIsNpc !== bIsNpc) return aIsNpc - bIsNpc;
+        const clubRankDiff =
+          getClubSortRank(a.school, a.club) - getClubSortRank(b.school, b.club);
+        if (clubRankDiff !== 0) return clubRankDiff;
+        const clubNameDiff = (a.club || "").localeCompare(b.club || "", "ja");
+        if (clubNameDiff !== 0) return clubNameDiff;
         const baseCmp = a.baseName.localeCompare(b.baseName, "ja");
         if (baseCmp !== 0) return baseCmp;
         const krDiff = kindRank(a) - kindRank(b);
