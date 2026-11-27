@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BarChart3,
   Cake,
+  Calendar,
   CalendarCheck,
   ChevronDown,
   ChevronLeft,
@@ -362,6 +363,31 @@ export default function ScheduleCalendarView({
   const [expandedCampaignMonths, setExpandedCampaignMonths] = useState<
     Record<string, boolean>
   >({});
+  const [datePickerOpen, setDatePickerOpen] = useState<boolean>(false);
+  const [pickerYear, setPickerYear] = useState<number>(todayParts.year);
+  const [pickerMonth, setPickerMonth] = useState<number>(todayParts.month);
+  const datePickerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!datePickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        datePickerRef.current &&
+        !datePickerRef.current.contains(e.target as Node)
+      ) {
+        setDatePickerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDatePickerOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [datePickerOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -503,6 +529,43 @@ export default function ScheduleCalendarView({
   const todayDayStartUnix = getJstDayStartUnix(nowUnix);
   const windowStartUnix = todayDayStartUnix + (windowOffsetDays - 4) * 86400;
   const windowEndUnix = windowStartUnix + WINDOW_DAYS * 86400 - 1;
+
+  const openDatePicker = () => {
+    if (!datePickerOpen) {
+      const startParts = getJstParts(windowStartUnix);
+      setPickerYear(startParts.year);
+      setPickerMonth(startParts.month);
+    }
+    setDatePickerOpen((v) => !v);
+  };
+
+  const handlePickCalendarDate = (year: number, month: number, day: number) => {
+    const targetDayStartUnix = Math.floor(Date.UTC(year, month - 1, day) / 1000) - 9 * 3600;
+    const diffDays = Math.round((targetDayStartUnix - todayDayStartUnix) / 86400);
+    setWindowOffsetDays(diffDays + 4);
+    setDatePickerOpen(false);
+  };
+
+  const stepPickerMonth = (delta: number) => {
+    let ny = pickerYear;
+    let nm = pickerMonth + delta;
+    if (nm < 1) {
+      ny -= 1;
+      nm = 12;
+    } else if (nm > 12) {
+      ny += 1;
+      nm = 1;
+    }
+    if (ny < 2021) {
+      ny = 2021;
+      nm = 1;
+    } else if (ny > 2027) {
+      ny = 2027;
+      nm = 12;
+    }
+    setPickerYear(ny);
+    setPickerMonth(nm);
+  };
 
   const windowDays = useMemo(() => {
     return Array.from({ length: WINDOW_DAYS }, (_, i) => {
@@ -1275,9 +1338,9 @@ export default function ScheduleCalendarView({
       {/* 4. メイン表示エリア */}
       {subMode === "gantt" ? (
         /* Horizontal Continuous Gantt Timeline */
-        <section className="bg-white rounded-2xl border border-sky-200/80 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)] overflow-hidden">
+        <section className="bg-white rounded-2xl border border-sky-200/80 shadow-[0_2px_10px_-3px_rgba(14,165,233,0.08)]">
           {/* Rolling 30-day Window Header */}
-          <div className="px-4 py-3 bg-sky-50/70 border-b border-sky-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-4 py-3 bg-sky-50/70 border-b border-sky-100 rounded-t-2xl flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
@@ -1296,12 +1359,156 @@ export default function ScheduleCalendarView({
                 <ChevronLeft className="w-3.5 h-3.5" />
                 1週間前
               </button>
-              <div className="px-3 py-1 rounded-lg bg-white border border-sky-200 text-xs sm:text-sm font-black text-slate-800">
-                {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}
-                <span className="ml-1.5 text-[11px] font-bold text-sky-600 hidden sm:inline">
-                  （30日間）
-                </span>
+
+              <div ref={datePickerRef} className="relative">
+                <button
+                  type="button"
+                  onClick={openDatePicker}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border text-xs sm:text-sm font-black text-slate-800 transition cursor-pointer ${
+                    datePickerOpen
+                      ? "border-[#00aeef] ring-2 ring-sky-200"
+                      : "border-sky-200 hover:border-[#00aeef] hover:bg-sky-50/60"
+                  }`}
+                  title="カレンダーから開始日を選択"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#00aeef] shrink-0" />
+                  <span>
+                    {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-sky-500 transition-transform ${
+                      datePickerOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {datePickerOpen && (() => {
+                  const firstWeekday = new Date(
+                    Date.UTC(pickerYear, pickerMonth - 1, 1)
+                  ).getUTCDay();
+                  const daysInMonth = new Date(
+                    Date.UTC(pickerYear, pickerMonth, 0)
+                  ).getUTCDate();
+                  return (
+                    <div className="absolute left-0 top-full mt-1.5 z-50 w-[276px] rounded-2xl bg-white border border-sky-200 shadow-xl p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() => stepPickerMonth(-1)}
+                          className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 cursor-pointer"
+                          title="前の月"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={pickerYear}
+                            onChange={(e) => setPickerYear(Number(e.target.value))}
+                            className="px-1.5 py-0.5 rounded-lg border border-sky-200 bg-sky-50/60 text-xs font-black text-slate-800 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#00aeef]"
+                          >
+                            {availableYears.map((y) => (
+                              <option key={y} value={y}>
+                                {y}年
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            value={pickerMonth}
+                            onChange={(e) => setPickerMonth(Number(e.target.value))}
+                            className="px-1.5 py-0.5 rounded-lg border border-sky-200 bg-sky-50/60 text-xs font-black text-slate-800 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#00aeef]"
+                          >
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((m) => (
+                              <option key={m} value={m}>
+                                {m}月
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => stepPickerMonth(1)}
+                          className="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 cursor-pointer"
+                          title="次の月"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black">
+                        {["日", "月", "火", "水", "木", "金", "土"].map((w, idx) => (
+                          <div
+                            key={w}
+                            className={
+                              idx === 0
+                                ? "text-rose-500"
+                                : idx === 6
+                                ? "text-sky-600"
+                                : "text-slate-400"
+                            }
+                          >
+                            {w}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-7 gap-1 text-center">
+                        {Array.from({ length: firstWeekday }, (_, i) => (
+                          <div key={`empty-${i}`} className="h-7" />
+                        ))}
+                        {Array.from({ length: daysInMonth }, (_, i) => {
+                          const day = i + 1;
+                          const dayUnix =
+                            Math.floor(Date.UTC(pickerYear, pickerMonth - 1, day) / 1000) -
+                            9 * 3600;
+                          const isToday = dayUnix === todayDayStartUnix;
+                          const isWindowStart = dayUnix === windowStartUnix;
+                          const inWindow =
+                            dayUnix >= windowStartUnix && dayUnix <= windowEndUnix;
+                          return (
+                            <button
+                              key={day}
+                              type="button"
+                              onClick={() =>
+                                handlePickCalendarDate(pickerYear, pickerMonth, day)
+                              }
+                              className={`h-7 rounded-lg text-[11px] transition cursor-pointer ${
+                                isWindowStart
+                                  ? "bg-[#00aeef] text-white font-black shadow-2xs"
+                                  : inWindow
+                                  ? "bg-sky-100/80 text-sky-900 font-bold hover:bg-sky-200/80"
+                                  : "text-slate-700 font-semibold hover:bg-sky-50"
+                              } ${isToday && !isWindowStart ? "ring-1 ring-[#00aeef] font-black" : ""}`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWindowOffsetDays(0);
+                            setDatePickerOpen(false);
+                          }}
+                          className="text-[11px] font-bold text-[#00aeef] hover:underline cursor-pointer"
+                        >
+                          今日へ戻る
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDatePickerOpen(false)}
+                          className="text-[11px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+                        >
+                          閉じる
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
+
               <button
                 type="button"
                 onClick={() => setWindowOffsetDays(0)}
@@ -1333,34 +1540,15 @@ export default function ScheduleCalendarView({
                 1ヶ月 »
               </button>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowBirthdays((v) => !v)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                  showBirthdays
-                    ? "bg-pink-50 border-pink-200 text-pink-700 hover:bg-pink-100"
-                    : "bg-white border-slate-200 text-slate-400 hover:text-slate-600"
-                }`}
-                title="生徒の誕生日の表示を切り替えます"
-              >
-                <Cake className="w-3 h-3" />
-                <span>誕生日 {showBirthdays ? "ON" : "OFF"}</span>
-              </button>
-              <span className="text-[11px] font-bold text-slate-500">
-                {ganttEntries.length} 件
-              </span>
-            </div>
           </div>
 
           {ganttEntries.length === 0 && (!showBirthdays || windowBirthdayCount === 0) ? (
-            <div className="py-14 text-center text-xs text-slate-400">
+            <div className="py-14 text-center text-xs text-slate-400 rounded-b-2xl">
               {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}{" "}
               の該当スケジュールはありません。
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-b-2xl">
               <div className="min-w-[920px]">
                 {/* Day Ruler */}
                 <div className="flex border-b border-sky-100 bg-sky-50/40 text-[10px] font-bold text-slate-500">
@@ -1425,15 +1613,10 @@ export default function ScheduleCalendarView({
 
                   {showBirthdays && windowBirthdayCount > 0 && (
                     <div className="flex items-stretch bg-pink-50/30">
-                      <div className="w-56 sm:w-64 shrink-0 px-3 py-1.5 border-r border-sky-100 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <Cake className="w-3.5 h-3.5 text-[#ec4899] shrink-0" />
-                          <span className="text-[11px] font-black text-pink-800 truncate">
-                            生徒の誕生日
-                          </span>
-                        </div>
-                        <span className="px-1.5 py-0.5 rounded-full bg-white border border-pink-200 text-pink-700 text-[9.5px] font-black shrink-0">
-                          {windowBirthdayCount}名
+                      <div className="w-56 sm:w-64 shrink-0 px-3 py-1.5 border-r border-sky-100 flex items-center gap-1.5">
+                        <Cake className="w-3.5 h-3.5 text-[#ec4899] shrink-0" />
+                        <span className="text-[11px] font-black text-pink-800 truncate">
+                          生徒の誕生日
                         </span>
                       </div>
                       <div

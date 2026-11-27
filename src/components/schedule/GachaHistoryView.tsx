@@ -69,7 +69,7 @@ const SHOP_BADGE_STYLES: Record<string, string> = {
   熟達証書: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
 };
 
-const PAGE_SIZE = 42;
+const PAGE_SIZE = 48;
 
 export default function GachaHistoryView({
   gachaItems,
@@ -474,7 +474,7 @@ export default function GachaHistoryView({
               条件に一致するピックアップ募集が見つかりませんでした。
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {visibleBanners.map((g) => {
                 const badge = getGachaKindBadge(
                   g.gachaKind,
@@ -489,14 +489,14 @@ export default function GachaHistoryView({
                     key={`${g.id}-${g.startAt}`}
                     className="bg-white rounded-2xl border border-sky-200/80 overflow-hidden shadow-2xs hover:shadow-md hover:border-[#00aeef] transition flex flex-col"
                   >
-                    {coverUrl ? (
-                      <div className="relative h-32 bg-sky-950/80 overflow-hidden">
+                    {coverUrl && (
+                      <div className="relative aspect-video w-full bg-slate-900/95 overflow-hidden flex items-center justify-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={
                             coverUrl.includes("/wiki/") ||
                             coverUrl.startsWith("https://static.wikitide.net/")
-                              ? getFastThumbUrl(coverUrl, 360, 75)
+                              ? getFastThumbUrl(coverUrl, 360, 80)
                               : coverUrl
                           }
                           alt={headline}
@@ -508,10 +508,14 @@ export default function GachaHistoryView({
                               e.currentTarget.src = coverUrl;
                             }
                           }}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
-                        <div className="absolute top-2 left-2 flex items-center gap-1">
+                      </div>
+                    )}
+
+                    <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1">
                           <span
                             className={`px-2 py-0.5 rounded-full border text-[10px] font-black shadow-2xs ${badge.className}`}
                           >
@@ -523,36 +527,18 @@ export default function GachaHistoryView({
                             </span>
                           )}
                         </div>
-                      </div>
-                    ) : (
-                      <div className="px-3.5 pt-3 flex items-center gap-1.5">
-                        <span
-                          className={`px-2 py-0.5 rounded-full border text-[10px] font-black ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
-                        {isLive && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">
-                            開催中
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                          <Calendar className="w-3.5 h-3.5 text-[#00aeef]" />
+                        <div className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-500">
+                          <Calendar className="w-3 h-3 text-[#00aeef] shrink-0" />
                           <span>
                             {formatJstDate(g.startAt)} 〜{" "}
                             {formatJstDate(g.endAt)}
                           </span>
                         </div>
-                        <h3 className="text-sm font-black text-slate-800 leading-snug line-clamp-2">
+                        <h3 className="text-xs font-black text-slate-800 leading-snug line-clamp-2">
                           {headline}
                         </h3>
                         {headline !== g.title && (
-                          <p className="text-[11px] text-slate-400 truncate">
+                          <p className="text-[10.5px] text-slate-400 truncate">
                             {g.title}
                           </p>
                         )}
@@ -837,7 +823,7 @@ export default function GachaHistoryView({
                                         e.currentTarget.src = fullBanner;
                                       }
                                     }}
-                                    className="w-20 h-11 rounded-lg object-cover shrink-0 bg-slate-100"
+                                    className="w-28 aspect-video rounded-lg object-contain shrink-0 bg-slate-900/90"
                                   />
                                 )}
                                 <div className="min-w-0 flex-1 space-y-0.5">
