@@ -6,6 +6,7 @@ import eventsCatalogRaw from "@/lib/eventsCatalog.json";
 import { SchaleHeader } from "@/components/SchaleHeader";
 import { includesHiragana } from "@/lib/searchQueryParser";
 import { fetchCachedJsonStrict } from "@/lib/clientDataCache";
+import { isArchivedUnreleasedNpc } from "@/lib/tierListHelpers";
 import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
 import {
   getWikiFileUrl,
@@ -471,6 +472,7 @@ export default function GalleryPage() {
     const q = deferredSearchQuery.trim();
 
     const list = source.filter((item) => {
+      if (item.spritePrefix === "FX_TEX_Nao_Original_Card") return false;
       if (
         !showWounded &&
         (item.name.includes("負傷") || item.variant.includes("負傷"))
@@ -510,6 +512,9 @@ export default function GalleryPage() {
     });
 
     return list.sort((a, b) => {
+      const aArch = isArchivedUnreleasedNpc(a) ? 1 : 0;
+      const bArch = isArchivedUnreleasedNpc(b) ? 1 : 0;
+      if (aArch !== bArch) return aArch - bArch;
       if (sortOrder === "appearances") {
         return (
           b.appearances.length - a.appearances.length ||
@@ -1708,91 +1713,118 @@ export default function GalleryPage() {
               ) : (
                 <div className="flex-1 overflow-y-auto pr-1 space-y-3">
                   {/* Characters & Mobs Grid (lightweight 150px WebP thumbnails) */}
-                  {isSpriteTab && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                      {visibleSprites.map((item) => {
-                        const isSelected = selectedSprite?.uid === item.uid;
-                        const firstExpr = item.expressions[0] || "00";
-                        const fileName = `${item.spritePrefix}${item.spriteSep}${firstExpr}.png`;
-                        const fullUrl = getWikiFileUrl(fileName);
-                        const fastThumbUrl = getFastThumbUrl(fullUrl, 150, 55);
-                        const wikiThumbFallback = getWikiThumbUrl(fileName, 200);
+                  {isSpriteTab && (() => {
+                    const renderSpriteCard = (item: GallerySpriteItem, archived = false) => {
+                      const isSelected = selectedSprite?.uid === item.uid;
+                      const firstExpr = item.expressions[0] || "00";
+                      const fileName = `${item.spritePrefix}${item.spriteSep}${firstExpr}.png`;
+                      const fullUrl = getWikiFileUrl(fileName);
+                      const fastThumbUrl = getFastThumbUrl(fullUrl, 150, 55);
+                      const wikiThumbFallback = getWikiThumbUrl(fileName, 200);
 
-                        const badgeStyle =
-                          item.category === "unimpl_outfit"
-                            ? "bg-amber-500/90 text-slate-950"
-                            : item.category === "enemy_boss"
-                            ? "bg-rose-600/90 text-white"
-                            : item.category === "mob_student"
-                            ? "bg-indigo-600/90 text-white"
-                            : "bg-slate-800/85 text-white";
-                        const badgeText =
-                          item.category === "unimpl_outfit"
-                            ? "衣装"
-                            : item.category === "enemy_boss"
-                            ? "敵/ボス"
-                            : item.category === "mob_student"
-                            ? "モブ生徒"
-                            : "NPC/未実装";
+                      const badgeStyle = archived
+                        ? "bg-slate-600/90 text-white"
+                        : item.category === "unimpl_outfit"
+                        ? "bg-amber-500/90 text-slate-950"
+                        : item.category === "enemy_boss"
+                        ? "bg-rose-600/90 text-white"
+                        : item.category === "mob_student"
+                        ? "bg-indigo-600/90 text-white"
+                        : "bg-slate-800/85 text-white";
+                      const badgeText = archived
+                        ? "記録用"
+                        : item.category === "unimpl_outfit"
+                        ? "衣装"
+                        : item.category === "enemy_boss"
+                        ? "敵/ボス"
+                        : item.category === "mob_student"
+                        ? "モブ生徒"
+                        : "NPC/未実装";
 
-                        return (
-                          <button
-                            key={`${item.uid}__${item.spritePrefix}`}
-                            type="button"
-                            onClick={() => {
-                              setSelectedId(item.uid);
-                              setMobileView("detail");
-                              if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                                window.scrollTo({ top: 0, behavior: "smooth" });
-                              }
-                            }}
-                            className={`ba-card-contain group text-left rounded-xl border overflow-hidden transition-all flex flex-col cursor-pointer ${
-                              isSelected
-                                ? "border-[#00aeef] ring-2 ring-[#00aeef]/30 bg-sky-50/40"
-                                : "border-slate-200/90 bg-white hover:border-sky-300"
-                            }`}
-                          >
-                            <div className="relative h-32 w-full bg-gradient-to-b from-slate-100 to-slate-200/70 flex items-center justify-center overflow-hidden">
-                              <img
-                                src={fastThumbUrl}
-                                alt={item.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-[92%] w-auto object-contain group-hover:scale-105 transition-transform"
-                                onError={(e) => {
-                                  const img = e.currentTarget as HTMLImageElement;
-                                  if (
-                                    img.src.includes("/thumbs/") ||
-                                    img.src.includes("wsrv.nl")
-                                  ) {
-                                    img.src = wikiThumbFallback;
-                                  } else if (img.src !== fullUrl) {
-                                    img.src = fullUrl;
-                                  }
-                                }}
-                              />
-                              <span
-                                className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-sm text-[9px] font-black ${badgeStyle}`}
-                              >
-                                {badgeText}
-                              </span>
-                              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-sm bg-slate-950/75 text-white text-[9px] font-bold">
-                                {item.appearances.length}話
-                              </span>
+                      return (
+                        <button
+                          key={`${item.uid}__${item.spritePrefix}`}
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(item.uid);
+                            setMobileView("detail");
+                            if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }
+                          }}
+                          className={`ba-card-contain group text-left rounded-xl border overflow-hidden transition-all flex flex-col cursor-pointer ${
+                            isSelected
+                              ? "border-[#00aeef] ring-2 ring-[#00aeef]/30 bg-sky-50/40"
+                              : "border-slate-200/90 bg-white hover:border-sky-300"
+                          }`}
+                        >
+                          <div className="relative h-32 w-full bg-gradient-to-b from-slate-100 to-slate-200/70 flex items-center justify-center overflow-hidden">
+                            <img
+                              src={fastThumbUrl}
+                              alt={item.name}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-[92%] w-auto object-contain group-hover:scale-105 transition-transform"
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement;
+                                if (
+                                  img.src.includes("/thumbs/") ||
+                                  img.src.includes("wsrv.nl")
+                                ) {
+                                  img.src = wikiThumbFallback;
+                                } else if (img.src !== fullUrl) {
+                                  img.src = fullUrl;
+                                }
+                              }}
+                            />
+                            <span
+                              className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-sm text-[9px] font-black ${badgeStyle}`}
+                            >
+                              {badgeText}
+                            </span>
+                            <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-sm bg-slate-950/75 text-white text-[9px] font-bold">
+                              {item.appearances.length}話
+                            </span>
+                          </div>
+                          <div className="p-2 space-y-0.5">
+                            <div className="text-[11px] font-black text-slate-800 truncate">
+                              {item.name}
                             </div>
-                            <div className="p-2 space-y-0.5">
-                              <div className="text-[11px] font-black text-slate-800 truncate">
-                                {item.name}
-                              </div>
-                              <div className="text-[10px] text-slate-500 truncate">
-                                {item.affiliation}
-                              </div>
+                            <div className="text-[10px] text-slate-500 truncate">
+                              {item.affiliation}
                             </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                          </div>
+                        </button>
+                      );
+                    };
+
+                    const normalSprites =
+                      activeTab === "characters"
+                        ? visibleSprites.filter((it) => !isArchivedUnreleasedNpc(it))
+                        : visibleSprites;
+                    const archivedSprites =
+                      activeTab === "characters"
+                        ? visibleSprites.filter((it) => isArchivedUnreleasedNpc(it))
+                        : [];
+
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                          {normalSprites.map((item) => renderSpriteCard(item, false))}
+                        </div>
+                        {archivedSprites.length > 0 && (
+                          <div className="pt-4 mt-4 border-t border-slate-200 space-y-2">
+                            <div className="flex items-center gap-2 text-[11px] font-black text-slate-500">
+                              <span>記録用（現在未実装データ）</span>
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                              {archivedSprites.map((item) => renderSpriteCard(item, true))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
 
                   {/* Stills / Backgrounds Grid (lightweight 220px WebP thumbnails) */}
                   {!isSpriteTab && (

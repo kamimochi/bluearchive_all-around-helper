@@ -7,6 +7,7 @@ export type TierScopeMode =
   | "impl_base"
   | "all_with_npc"
   | "base_with_npc"
+  | "unimpl_outfit_only"
   | "npc_only";
 
 export const TIER_SCOPE_OPTIONS: {
@@ -31,8 +32,13 @@ export const TIER_SCOPE_OPTIONS: {
   },
   {
     key: "base_with_npc",
-    label: "全生徒（衣装違いなし・未実装含む）",
-    shortLabel: "基本衣装＋未実装",
+    label: "全生徒（衣装違いなし・未実装NPC含む）",
+    shortLabel: "基本衣装＋未実装NPC",
+  },
+  {
+    key: "unimpl_outfit_only",
+    label: "未実装衣装のみ",
+    shortLabel: "未実装衣装のみ",
   },
   {
     key: "npc_only",
@@ -40,6 +46,34 @@ export const TIER_SCOPE_OPTIONS: {
     shortLabel: "未実装NPCのみ",
   },
 ];
+
+export const ARCHIVED_UNRELEASED_NPC_NAMES = new Set([
+  "ロネ",
+  "ペイ",
+  "ナオ",
+]);
+
+export const ARCHIVED_UNRELEASED_NPC_PREFIXES = new Set([
+  "Rone",
+  "Pei",
+  "Nao",
+  "FX_TEX_Nao_Original_Card",
+]);
+
+export function isArchivedUnreleasedNpc(entry: {
+  name?: string | null;
+  baseName?: string | null;
+  spritePrefix?: string | null;
+}): boolean {
+  const n = (entry.name || "").trim();
+  const bn = (entry.baseName || "").trim();
+  const sp = (entry.spritePrefix || "").trim();
+  return (
+    ARCHIVED_UNRELEASED_NPC_NAMES.has(n) ||
+    ARCHIVED_UNRELEASED_NPC_NAMES.has(bn) ||
+    ARCHIVED_UNRELEASED_NPC_PREFIXES.has(sp)
+  );
+}
 
 export const SCHOOL_ORDER: string[] = [
   "アビドス",
@@ -74,8 +108,8 @@ export function getSchoolSortIndex(school: string): number {
 }
 
 export interface TierItem {
-  id: string; // "stu:10000" or "npc:Aoi"
-  kind: "student" | "npc";
+  id: string; // "stu:10000", "uout:...", or "npc:Aoi"
+  kind: "student" | "unimpl_outfit" | "npc";
   studentId?: number;
   name: string;
   baseName: string;
@@ -160,7 +194,10 @@ export function isLightHexColor(hex: string): boolean {
 export function normalizeNpcSchool(affiliation?: string | null): string {
   const aff = (affiliation || "").trim();
   if (!aff) return "その他";
-  if (aff === "アビドス生徒会") return "アビドス";
+  if (SCHOOL_INDEX_MAP.has(aff)) return aff;
+  if (aff === "アビドス生徒会" || aff === "アビドス（別世界）" || aff === "覆面の女子高生") {
+    return "アビドス";
+  }
   if (aff === "ゲヘナ再興委員会") return "ゲヘナ";
   if (
     aff === "百鬼夜行" ||
@@ -289,9 +326,51 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
 
       const gallery = Array.isArray(galleryRaw) ? galleryRaw : [];
       const seenNpcBaseNames = new Set<string>();
+      const seenOutfitPrefixes = new Set<string>();
       let npcOrder = 100000;
 
       for (const g of gallery) {
+        if (isArchivedUnreleasedNpc(g)) continue;
+
+        if (g.category === "unimpl_outfit") {
+          const nm = g.name || "";
+          const vr = g.variant || "";
+          if (
+            nm.includes("負傷") ||
+            vr.includes("負傷") ||
+            vr.includes("装飾なし")
+          ) {
+            continue;
+          }
+          if (!g.spritePrefix || seenOutfitPrefixes.has(g.spritePrefix)) continue;
+          seenOutfitPrefixes.add(g.spritePrefix);
+
+          const baseName = (g.baseName || nm).trim();
+          const firstExpr = g.expressions?.[0] || "00";
+          const fileName = `${g.spritePrefix}${g.spriteSep || "_"}${firstExpr}.png`;
+          const fullWikiUrl = getWikiFileUrl(fileName);
+          const fastThumb = getFastThumbUrl(fullWikiUrl, 160, 75);
+          const school = normalizeNpcSchool(g.affiliation);
+
+          items.push({
+            id: `uout:${g.spritePrefix}`,
+            kind: "unimpl_outfit",
+            name: nm,
+            baseName,
+            isAlt: true,
+            school,
+            club: vr || undefined,
+            searchText: [nm, baseName, vr, g.affiliation, school, g.spritePrefix]
+              .filter(Boolean)
+              .join(" "),
+            imageUrl: fastThumb,
+            fallbackImageUrl: fullWikiUrl,
+            isFullBodyCrop: true,
+            defaultOrder: npcOrder++,
+          });
+          continue;
+        }
+
         if (g.category !== "unimpl_student") continue;
         if ((g.variant || "").trim() !== "") continue;
         if (!g.spritePrefix || g.spritePrefix.startsWith("FX_TEX_")) continue;
@@ -326,14 +405,23 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
         });
       }
 
+      const kindRank = (it: TierItem): number => {
+        if (it.kind === "student") return it.isAlt ? 1 : 0;
+        if (it.kind === "unimpl_outfit") return 2;
+        return 3;
+      };
+
       items.sort((a, b) => {
         const schoolDiff =
           getSchoolSortIndex(a.school) - getSchoolSortIndex(b.school);
         if (schoolDiff !== 0) return schoolDiff;
-        if (a.kind !== b.kind) return a.kind === "student" ? -1 : 1;
+        const aIsNpc = a.kind === "npc" ? 1 : 0;
+        const bIsNpc = b.kind === "npc" ? 1 : 0;
+        if (aIsNpc !== bIsNpc) return aIsNpc - bIsNpc;
         const baseCmp = a.baseName.localeCompare(b.baseName, "ja");
         if (baseCmp !== 0) return baseCmp;
-        if (a.isAlt !== b.isAlt) return a.isAlt ? 1 : -1;
+        const krDiff = kindRank(a) - kindRank(b);
+        if (krDiff !== 0) return krDiff;
         return a.defaultOrder - b.defaultOrder;
       });
 
@@ -359,7 +447,9 @@ export function matchesTierScope(
     case "all_with_npc":
       return true;
     case "base_with_npc":
-      return item.kind === "npc" || !item.isAlt;
+      return item.kind === "npc" || (item.kind === "student" && !item.isAlt);
+    case "unimpl_outfit_only":
+      return item.kind === "unimpl_outfit";
     case "npc_only":
       return item.kind === "npc";
   }
@@ -572,7 +662,7 @@ export async function exportTierListToPng(
         if (item.isFullBodyCrop) {
           const sq = Math.min(iw, ih * 0.62);
           const sx = Math.max(0, (iw - sq) / 2);
-          const sy = Math.max(0, ih * 0.04);
+          const sy = Math.max(0, ih * 0.015);
           ctx.drawImage(img, sx, sy, sq, sq, tx, ty, tileSize, tileSize);
         } else {
           const scale = Math.max(tileSize / iw, tileSize / ih);

@@ -285,19 +285,14 @@ export default function LabPage() {
                   <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition-colors">
                     <Layers className="w-5 h-5" />
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-black">
-                      NEW
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-teal-300 group-hover:text-teal-600" />
-                  </div>
+                  <ChevronRight className="w-4 h-4 text-teal-300 group-hover:text-teal-600" />
                 </div>
                 <div className="space-y-1">
                   <h2 className="font-black text-slate-800 text-base">
                     ブルアカ ティア表メーカー
                   </h2>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    S〜Eカスタムティア（増設・並び替え・配色自由）、衣装違い・未実装NPC絞り込み、公式学園順・2ペイン＆スマホ用スピード仕分け、PNG画像保存に対応。
+                    S〜Eのカスタムティア作成、衣装違い・未実装生徒の絞り込み、学園順リストとPNG画像保存に対応。
                   </p>
                 </div>
               </button>

@@ -89,7 +89,7 @@ function sanitizeTierState(raw: unknown): TierListState | null {
 }
 
 function getItemObjectPosClass(item: TierItem): string {
-  if (item.isFullBodyCrop) return "object-[50%_14%]";
+  if (item.isFullBodyCrop) return "object-[50%_4%]";
   if (item.studentId === 10144) return "object-[50%_78%]";
   return "object-[50%_20%]";
 }
@@ -158,7 +158,7 @@ export function TierListMakerView() {
 
   // UI controls
   const [tileSize, setTileSize] = useState<TileSizeMode>("md");
-  const [showNames, setShowNames] = useState<boolean>(true);
+  const [showNames, setShowNames] = useState<boolean>(false);
   const [fullWidthMode, setFullWidthMode] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [schoolFilter, setSchoolFilter] = useState<string>("all");
@@ -744,12 +744,6 @@ export function TierListMakerView() {
       >
         <TierAvatarImage item={item} />
 
-        {item.kind === "npc" && (
-          <span className="absolute top-0.5 left-0.5 px-1 py-[1px] rounded bg-amber-500/90 text-[8px] font-black text-slate-950 leading-none shadow-2xs">
-            NPC
-          </span>
-        )}
-
         {dimmed && placedTierByItemId.has(item.id) && (
           <span
             style={{ backgroundColor: placedTierByItemId.get(item.id)!.color }}
@@ -850,11 +844,6 @@ export function TierListMakerView() {
             >
               <Zap className="w-3.5 h-3.5" />
               <span>1人ずつ仕分け</span>
-              {totalUnplacedCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px]">
-                  残り{totalUnplacedCount}
-                </span>
-              )}
             </button>
 
             <button
@@ -966,12 +955,6 @@ export function TierListMakerView() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="font-bold text-slate-500">
-              配置済{" "}
-              <strong className="text-slate-800">{totalPlacedCount}</strong> /{" "}
-              {scopedItems.length} 名
-            </span>
-
             {!confirmClearAll ? (
               <button
                 type="button"
@@ -1050,12 +1033,9 @@ export function TierListMakerView() {
                     <span className="font-black text-base sm:text-lg text-center leading-tight break-all px-1">
                       {tier.label || "-"}
                     </span>
-                    <span className="text-[9px] font-bold opacity-80 mt-0.5">
-                      {placedItems.length}
-                    </span>
 
-                    {/* Quick Up / Down & Settings */}
-                    <div className="mt-1 flex items-center gap-0.5">
+                    {/* Quick Up / Settings / Delete / Down */}
+                    <div className="mt-1.5 flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => moveTierRow(tier.id, -1)}
@@ -1073,7 +1053,7 @@ export function TierListMakerView() {
                           )
                         }
                         className="p-0.5 rounded hover:bg-black/15 cursor-pointer"
-                        title="ティア名・色・削除設定"
+                        title="名前・色設定"
                       >
                         <Settings2 className="w-3.5 h-3.5" />
                       </button>
@@ -1085,6 +1065,15 @@ export function TierListMakerView() {
                         title="下へ移動"
                       >
                         <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={state.tiers.length <= 1}
+                        onClick={() => deleteTierRow(tier.id)}
+                        className="p-0.5 rounded hover:bg-black/20 disabled:opacity-25 cursor-pointer"
+                        title="このティアを削除"
+                      >
+                        <Trash2 className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
@@ -1127,11 +1116,13 @@ export function TierListMakerView() {
                     className="flex-1 p-2 flex flex-wrap items-start content-start gap-1.5 min-w-0"
                   >
                     {placedItems.length === 0 ? (
-                      <div className="w-full h-full min-h-[58px] flex items-center justify-center text-[11px] font-bold text-slate-500 pointer-events-none">
-                        {continuousTierId === tier.id
-                          ? "連続投入ターゲット中 — 右または下の生徒をタップして追加"
-                          : "ドラッグ＆ドロップ、または生徒をタップしてここに配置"}
-                      </div>
+                      <div
+                        className={`w-full h-full min-h-[58px] rounded-xl pointer-events-none ${
+                          continuousTierId === tier.id
+                            ? "border border-dashed border-[#00aeef]/60"
+                            : ""
+                        }`}
+                      />
                     ) : (
                       placedItems.map((it) => renderTile(it, tier.id))
                     )}
@@ -1171,7 +1162,7 @@ export function TierListMakerView() {
 
                     <div className="space-y-1">
                       <label className="text-[10px] font-bold text-slate-500">
-                        背景カラー（暖色 → 寒色）
+                        カラー
                       </label>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {TIER_COLOR_PALETTE.map((hex) => (
@@ -1232,7 +1223,7 @@ export function TierListMakerView() {
             className="w-full py-2.5 rounded-2xl border-2 border-dashed border-sky-300/80 hover:border-[#00aeef] bg-white/80 hover:bg-sky-50/70 text-xs font-black text-sky-700 flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>ティアを追加（寒色グラデーション）</span>
+            <span>ティアを追加</span>
           </button>
         </section>
 
@@ -1278,7 +1269,7 @@ export function TierListMakerView() {
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-8 h-1 rounded-full bg-slate-300 shrink-0" />
               <span className="text-xs font-black text-slate-800 truncate">
-                生徒リスト（未配置 {totalUnplacedCount} / {scopedItems.length}）
+                生徒リスト
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1336,7 +1327,7 @@ export function TierListMakerView() {
             {/* Continuous-Assign Target Selector */}
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
               <span className="text-[10px] font-black text-slate-500 shrink-0 mr-0.5">
-                連続投入:
+                連続:
               </span>
               <button
                 type="button"
@@ -1392,7 +1383,7 @@ export function TierListMakerView() {
                     : "bg-sky-50 text-sky-900 hover:bg-sky-100"
                 }`}
               >
-                すべて ({showPlacedInPool ? scopedItems.length : totalUnplacedCount})
+                すべて
               </button>
               {schoolStats.map((st) => {
                 const cnt = showPlacedInPool ? st.total : st.unplaced;
@@ -1414,7 +1405,7 @@ export function TierListMakerView() {
                           : "bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-800"
                     }`}
                   >
-                    {st.school} ({cnt})
+                    {st.school}
                   </button>
                 );
               })}
@@ -1439,12 +1430,9 @@ export function TierListMakerView() {
             ) : (
               groupedPoolItems.map((grp) => (
                 <div key={grp.school} className="space-y-1.5">
-                  <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs py-1 px-1.5 rounded-lg border border-slate-100 flex items-center justify-between">
+                  <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs py-1 px-1.5 rounded-lg border border-slate-100">
                     <span className="text-[11px] font-black text-slate-700">
                       {grp.school}
-                    </span>
-                    <span className="text-[10px] font-bold text-slate-400">
-                      {grp.items.length}名
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1628,11 +1616,6 @@ export function TierListMakerView() {
                 <div className="flex flex-col items-center text-center space-y-2.5 py-2">
                   <div className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border-2 border-sky-200 bg-slate-100 shadow-md">
                     <TierAvatarImage item={currentSpeedItem} />
-                    {currentSpeedItem.kind === "npc" && (
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-black">
-                        未実装NPC
-                      </span>
-                    )}
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-lg font-black text-slate-900">

@@ -13,6 +13,7 @@ import {
   getStudentIconUrl,
 } from "@/lib/scheduleHelpers";
 import { getFastThumbUrl, getWikiFileUrl, getWikiThumbUrl } from "@/lib/wikiImageUrl";
+import { isArchivedUnreleasedNpc } from "@/lib/tierListHelpers";
 import {
   ANNIVERSARY_MILESTONES,
   computeAnalyticsReport,
@@ -268,6 +269,7 @@ export default function AnalyticsPage() {
     const byBase = new Map<string, RawGalleryCharItem[]>();
     for (const item of galleryChars) {
       if (item.category !== "unimpl_student") continue;
+      if (isArchivedUnreleasedNpc(item)) continue;
       const key = item.baseName || item.name;
       const arr = byBase.get(key) || [];
       arr.push(item);
