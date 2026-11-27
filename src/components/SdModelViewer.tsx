@@ -31,9 +31,11 @@ import {
   fetchCafeInteractionsCatalog,
   formatCafeFurnitureClipLabel,
   getFurnitureModelGlbUrl,
+  mergeVisibilityTracksIntoClip,
   pickMatchingFurnitureClip,
   prepareFurnitureMaterials,
   prepareSdStudentMaterials,
+  resetClipVisibilityTracks,
 } from "@/lib/cafeInteractionClient";
 import {
   Pause,
@@ -440,13 +442,17 @@ export function SdModelViewer({
       }
       const clip = ctx.rawClips[idx];
       if (ctx.model) {
+        resetClipVisibilityTracks(ctx.model, ctx.rawClips);
         applyClipPropVisibility(ctx.model, clip, bodyVariantRef.current);
       }
       const nextAction = ctx.mixer.clipAction(clip);
       const prevWasFurn = Boolean(
         (ctx.activeAction?.getClip() as TaggedAnimationClip | undefined)?.__furnId
       );
-      if (keepSequence || prevWasFurn || clip.__furnId) {
+      const hasVisTrack =
+        clip.tracks.some((t) => t.name.endsWith(".visible")) ||
+        Boolean(ctx.activeAction?.getClip().tracks.some((t) => t.name.endsWith(".visible")));
+      if (keepSequence || prevWasFurn || clip.__furnId || hasVisTrack) {
         ctx.mixer.stopAllAction();
       } else if (ctx.activeAction && ctx.activeAction !== nextAction) {
         ctx.activeAction.fadeOut(0.16);
@@ -458,9 +464,7 @@ export function SdModelViewer({
       nextAction.setLoop(THREE.LoopRepeat, Infinity);
       nextAction.paused = !autoPlay;
       nextAction.play();
-      if (!autoPlay) {
-        ctx.mixer.update(0);
-      }
+      ctx.mixer.update(0);
       ctx.activeAction = nextAction;
       isPlayingRef.current = autoPlay;
       setActiveClipIdx(idx);
@@ -711,6 +715,7 @@ export function SdModelViewer({
       if (!ctxObj.mixer || !nextStep || !nextClip) return;
 
       if (ctxObj.model) {
+        resetClipVisibilityTracks(ctxObj.model, ctxObj.rawClips);
         applyClipPropVisibility(ctxObj.model, nextClip, bodyVariantRef.current);
       }
 
@@ -1164,14 +1169,24 @@ export function SdModelViewer({
           }
         }
 
-        // Inject missing clips from R2 pack so furniture-attached motions are playable
+        // Inject missing clips (or merge `.visible` overlay tracks onto embedded clips) from R2 pack
         for (const cj of packedList) {
-          const alreadyHas = curCtx.rawClips.some(
+          const existingClip = curCtx.rawClips.find(
             (rc) =>
               rc.name.toLowerCase() === cj.name.toLowerCase() ||
               (cj.name.toLowerCase().includes("cafe_") && stripCh(rc.name) === stripCh(cj.name))
           );
-          if (alreadyHas) continue;
+          if (existingClip) {
+            const parsedClip = deserializeAnimationClip(cj);
+            if (mergeVisibilityTracksIntoClip(existingClip, parsedClip)) {
+              curCtx.mixer?.uncacheClip(existingClip);
+              if (curCtx.activeAction?.getClip() === existingClip && curCtx.model) {
+                applyClipPropVisibility(curCtx.model, existingClip, bodyVariantRef.current);
+                curCtx.mixer?.update(0);
+              }
+            }
+            continue;
+          }
           const animClip = deserializeAnimationClip(cj) as TaggedAnimationClip;
           animClip.__furnId = furn.id;
           animClip.__furnName = furn.name;
@@ -1301,7 +1316,7 @@ export function SdModelViewer({
             if ((obj as THREE.Mesh).isMesh) {
               const nameCandidate = `${obj.name || ""} ${obj.parent?.name || ""}`;
               if (
-                /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(obj.name || "") ||
+                /^(OL_|Shadow|Collider|HitBox|Dummy)/i.test(obj.name || "") ||
                 /(?:^|\s)[^\s]*_(cover|hole)(?:\s|$)/i.test(nameCandidate)
               ) {
                 remDummy.push(obj);
@@ -1310,11 +1325,20 @@ export function SdModelViewer({
           });
           for (const d of remDummy) d.parent?.remove(d);
 
-          prepareFurnitureMaterials(fRoot);
+          const fClips = (pack?.furnitureClips || []).map(deserializeAnimationClip);
+          const animatedFurnNodes = new Set<string>();
+          for (const fc of fClips) {
+            for (const tr of fc.tracks) {
+              if (tr.name.endsWith(".visible") || tr.name.endsWith(".scale")) {
+                const nm = tr.name.replace(/\.(visible|scale)$/, "");
+                if (nm) animatedFurnNodes.add(nm);
+              }
+            }
+          }
+          prepareFurnitureMaterials(fRoot, animatedFurnNodes);
           ctx.cafeStageGroup.add(fRoot);
           ctx.furnitureModel = fRoot;
 
-          const fClips = (pack?.furnitureClips || []).map(deserializeAnimationClip);
           ctx.furnitureClips = fClips;
           if (fClips.length > 0) {
             ctx.furnitureMixer = new THREE.AnimationMixer(fRoot);
@@ -1340,8 +1364,12 @@ export function SdModelViewer({
           if (pickedFClip) {
             const nextFAct = ctx.furnitureMixer.clipAction(pickedFClip);
             if (ctx.furnitureAction !== nextFAct) {
+              if (ctx.furnitureModel) {
+                resetClipVisibilityTracks(ctx.furnitureModel, ctx.furnitureClips);
+              }
               ctx.furnitureAction?.stop();
               nextFAct.reset().play();
+              ctx.furnitureMixer.update(0);
               ctx.furnitureAction = nextFAct;
             }
           }
@@ -1380,12 +1408,23 @@ export function SdModelViewer({
 
               const coRoot = sGltf.scene;
               prepareSdStudentMaterials(coRoot, ctx.maxAnisotropy);
-              const coClips: THREE.AnimationClip[] = [
-                ...(sGltf.animations || []),
-                ...((pack?.studentClipsByStudentId[String(p.studentId)] || []).map(
-                  deserializeAnimationClip
-                )),
-              ];
+              const stripCh = (nm: string) =>
+                nm.replace(/^ch\d{4}(?:_\d+)?_/i, "").toLowerCase();
+              const coClips: THREE.AnimationClip[] = [...(sGltf.animations || [])];
+              for (const cj of pack?.studentClipsByStudentId[String(p.studentId)] || []) {
+                const parsedCo = deserializeAnimationClip(cj);
+                const existingCo = coClips.find(
+                  (c) =>
+                    c.name.toLowerCase() === parsedCo.name.toLowerCase() ||
+                    (parsedCo.name.toLowerCase().includes("cafe_") &&
+                      stripCh(c.name) === stripCh(parsedCo.name))
+                );
+                if (existingCo) {
+                  mergeVisibilityTracksIntoClip(existingCo, parsedCo);
+                } else {
+                  coClips.push(parsedCo);
+                }
+              }
               attachDetachedHaloToHead(coRoot, coClips);
               const coMixer = new THREE.AnimationMixer(coRoot);
               ctx.cafeStageGroup.add(coRoot);
@@ -1402,12 +1441,26 @@ export function SdModelViewer({
               };
               ctx.coActors.set(actorKey, co);
             } else if (pack?.studentClipsByStudentId[String(p.studentId)]?.length) {
-              const haveNames = new Set(co.clips.map((c) => c.name.toLowerCase()));
-              const missingJsons = pack.studentClipsByStudentId[String(p.studentId)].filter(
-                (cj) => !haveNames.has(cj.name.toLowerCase())
-              );
-              if (missingJsons.length > 0) {
-                const extraClips = missingJsons.map(deserializeAnimationClip);
+              const stripCh = (nm: string) =>
+                nm.replace(/^ch\d{4}(?:_\d+)?_/i, "").toLowerCase();
+              const extraClips: THREE.AnimationClip[] = [];
+              for (const cj of pack.studentClipsByStudentId[String(p.studentId)]) {
+                const parsedCo = deserializeAnimationClip(cj);
+                const existingCo = co.clips.find(
+                  (c) =>
+                    c.name.toLowerCase() === parsedCo.name.toLowerCase() ||
+                    (parsedCo.name.toLowerCase().includes("cafe_") &&
+                      stripCh(c.name) === stripCh(parsedCo.name))
+                );
+                if (existingCo) {
+                  if (mergeVisibilityTracksIntoClip(existingCo, parsedCo)) {
+                    co.mixer.uncacheClip(existingCo);
+                  }
+                } else {
+                  extraClips.push(parsedCo);
+                }
+              }
+              if (extraClips.length > 0) {
                 attachDetachedHaloToHead(co.model, extraClips);
                 co.clips.push(...extraClips);
               }
@@ -1432,11 +1485,13 @@ export function SdModelViewer({
               null;
 
             if (coClip) {
+              resetClipVisibilityTracks(co.model, co.clips);
               applyClipPropVisibility(co.model, coClip, bodyVariant);
               const nextCoAct = co.mixer.clipAction(coClip);
               if (co.action !== nextCoAct) {
                 co.action?.stop();
                 nextCoAct.reset().play();
+                co.mixer.update(0);
                 co.action = nextCoAct;
               }
             }
@@ -1831,6 +1886,7 @@ export function SdModelViewer({
       setIsPlaying(false);
       ctx.mixer.stopAllAction();
       if (ctx.model) {
+        resetClipVisibilityTracks(ctx.model, ctx.rawClips);
         applyClipPropVisibility(ctx.model, clip, bodyVariantRef.current);
       }
       const act = ctx.mixer.clipAction(clip);

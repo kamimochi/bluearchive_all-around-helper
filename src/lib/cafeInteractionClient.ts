@@ -147,6 +147,14 @@ export function deserializeAnimationClip(
       tracks.push(new THREE.QuaternionKeyframeTrack(t.name, t.times, t.values));
     } else if (t.type === "vector") {
       tracks.push(new THREE.VectorKeyframeTrack(t.name, t.times, t.values));
+    } else if (t.type === "bool" || t.type === "boolean") {
+      tracks.push(
+        new THREE.BooleanKeyframeTrack(
+          t.name,
+          t.times,
+          (t.values || []).map((v) => Boolean(v))
+        )
+      );
     }
   }
   return new THREE.AnimationClip(
@@ -157,20 +165,83 @@ export function deserializeAnimationClip(
 }
 
 /**
+ * Merges `.visible` BooleanKeyframeTracks from `sourceClip` into `targetClip`
+ * without duplicating existing tracks. Returns true if any track was merged.
+ */
+export function mergeVisibilityTracksIntoClip(
+  targetClip: THREE.AnimationClip,
+  sourceClip: THREE.AnimationClip
+): boolean {
+  const existing = new Set(targetClip.tracks.map((t) => t.name));
+  let added = false;
+  for (const t of sourceClip.tracks) {
+    if (t.name.endsWith(".visible") && !existing.has(t.name)) {
+      targetClip.tracks.push(t);
+      existing.add(t.name);
+      added = true;
+    }
+  }
+  return added;
+}
+
+/**
+ * Restores baseline visibility on any node animated by a `.visible` track in `clips`
+ * before activating a new clip (so visibility changes do not leak across clips).
+ */
+export function resetClipVisibilityTracks(
+  root: THREE.Object3D,
+  clips: THREE.AnimationClip[]
+): void {
+  const targetNames = new Set<string>();
+  for (const c of clips) {
+    for (const t of c.tracks) {
+      if (t.name.endsWith(".visible")) {
+        const nodeName = t.name.slice(0, -".visible".length);
+        if (nodeName) targetNames.add(nodeName);
+      }
+    }
+  }
+  if (targetNames.size === 0) return;
+
+  root.traverse((obj) => {
+    const raw = obj.name || "";
+    const sanitized = THREE.PropertyBinding.sanitizeNodeName(raw);
+    if (!targetNames.has(raw) && !targetNames.has(sanitized)) return;
+    if (obj.userData.__baseVisible === undefined) {
+      obj.userData.__baseVisible = obj.visible;
+    } else {
+      obj.visible = Boolean(obj.userData.__baseVisible);
+    }
+  });
+}
+
+/**
  * Apply the same lighting/material cleanup used in Asset3dViewer so 3D furniture
  * renders bright and vivid inside SdModelViewer alongside SD students.
  */
-export function prepareFurnitureMaterials(root: THREE.Object3D): void {
+export function prepareFurnitureMaterials(
+  root: THREE.Object3D,
+  animatedVisibleNames?: Set<string>
+): void {
   root.traverse((obj) => {
     if (!(obj as THREE.Mesh).isMesh) return;
     const mesh = obj as THREE.Mesh;
     const nameCandidate = `${mesh.name || ""} ${mesh.parent?.name || ""}`;
     if (
-      /^(FX_MESH|OL_|Shadow|Collider|HitBox|Dummy)/i.test(mesh.name || "") ||
+      /^(OL_|Shadow|Collider|HitBox|Dummy)/i.test(mesh.name || "") ||
       /(?:^|\s)[^\s]*_(cover|hole)(?:\s|$)/i.test(nameCandidate)
     ) {
       mesh.visible = false;
       return;
+    }
+    const isFxMesh = /^FX_MESH/i.test(mesh.name || "");
+    if (isFxMesh) {
+      const sanitized = THREE.PropertyBinding.sanitizeNodeName(mesh.name || "");
+      mesh.visible = Boolean(
+        animatedVisibleNames &&
+          (animatedVisibleNames.has(mesh.name || "") ||
+            animatedVisibleNames.has(sanitized))
+      );
     }
     mesh.frustumCulled = false;
     if (mesh.geometry?.attributes?.color) {

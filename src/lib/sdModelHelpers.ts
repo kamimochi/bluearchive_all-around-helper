@@ -82,10 +82,14 @@ export function attachDetachedHaloToHead(
   });
   if (containsSkinned) return false;
 
-  // Do not override halos that already have dedicated animation tracks targeting HaloRoot
+  // Do not override halos that already have dedicated transform animation tracks targeting HaloRoot
   const prefix = `${haloNode.name}.`;
   const hasDedicatedTracks = (clips || []).some((clip) =>
-    clip.tracks.some((t) => t.name.startsWith(prefix))
+    clip.tracks.some(
+      (t) =>
+        t.name.startsWith(prefix) &&
+        /\.(position|quaternion|scale)$/i.test(t.name)
+    )
   );
   if (hasDedicatedTracks) return false;
 
@@ -109,6 +113,15 @@ export function applyClipPropVisibility(
   const clipName = String(clip?.name || "");
   const cleanClipName = clipName.replace(/^\d+_/, "");
   const hasShieldTrack = trackNames.some((n) => n.includes("shield"));
+  const visTrackFirstValue = new Map<string, boolean>();
+  for (const t of clip?.tracks || []) {
+    if (!t.name.endsWith(".visible")) continue;
+    const nodeName = THREE.PropertyBinding.sanitizeNodeName(
+      t.name.slice(0, -".visible".length)
+    ).toLowerCase();
+    const firstVal = Boolean((t as THREE.KeyframeTrack).values?.[0] ?? 1);
+    visTrackFirstValue.set(nodeName, firstVal);
+  }
   const hasVisibleWeaponScaleTrack = (clip?.tracks || []).some((t) => {
     const tName = t.name.toLowerCase();
     if (!tName.includes("weapon") || !tName.endsWith(".scale")) return false;
@@ -139,10 +152,29 @@ export function applyClipPropVisibility(
         ? false
         : /(metalstage|exs_cutin|^exs$)/i.test(cleanClipName);
 
+  // Restore / apply non-mesh container nodes referenced by `.visible` tracks (e.g. HaloRoot)
+  model.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) return;
+    const rawLower = THREE.PropertyBinding.sanitizeNodeName(obj.name || "").toLowerCase();
+    if (visTrackFirstValue.has(rawLower)) {
+      if (obj.userData.__baseVisible === undefined) obj.userData.__baseVisible = obj.visible;
+      obj.visible = visTrackFirstValue.get(rawLower)!;
+    } else if (obj.userData.__baseVisible !== undefined) {
+      obj.visible = Boolean(obj.userData.__baseVisible);
+    }
+  });
+
   model.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
     const mName = getLogicalMeshName(mesh);
+    const sanitizedLower = THREE.PropertyBinding.sanitizeNodeName(mesh.name || "").toLowerCase();
+    const logicalLower = THREE.PropertyBinding.sanitizeNodeName(mName).toLowerCase();
+    const parentLower = THREE.PropertyBinding.sanitizeNodeName(mesh.parent?.name || "").toLowerCase();
+    const clipVis =
+      visTrackFirstValue.get(sanitizedLower) ??
+      visTrackFirstValue.get(logicalLower) ??
+      visTrackFirstValue.get(parentLower);
 
     if (/shield_weapon/i.test(mName)) {
       mesh.visible = hasShieldTrack;
@@ -151,17 +183,34 @@ export function applyClipPropVisibility(
 
     if (dualBody) {
       if (/_Body01_Mesh$/i.test(mName)) {
-        mesh.visible = !useBody02;
+        mesh.visible =
+          bodyVariantMode === "auto" && clipVis !== undefined ? clipVis : !useBody02;
         return;
       }
       if (/_Body02_Mesh$/i.test(mName)) {
-        mesh.visible = useBody02;
+        mesh.visible =
+          bodyVariantMode === "auto" && clipVis !== undefined ? clipVis : useBody02;
         return;
       }
       if (/^CH0252_(Stage|Guitar)_Mesh$/i.test(mName)) {
-        mesh.visible = useBody02;
+        mesh.visible =
+          bodyVariantMode === "auto" && clipVis !== undefined ? clipVis : useBody02;
         return;
       }
+    }
+
+    if (clipVis !== undefined) {
+      mesh.visible = clipVis;
+      return;
+    }
+
+    if (/^FX_MESH/i.test(mName) || /^FX_MESH/i.test(mesh.name || "")) {
+      const hasScaleTrack = trackNames.some(
+        (n) =>
+          (n === `${sanitizedLower}.scale` || n === `${logicalLower}.scale`)
+      );
+      mesh.visible = hasScaleTrack;
+      return;
     }
 
     if (hasFace01 && /_Face0[2-9]_Mesh$/i.test(mName)) {

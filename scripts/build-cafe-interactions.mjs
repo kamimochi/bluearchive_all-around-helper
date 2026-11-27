@@ -314,7 +314,156 @@ function parseCurveSection(sectionText) {
   return curves;
 }
 
-function parseUnityAnimFile(filePath, nodeSet, crcMap, clipNameOverride = null) {
+const NON_RENDERER_NODE_RE = /^(bone_root|Bip001|Bone\d|HaloRoot|EX_Root|Point\d)/i;
+
+function getStudentChildRendererLists(glbJson) {
+  const nodes = glbJson?.nodes || [];
+  const roots = glbJson?.scenes?.[glbJson?.scene ?? 0]?.nodes || [0];
+  let meshRoot = null;
+  for (const r of roots) {
+    const rn = nodes[r];
+    if (!rn) continue;
+    const chNames = (rn.children || []).map((c) => nodes[c]?.name || "");
+    if (chNames.some((cn) => /bone_root|bip001/i.test(cn))) {
+      meshRoot = rn;
+      break;
+    }
+  }
+  if (!meshRoot) {
+    for (const r of roots) {
+      for (const c of nodes[r]?.children || []) {
+        const cn = nodes[c];
+        if (!cn) continue;
+        const chNames = (cn.children || []).map((cc) => nodes[cc]?.name || "");
+        if (chNames.some((x) => /bone_root|bip001/i.test(x))) {
+          meshRoot = cn;
+          break;
+        }
+      }
+      if (meshRoot) break;
+    }
+  }
+  if (!meshRoot && roots.length > 0) {
+    meshRoot = nodes[roots[0]] || null;
+  }
+  const directChildren = (meshRoot?.children || []).map((idx) =>
+    THREE.PropertyBinding.sanitizeNodeName(nodes[idx]?.name || "")
+  );
+  const meshOnlyDirectChildren = directChildren.filter((nm) => nm && !NON_RENDERER_NODE_RE.test(nm));
+  return { directChildren, meshOnlyDirectChildren };
+}
+
+function parseBoolTracksFromFloatCurves(floatText, resolveTargetNode) {
+  const results = [];
+  const curveBlocks = floatText.split(/\n  - curve:/);
+  for (let i = 1; i < curveBlocks.length; i++) {
+    const block = curveBlocks[i];
+    const attrMatch = block.match(/\n\s*attribute:\s*([^\r\n]+)/);
+    if (!attrMatch || attrMatch[1].trim() !== "m_IsActive") continue;
+    const pathMatch = block.match(/\n\s*path:\s*(.+)/);
+    if (!pathMatch) continue;
+    const rawPath = pathMatch[1].trim();
+    const nodeName = resolveTargetNode(rawPath);
+    if (!nodeName) continue;
+
+    const times = [];
+    const values = [];
+    const keyBlocks = block.split(/\n\s*- serializedVersion:\s*3/);
+    for (let k = 1; k < keyBlocks.length; k++) {
+      const kb = keyBlocks[k];
+      const tm = kb.match(/\n\s*time:\s*([^\r\n]+)/);
+      const vm = kb.match(/\n\s*value:\s*([^\r\n]+)/);
+      if (!tm || !vm) continue;
+      const t = Number(tm[1]);
+      const v = Number(vm[1]);
+      if (!Number.isFinite(t) || !Number.isFinite(v)) continue;
+      const boolVal = v >= 0.5;
+      if (times.length > 0 && values[values.length - 1] === boolVal) continue;
+      times.push(t);
+      values.push(boolVal);
+    }
+    if (times.length > 0) {
+      results.push({ nodeName, times, values });
+    }
+  }
+  return results;
+}
+
+function parseChildRendererBoolTracks(eventsText, glbJson, nodeSet) {
+  if (!glbJson || !eventsText) return { tracks: [], skipped: 0 };
+  const events = [];
+  const blocks = eventsText.split(/\n  - time:\s*/);
+  for (let i = 1; i < blocks.length; i++) {
+    const eb = blocks[i];
+    const fnMatch = eb.match(/\n\s*functionName:\s*(\S+)/);
+    if (!fnMatch) continue;
+    const fn = fnMatch[1];
+    if (fn !== "AniEvt_EnableChildRenderer" && fn !== "AniEvt_DisableChildRenderer") continue;
+    const tVal = Number(eb.split("\n")[0].trim());
+    const idxMatch = eb.match(/\n\s*intParameter:\s*(-?\d+)/);
+    const childIdx = idxMatch ? Number(idxMatch[1]) : -1;
+    if (!Number.isFinite(tVal) || childIdx < 0) continue;
+    events.push({ time: tVal, enable: fn === "AniEvt_EnableChildRenderer", idx: childIdx });
+  }
+  if (events.length === 0) return { tracks: [], skipped: 0 };
+
+  const { directChildren, meshOnlyDirectChildren } = getStudentChildRendererLists(glbJson);
+  const hasEnableAltBody = (list) =>
+    events.some((e) => {
+      const nm = list[e.idx] || "";
+      return e.enable && /_Body0?[12]|_Body_02/i.test(nm);
+    });
+  const isSafeTarget = (nm, enable, list) => {
+    if (!nm || !nodeSet.has(nm)) return false;
+    if (NON_RENDERER_NODE_RE.test(nm)) return false;
+    if (!enable && /_Body$/i.test(nm) && !hasEnableAltBody(list)) return false;
+    return true;
+  };
+  const isCandidateListClean = (list) =>
+    list.length > 0 && events.every((e) => e.idx >= 0 && e.idx < list.length && isSafeTarget(list[e.idx], e.enable, list));
+
+  const chosenList = isCandidateListClean(directChildren)
+    ? directChildren
+    : isCandidateListClean(meshOnlyDirectChildren)
+      ? meshOnlyDirectChildren
+      : directChildren;
+
+  const grouped = new Map();
+  let skipped = 0;
+  for (const ev of events) {
+    const nm = chosenList[ev.idx] || "";
+    if (!isSafeTarget(nm, ev.enable, chosenList)) {
+      skipped++;
+      continue;
+    }
+    if (!grouped.has(nm)) grouped.set(nm, []);
+    grouped.get(nm).push({ time: ev.time, enable: ev.enable });
+  }
+
+  const tracks = [];
+  for (const [nodeName, list] of grouped.entries()) {
+    list.sort((a, b) => a.time - b.time);
+    const dedupTimes = [];
+    const dedupVals = [];
+    for (const item of list) {
+      if (dedupTimes.length > 0 && Math.abs(dedupTimes[dedupTimes.length - 1] - item.time) < 1e-5) {
+        dedupVals[dedupVals.length - 1] = item.enable;
+        continue;
+      }
+      if (dedupVals.length > 0 && dedupVals[dedupVals.length - 1] === item.enable) {
+        continue;
+      }
+      dedupTimes.push(item.time);
+      dedupVals.push(item.enable);
+    }
+    if (dedupTimes.length > 0) {
+      tracks.push({ nodeName, times: dedupTimes, values: dedupVals });
+    }
+  }
+  return { tracks, skipped };
+}
+
+function parseUnityAnimFile(filePath, nodeSet, crcMap, clipNameOverride = null, glbJson = null) {
   const text = fs.readFileSync(filePath, "utf8").replace(/\r\n/g, "\n");
   const nameMatch = text.match(/^\s*m_Name:\s*(.+)$/m);
   const rawName = clipNameOverride || (nameMatch ? nameMatch[1].trim() : path.basename(filePath, ".anim"));
@@ -324,12 +473,17 @@ function parseUnityAnimFile(filePath, nodeSet, crcMap, clipNameOverride = null) 
   const idxPos = text.indexOf("m_PositionCurves:");
   const idxScale = text.indexOf("m_ScaleCurves:");
   const idxFloat = text.indexOf("m_FloatCurves:");
+  const idxPPtr = text.indexOf("m_PPtrCurves:");
+  const idxEvents = text.indexOf("m_Events:");
   if (idxRot < 0 || idxPos < 0 || idxScale < 0) return null;
 
   const rotEnd = idxCompressed > idxRot && idxCompressed < idxPos ? idxCompressed : idxPos;
   const rotText = text.slice(idxRot, rotEnd);
   const posText = text.slice(idxPos, idxScale);
   const scaleText = text.slice(idxScale, idxFloat > idxScale ? idxFloat : text.length);
+  const floatEnd = idxPPtr > idxFloat ? idxPPtr : idxEvents > idxFloat ? idxEvents : text.length;
+  const floatText = idxFloat >= 0 ? text.slice(idxFloat, floatEnd) : "";
+  const eventsText = idxEvents >= 0 ? text.slice(idxEvents) : "";
 
   const hasCompressed =
     idxCompressed >= 0 &&
@@ -407,9 +561,37 @@ function parseUnityAnimFile(filePath, nodeSet, crcMap, clipNameOverride = null) 
     tracks.push(track);
   }
 
-  if (tracks.length === 0) return { clip: null, matched, total, hasCompressed };
+  let mIsActiveCount = 0;
+  let childRendererCount = 0;
+  let childRendererSkipped = 0;
+  const visibleNodeSeen = new Set();
+
+  if (floatText) {
+    for (const bt of parseBoolTracksFromFloatCurves(floatText, resolveTargetNode)) {
+      visibleNodeSeen.add(bt.nodeName);
+      maxTime = Math.max(maxTime, bt.times[bt.times.length - 1] || 0);
+      tracks.push(new THREE.BooleanKeyframeTrack(`${bt.nodeName}.visible`, bt.times, bt.values));
+      mIsActiveCount++;
+    }
+  }
+
+  if (eventsText && glbJson) {
+    const cr = parseChildRendererBoolTracks(eventsText, glbJson, nodeSet);
+    childRendererSkipped += cr.skipped;
+    for (const bt of cr.tracks) {
+      if (visibleNodeSeen.has(bt.nodeName)) continue;
+      visibleNodeSeen.add(bt.nodeName);
+      maxTime = Math.max(maxTime, bt.times[bt.times.length - 1] || 0);
+      tracks.push(new THREE.BooleanKeyframeTrack(`${bt.nodeName}.visible`, bt.times, bt.values));
+      childRendererCount++;
+    }
+  }
+
+  if (tracks.length === 0) {
+    return { clip: null, matched, total, hasCompressed, mIsActiveCount, childRendererCount, childRendererSkipped };
+  }
   const clip = new THREE.AnimationClip(rawName, maxTime > 0 ? maxTime : -1, tracks);
-  return { clip, matched, total, hasCompressed };
+  return { clip, matched, total, hasCompressed, mIsActiveCount, childRendererCount, childRendererSkipped };
 }
 
 function roundNum(v) {
@@ -424,7 +606,10 @@ function serializeClip(clip) {
       name: t.name,
       type: t.ValueTypeName,
       times: Array.from(t.times, roundNum),
-      values: Array.from(t.values, roundNum),
+      values:
+        t.ValueTypeName === "bool"
+          ? Array.from(t.values, (v) => (v ? 1 : 0))
+          : Array.from(t.values, roundNum),
     })),
   };
 }
@@ -692,6 +877,9 @@ async function main() {
   const packsToUpload = [];
 
   let compressedWarnCount = 0;
+  let totalMIsActiveTracks = 0;
+  let totalChildRendererTracks = 0;
+  let totalChildRendererSkipped = 0;
   let zeroStudentClipFurns = [];
   const multiStudentReport = [];
 
@@ -734,8 +922,9 @@ async function main() {
     const seenFurnClipNames = new Set();
     for (const fa of furnMatchedAnims) {
       if (seenFurnClipNames.has(fa.clipName)) continue;
-      const parsed = parseUnityAnimFile(fa.fullPath, furnNodeSet, furnCrcMap, fa.clipName);
+      const parsed = parseUnityAnimFile(fa.fullPath, furnNodeSet, furnCrcMap, fa.clipName, furnGlbJson);
       if (parsed?.hasCompressed) compressedWarnCount++;
+      totalMIsActiveTracks += parsed?.mIsActiveCount || 0;
       if (parsed?.clip && parsed.clip.tracks.length > 0) {
         seenFurnClipNames.add(fa.clipName);
         furnitureClips.push(serializeClip(parsed.clip));
@@ -819,20 +1008,28 @@ async function main() {
       const parsedStudentClips = [];
       const seenStuClipNames = new Set();
       for (const item of selectedFiles) {
-        const parsed = parseUnityAnimFile(item.af, stuNodeSet, stuCrcMap, item.clipName);
+        const parsed = parseUnityAnimFile(item.af, stuNodeSet, stuCrcMap, item.clipName, glbJson);
         if (parsed?.hasCompressed) compressedWarnCount++;
+        totalMIsActiveTracks += parsed?.mIsActiveCount || 0;
+        totalChildRendererTracks += parsed?.childRendererCount || 0;
+        totalChildRendererSkipped += parsed?.childRendererSkipped || 0;
         if (parsed?.clip && parsed.clip.tracks.length > 0 && !seenStuClipNames.has(parsed.clip.name)) {
           seenStuClipNames.add(parsed.clip.name);
           parsedStudentClips.push(serializeClip(parsed.clip));
         }
       }
 
-      // Only store clips in R2 pack if not already embedded in local GLB (normalize CH0xxx_ prefix away when matching)
+      // Only store clips in R2 pack if not already embedded in local GLB (normalize CH0xxx_ prefix away when matching),
+      // EXCEPT preserve lightweight `.visible`-only overlay clips so embedded R2 clips still receive visibility tracks.
       const isLocalR2Glb = me.source === "r2" || me.file.startsWith("sd-models/");
       const extraBundledClips = isLocalR2Glb
-        ? parsedStudentClips.filter(
-            (c) => !embeddedClipNames.some((en) => stripDevCh(en) === stripDevCh(c.name))
-          )
+        ? parsedStudentClips.flatMap((c) => {
+            const isEmbedded = embeddedClipNames.some((en) => stripDevCh(en) === stripDevCh(c.name));
+            if (!isEmbedded) return [c];
+            const boolTracks = c.tracks.filter((t) => t.type === "bool");
+            if (boolTracks.length === 0) return [];
+            return [{ name: c.name, duration: c.duration, tracks: boolTracks }];
+          })
         : parsedStudentClips;
 
       const allAvailableClipNames = Array.from(
@@ -931,7 +1128,7 @@ async function main() {
       zeroStudentClipFurns.push({ id: furn.id, name: furn.name, icon: furn.icon, students: participantsMeta.map((p) => p.name) });
     }
 
-    const r2Key = `cafe-interactions/v1/${furn.id}.json`;
+    const r2Key = `cafe-interactions/v2/${furn.id}.json`;
     const packPayload = {
       furnitureId: furn.id,
       furnitureName: furn.name,
@@ -988,6 +1185,7 @@ async function main() {
   console.log(`Catalog written: ${CATALOG_OUT_PATH}`);
   console.log(`Furniture packs built: ${Object.keys(byFurnitureId).length}, students covered: ${Object.keys(byStudentId).length}`);
   console.log(`Compressed rotation curve warnings: ${compressedWarnCount}`);
+  console.log(`Visibility tracks added: m_IsActive=${totalMIsActiveTracks}, ChildRenderer=${totalChildRendererTracks}, skippedUnsafeCR=${totalChildRendererSkipped}`);
   console.log(`Furniture with 0 student clips: ${zeroStudentClipFurns.length}`);
   if (zeroStudentClipFurns.length > 0) console.log(JSON.stringify(zeroStudentClipFurns, null, 2));
   console.log(`Multi-student furniture (${multiStudentReport.length}):`);

@@ -43,12 +43,14 @@ type BannerTypeFilter =
   | "limited"
   | "fes"
   | "pickup"
+  | "initial"
   | "rerun"
   | "archive_encore";
 type StudentScopeFilter =
   | "all"
   | "limited"
   | "fes"
+  | "initial_only"
   | "long_wait"
   | "hard_drop"
   | "expert_permit";
@@ -125,6 +127,8 @@ export default function GachaHistoryView({
         if (g.gachaKind !== "fes") return false;
       } else if (typeFilter === "pickup") {
         if (g.gachaKind !== "pickup") return false;
+      } else if (typeFilter === "initial") {
+        if (g.isRerun) return false;
       } else if (typeFilter === "rerun") {
         if (!g.isRerun) return false;
       }
@@ -167,6 +171,7 @@ export default function GachaHistoryView({
       }
       if (studentScope === "limited" && !st.isLimitedGroup) return false;
       if (studentScope === "fes" && !st.isFesGroup) return false;
+      if (studentScope === "initial_only" && st.totalPickups !== 1) return false;
       if (studentScope === "long_wait") {
         const elapsedDays = Math.floor((nowUnix - st.latestEndAt) / 86400);
         if (elapsedDays < 365) return false;
@@ -374,6 +379,7 @@ export default function GachaHistoryView({
                   ["limited", "期間限定"],
                   ["fes", "周年フェス"],
                   ["pickup", "恒常PU"],
+                  ["initial", "初回PUのみ"],
                   ["rerun", "復刻のみ"],
                   ["archive_encore", "アーカイブ・アンコール（PU外）"],
                 ] as const
@@ -404,6 +410,7 @@ export default function GachaHistoryView({
                   ["all", "すべての生徒"],
                   ["limited", "限定・フェスのみ"],
                   ["fes", "周年フェスのみ"],
+                  ["initial_only", "初回PUのみ（未復刻）"],
                   ["long_wait", "1年以上未復刻 (365日+)"],
                   ["hard_drop", "ハード報酬あり"],
                   ["expert_permit", "熟達証書あり"],
