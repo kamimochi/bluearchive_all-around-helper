@@ -13,10 +13,27 @@ import {
   ChevronRight,
   FlaskConical,
   Heart,
+  Layers,
   Skull,
   Sparkles,
   Swords,
 } from "lucide-react";
+
+const TierListMakerView = dynamic(
+  () =>
+    import("@/components/lab/TierListMakerView").then(
+      (m) => m.TierListMakerView
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-white rounded-2xl border border-sky-200/80 p-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+        <div className="w-7 h-7 border-3 border-[#00aeef] border-t-transparent rounded-full animate-spin" />
+        <span>ティア表メーカーを読み込み中...</span>
+      </div>
+    ),
+  }
+);
 
 const BossEncyclopediaView = dynamic(
   () =>
@@ -34,7 +51,7 @@ const ItemsFurnitureView = dynamic(
   { ssr: false }
 );
 
-type LabTab = "hub" | "bosses" | "items";
+type LabTab = "hub" | "bosses" | "items" | "tier";
 
 export default function LabPage() {
   const [activeTab, setActiveTab] = useState<LabTab>("hub");
@@ -46,6 +63,7 @@ export default function LabPage() {
     const sp = new URLSearchParams(window.location.search);
     const tab = sp.get("tab");
     if (tab === "bosses") setActiveTab("bosses");
+    else if (tab === "tier") setActiveTab("tier");
     else if (tab === "items" || tab === "furniture") {
       setActiveTab("items");
       if (tab === "items" && sp.get("sub") === "items") {
@@ -71,7 +89,11 @@ export default function LabPage() {
       <SchaleHeader activePage="lab" subTitle="SCHALE EXPERIMENTAL LAB" />
       <LabSubNav active={activeTab} onSelectLabTab={handleSelectTab} />
 
-      <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 py-5 space-y-5">
+      <main
+        className={`${
+          activeTab === "tier" ? "max-w-[1440px]" : "max-w-7xl"
+        } w-full mx-auto flex-1 px-3 sm:px-6 py-5 space-y-5`}
+      >
         {activeTab === "hub" && (
           <>
             {/* Lab Hero Banner */}
@@ -253,6 +275,32 @@ export default function LabPage() {
                   </p>
                 </div>
               </Link>
+              {/* 8. Tier List Maker */}
+              <button
+                type="button"
+                onClick={() => handleSelectTab("tier")}
+                className="group text-left bg-white rounded-2xl border border-teal-200/80 hover:border-teal-400 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4 cursor-pointer"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                    <Layers className="w-5 h-5" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-black">
+                      NEW
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-teal-300 group-hover:text-teal-600" />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-black text-slate-800 text-base">
+                    ブルアカ ティア表メーカー
+                  </h2>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    S〜Eカスタムティア（増設・並び替え・配色自由）、衣装違い・未実装NPC絞り込み、公式学園順・2ペイン＆スマホ用スピード仕分け、PNG画像保存に対応。
+                  </p>
+                </div>
+              </button>
             </section>
           </>
         )}
@@ -264,6 +312,8 @@ export default function LabPage() {
         {activeTab === "items" && (
           <ItemsFurnitureView initialSubTab={initialItemsSubTab} />
         )}
+
+        {activeTab === "tier" && <TierListMakerView />}
       </main>
     </div>
   );

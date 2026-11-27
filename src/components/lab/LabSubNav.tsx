@@ -8,6 +8,7 @@ import {
   BatteryCharging,
   FlaskConical,
   Heart,
+  Layers,
   Skull,
   Swords,
 } from "lucide-react";
@@ -16,6 +17,7 @@ export type LabSectionId =
   | "hub"
   | "bosses"
   | "items"
+  | "tier"
   | "analytics"
   | "damage"
   | "ap"
@@ -28,6 +30,7 @@ const LAB_LINKS: {
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: "hub", href: "/lab", label: "ラボ一覧", icon: FlaskConical },
+  { id: "tier", href: "/lab?tab=tier", label: "ティア表メーカー", icon: Layers },
   { id: "bosses", href: "/lab?tab=bosses", label: "ボス図鑑・3D", icon: Skull },
   { id: "items", href: "/lab?tab=items", label: "家具3D・アイテム図鑑", icon: Armchair },
   { id: "analytics", href: "/analytics", label: "データ分析・確率予測", icon: BarChart3 },
@@ -41,7 +44,7 @@ export function LabSubNav({
   onSelectLabTab,
 }: {
   active: LabSectionId;
-  onSelectLabTab?: (tab: "hub" | "bosses" | "items") => void;
+  onSelectLabTab?: (tab: "hub" | "bosses" | "items" | "tier") => void;
 }) {
   return (
     <div className="bg-gradient-to-r from-indigo-50/90 via-sky-50/70 to-white border-b border-indigo-200/70 px-3 sm:px-6">
@@ -62,13 +65,18 @@ export function LabSubNav({
 
             if (
               onSelectLabTab &&
-              (item.id === "hub" || item.id === "bosses" || item.id === "items")
+              (item.id === "hub" ||
+                item.id === "bosses" ||
+                item.id === "items" ||
+                item.id === "tier")
             ) {
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onSelectLabTab(item.id as "hub" | "bosses" | "items")}
+                  onClick={() =>
+                    onSelectLabTab(item.id as "hub" | "bosses" | "items" | "tier")
+                  }
                   className={baseCls}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />

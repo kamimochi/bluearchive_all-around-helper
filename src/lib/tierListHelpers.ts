@@ -1,0 +1,645 @@
+import { fetchCachedJson } from "@/lib/clientDataCache";
+import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
+import { getFastThumbUrl, getWikiFileUrl } from "@/lib/wikiImageUrl";
+
+export type TierScopeMode =
+  | "impl_all"
+  | "impl_base"
+  | "all_with_npc"
+  | "base_with_npc"
+  | "npc_only";
+
+export const TIER_SCOPE_OPTIONS: {
+  key: TierScopeMode;
+  label: string;
+  shortLabel: string;
+}[] = [
+  {
+    key: "impl_all",
+    label: "全生徒（衣装違い含む・未実装なし）",
+    shortLabel: "実装済み全生徒",
+  },
+  {
+    key: "impl_base",
+    label: "全生徒（衣装違いなし・未実装なし）",
+    shortLabel: "基本衣装のみ",
+  },
+  {
+    key: "all_with_npc",
+    label: "全生徒（衣装違い・未実装含む）",
+    shortLabel: "全生徒＋未実装",
+  },
+  {
+    key: "base_with_npc",
+    label: "全生徒（衣装違いなし・未実装含む）",
+    shortLabel: "基本衣装＋未実装",
+  },
+  {
+    key: "npc_only",
+    label: "未実装NPCのみ",
+    shortLabel: "未実装NPCのみ",
+  },
+];
+
+export const SCHOOL_ORDER: string[] = [
+  "アビドス",
+  "ゲヘナ",
+  "トリニティ",
+  "ミレニアム",
+  "百鬼夜行",
+  "山海経",
+  "レッドウィンター",
+  "ヴァルキューレ",
+  "SRT",
+  "アリウス",
+  "ハイランダー",
+  "ワイルドハント",
+  "オデュッセイア",
+  "連邦生徒会",
+  "シッテムの箱",
+  "クロノス",
+  "七囚人",
+  "デカグラマトン",
+  "常盤台中学",
+  "柵川中学",
+  "その他",
+];
+
+const SCHOOL_INDEX_MAP = new Map<string, number>(
+  SCHOOL_ORDER.map((s, idx) => [s, idx])
+);
+
+export function getSchoolSortIndex(school: string): number {
+  return SCHOOL_INDEX_MAP.get(school) ?? SCHOOL_ORDER.length;
+}
+
+export interface TierItem {
+  id: string; // "stu:10000" or "npc:Aoi"
+  kind: "student" | "npc";
+  studentId?: number;
+  name: string;
+  baseName: string;
+  isAlt: boolean;
+  school: string;
+  club?: string;
+  searchText: string;
+  imageUrl: string;
+  fallbackImageUrl?: string;
+  isFullBodyCrop?: boolean;
+  defaultOrder: number;
+}
+
+export interface TierRow {
+  id: string;
+  label: string;
+  color: string;
+  itemIds: string[];
+}
+
+export interface TierListState {
+  title: string;
+  scope: TierScopeMode;
+  tiers: TierRow[];
+}
+
+/** Warm -> Cool gradient color palette */
+export const TIER_COLOR_PALETTE: string[] = [
+  "#dc2626", // crimson
+  "#ef4444", // red (S)
+  "#f97316", // orange (A)
+  "#f59e0b", // amber
+  "#eab308", // yellow (B)
+  "#84cc16", // lime
+  "#22c55e", // green (C)
+  "#14b8a6", // teal
+  "#0ea5e9", // sky (D)
+  "#3b82f6", // blue
+  "#6366f1", // indigo (E)
+  "#8b5cf6", // violet
+  "#64748b", // slate
+];
+
+export const DEFAULT_TIERS: TierRow[] = [
+  { id: "tier-s", label: "S", color: "#ef4444", itemIds: [] },
+  { id: "tier-a", label: "A", color: "#f97316", itemIds: [] },
+  { id: "tier-b", label: "B", color: "#eab308", itemIds: [] },
+  { id: "tier-c", label: "C", color: "#22c55e", itemIds: [] },
+  { id: "tier-d", label: "D", color: "#0ea5e9", itemIds: [] },
+  { id: "tier-e", label: "E", color: "#6366f1", itemIds: [] },
+];
+
+export function createDefaultTierListState(): TierListState {
+  return {
+    title: "ブルアカ 生徒ティア表",
+    scope: "impl_all",
+    tiers: DEFAULT_TIERS.map((t) => ({ ...t, itemIds: [] })),
+  };
+}
+
+export function pickNextCoolColor(usedColors: string[]): string {
+  const usedSet = new Set(usedColors.map((c) => c.toLowerCase()));
+  // Prefer cooler colors from the bottom half of the palette first
+  for (let i = TIER_COLOR_PALETTE.length - 1; i >= 0; i--) {
+    const col = TIER_COLOR_PALETTE[i];
+    if (!usedSet.has(col.toLowerCase())) return col;
+  }
+  return TIER_COLOR_PALETTE[usedColors.length % TIER_COLOR_PALETTE.length];
+}
+
+export function isLightHexColor(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const num = parseInt(m[1], 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.62;
+}
+
+export function normalizeNpcSchool(affiliation?: string | null): string {
+  const aff = (affiliation || "").trim();
+  if (!aff) return "その他";
+  if (aff === "アビドス生徒会") return "アビドス";
+  if (aff === "ゲヘナ再興委員会") return "ゲヘナ";
+  if (
+    aff === "百鬼夜行" ||
+    aff === "百鬼夜行（大預言者）" ||
+    aff === "百花繚乱紛争調停委員会" ||
+    aff === "花鳥風月部" ||
+    aff === "魑魅一座・路上流"
+  ) {
+    return "百鬼夜行";
+  }
+  if (
+    aff === "山海経" ||
+    aff === "玄龍門" ||
+    aff === "京劇部" ||
+    aff === "雛鳥組"
+  ) {
+    return "山海経";
+  }
+  if (aff === "FOX小隊") return "SRT";
+  if (aff === "矯正局") return "ヴァルキューレ";
+  if (aff === "疑似科学部") return "ミレニアム";
+  if (aff === "ハイランダー鉄道学園" || aff === "ハイランダー監理室") {
+    return "ハイランダー";
+  }
+  if (aff === "寮監隊") return "ワイルドハント";
+  if (
+    aff === "オデッセイ海洋高等学校" ||
+    aff === "ダイビング部" ||
+    aff === "クルーズ運営部" ||
+    aff === "アイランド" ||
+    aff === "トライデント"
+  ) {
+    return "オデュッセイア";
+  }
+  if (aff === "連邦生徒会") return "連邦生徒会";
+  if (aff === "シッテムの箱") return "シッテムの箱";
+  if (aff === "クロノス報道部") return "クロノス";
+  if (aff === "七囚人") return "七囚人";
+  if (aff === "デカグラマトン") return "デカグラマトン";
+  return "その他";
+}
+
+interface RawStudentCatalogEntry {
+  id: number;
+  defaultOrder?: number;
+  pathName?: string;
+  devName?: string;
+  name: string;
+  baseName?: string;
+  fullName?: string;
+  fullRuby?: string;
+  searchTags?: string[];
+  school?: string;
+  schoolLong?: string;
+  club?: string;
+}
+
+interface RawGalleryCharacterEntry {
+  id: string;
+  uid: string;
+  name: string;
+  baseName?: string;
+  variant?: string;
+  category?: string;
+  affiliation?: string;
+  spritePrefix: string;
+  spriteSep: string;
+  expressions?: string[];
+}
+
+const EXCLUDED_NPC_AFFILIATIONS = new Set([
+  "ゲマトリア",
+  "シャーレ（別世界）",
+  "未使用データ",
+]);
+
+let cachedCatalogItemsPromise: Promise<TierItem[]> | null = null;
+
+export function fetchTierCatalogItems(): Promise<TierItem[]> {
+  if (cachedCatalogItemsPromise) return cachedCatalogItemsPromise;
+
+  cachedCatalogItemsPromise = Promise.all([
+    fetchCachedJson<RawStudentCatalogEntry[]>("/data/studentsCatalog.json"),
+    fetchCachedJson<RawGalleryCharacterEntry[]>("/data/galleryCharacters.json"),
+  ])
+    .then(([studentsRaw, galleryRaw]) => {
+      const items: TierItem[] = [];
+      const students = Array.isArray(studentsRaw) ? studentsRaw : [];
+
+      for (const s of students) {
+        const baseName = s.baseName || s.name;
+        const school =
+          s.school && SCHOOL_INDEX_MAP.has(s.school) ? s.school : "その他";
+        const origIconUrl = `https://schaledb.com/images/student/icon/${s.id}.webp`;
+        const searchText = [
+          s.name,
+          s.baseName,
+          s.fullName,
+          s.fullRuby,
+          s.school,
+          s.schoolLong,
+          s.club,
+          s.devName,
+          s.pathName,
+          ...(s.searchTags || []),
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        items.push({
+          id: `stu:${s.id}`,
+          kind: "student",
+          studentId: s.id,
+          name: s.name,
+          baseName,
+          isAlt: s.name !== baseName,
+          school,
+          club: s.club,
+          searchText,
+          imageUrl: toR2AssetUrl(origIconUrl),
+          fallbackImageUrl: origIconUrl,
+          isFullBodyCrop: false,
+          defaultOrder: s.defaultOrder ?? s.id,
+        });
+      }
+
+      const gallery = Array.isArray(galleryRaw) ? galleryRaw : [];
+      const seenNpcBaseNames = new Set<string>();
+      let npcOrder = 100000;
+
+      for (const g of gallery) {
+        if (g.category !== "unimpl_student") continue;
+        if ((g.variant || "").trim() !== "") continue;
+        if (!g.spritePrefix || g.spritePrefix.startsWith("FX_TEX_")) continue;
+        if (EXCLUDED_NPC_AFFILIATIONS.has((g.affiliation || "").trim())) {
+          continue;
+        }
+        const baseName = (g.baseName || g.name || "").trim();
+        if (!baseName || seenNpcBaseNames.has(baseName)) continue;
+        seenNpcBaseNames.add(baseName);
+
+        const firstExpr = g.expressions?.[0] || "00";
+        const fileName = `${g.spritePrefix}${g.spriteSep || "_"}${firstExpr}.png`;
+        const fullWikiUrl = getWikiFileUrl(fileName);
+        const fastThumb = getFastThumbUrl(fullWikiUrl, 160, 75);
+        const school = normalizeNpcSchool(g.affiliation);
+
+        items.push({
+          id: `npc:${g.spritePrefix}`,
+          kind: "npc",
+          name: g.name,
+          baseName,
+          isAlt: false,
+          school,
+          club: g.affiliation || undefined,
+          searchText: [g.name, g.baseName, g.affiliation, school, g.spritePrefix]
+            .filter(Boolean)
+            .join(" "),
+          imageUrl: fastThumb,
+          fallbackImageUrl: fullWikiUrl,
+          isFullBodyCrop: true,
+          defaultOrder: npcOrder++,
+        });
+      }
+
+      items.sort((a, b) => {
+        const schoolDiff =
+          getSchoolSortIndex(a.school) - getSchoolSortIndex(b.school);
+        if (schoolDiff !== 0) return schoolDiff;
+        if (a.kind !== b.kind) return a.kind === "student" ? -1 : 1;
+        const baseCmp = a.baseName.localeCompare(b.baseName, "ja");
+        if (baseCmp !== 0) return baseCmp;
+        if (a.isAlt !== b.isAlt) return a.isAlt ? 1 : -1;
+        return a.defaultOrder - b.defaultOrder;
+      });
+
+      return items;
+    })
+    .catch(() => {
+      cachedCatalogItemsPromise = null;
+      return [];
+    });
+
+  return cachedCatalogItemsPromise;
+}
+
+export function matchesTierScope(
+  item: TierItem,
+  scope: TierScopeMode
+): boolean {
+  switch (scope) {
+    case "impl_all":
+      return item.kind === "student";
+    case "impl_base":
+      return item.kind === "student" && !item.isAlt;
+    case "all_with_npc":
+      return true;
+    case "base_with_npc":
+      return item.kind === "npc" || !item.isAlt;
+    case "npc_only":
+      return item.kind === "npc";
+  }
+}
+
+function loadCorsImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (!src) {
+      resolve(null);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timer = window.setTimeout(() => resolve(null), 8000);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = src;
+  });
+}
+
+async function loadTierItemImageForCanvas(
+  item: TierItem
+): Promise<HTMLImageElement | null> {
+  const first = await loadCorsImage(item.imageUrl);
+  if (first) return first;
+  const mirrorPrimary = toR2MirrorApiUrl(item.imageUrl);
+  const second = await loadCorsImage(mirrorPrimary);
+  if (second) return second;
+  if (item.fallbackImageUrl && item.fallbackImageUrl !== item.imageUrl) {
+    const mirrorFallback = toR2MirrorApiUrl(item.fallbackImageUrl);
+    return await loadCorsImage(mirrorFallback);
+  }
+  return null;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+export async function exportTierListToPng(
+  state: TierListState,
+  itemMap: Map<string, TierItem>,
+  showNames: boolean
+): Promise<void> {
+  const canvasWidth = 1280;
+  const outerPad = 24;
+  const headerHeight = 68;
+  const labelColWidth = 112;
+  const tileSize = 80;
+  const tileGap = 8;
+  const rowPadY = 10;
+  const rowPadX = 12;
+  const rowGap = 6;
+  const gridWidth = canvasWidth - outerPad * 2 - labelColWidth - rowPadX * 2;
+  const colsPerRow = Math.max(
+    1,
+    Math.floor((gridWidth + tileGap) / (tileSize + tileGap))
+  );
+
+  // Resolve visible rows and placed items
+  const resolvedRows = state.tiers.map((tier) => {
+    const items = tier.itemIds
+      .map((id) => itemMap.get(id))
+      .filter((x): x is TierItem => Boolean(x));
+    const numSubRows = Math.max(1, Math.ceil(items.length / colsPerRow));
+    const rowHeight = Math.max(
+      100,
+      rowPadY * 2 + numSubRows * tileSize + (numSubRows - 1) * tileGap
+    );
+    return { tier, items, rowHeight };
+  });
+
+  const totalPlaced = resolvedRows.reduce((sum, r) => sum + r.items.length, 0);
+  const totalHeight =
+    outerPad * 2 +
+    headerHeight +
+    resolvedRows.reduce((sum, r) => sum + r.rowHeight, 0) +
+    Math.max(0, resolvedRows.length - 1) * rowGap +
+    28;
+
+  // Load images in parallel (capped concurrency batches of 12)
+  const allItems = resolvedRows.flatMap((r) => r.items);
+  const loadedImages = new Map<string, HTMLImageElement | null>();
+  for (let i = 0; i < allItems.length; i += 12) {
+    const batch = allItems.slice(i, i + 12);
+    const res = await Promise.all(
+      batch.map(async (it) => [it.id, await loadTierItemImageForCanvas(it)] as const)
+    );
+    for (const [id, img] of res) loadedImages.set(id, img);
+  }
+
+  const dpr = 1.5;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(canvasWidth * dpr);
+  canvas.height = Math.round(totalHeight * dpr);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D context unavailable");
+  ctx.scale(dpr, dpr);
+
+  // Background
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, canvasWidth, totalHeight);
+
+  // Header
+  ctx.fillStyle = "#f8fafc";
+  ctx.font =
+    '900 24px "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    (state.title || "ブルアカ 生徒ティア表").trim(),
+    outerPad,
+    outerPad + 22
+  );
+
+  const scopeLabel =
+    TIER_SCOPE_OPTIONS.find((o) => o.key === state.scope)?.shortLabel || "";
+  const nowStr = new Date().toLocaleDateString("ja-JP");
+  ctx.fillStyle = "#94a3b8";
+  ctx.font =
+    '600 13px "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+  ctx.fillText(
+    `${scopeLabel} / 配置 ${totalPlaced}名 / ${nowStr}`,
+    outerPad,
+    outerPad + 48
+  );
+
+  let curY = outerPad + headerHeight;
+
+  for (const { tier, items, rowHeight } of resolvedRows) {
+    // Row container
+    drawRoundedRect(
+      ctx,
+      outerPad,
+      curY,
+      canvasWidth - outerPad * 2,
+      rowHeight,
+      10
+    );
+    ctx.fillStyle = "#1e293b";
+    ctx.fill();
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Left Tier Label Box
+    ctx.save();
+    drawRoundedRect(ctx, outerPad, curY, labelColWidth, rowHeight, 10);
+    ctx.clip();
+    ctx.fillStyle = tier.color;
+    ctx.fillRect(outerPad, curY, labelColWidth, rowHeight);
+    ctx.restore();
+    // Square off right edge of label box
+    ctx.fillStyle = tier.color;
+    ctx.fillRect(outerPad + labelColWidth - 10, curY, 10, rowHeight);
+
+    ctx.fillStyle = isLightHexColor(tier.color) ? "#0f172a" : "#ffffff";
+    const labelText = tier.label || "-";
+    const fontSize = labelText.length > 4 ? 17 : labelText.length > 2 ? 22 : 28;
+    ctx.font = `900 ${fontSize}px "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      labelText,
+      outerPad + labelColWidth / 2,
+      curY + rowHeight / 2,
+      labelColWidth - 14
+    );
+    ctx.textAlign = "left";
+
+    // Tiles
+    const startX = outerPad + labelColWidth + rowPadX;
+    const startY = curY + rowPadY;
+
+    items.forEach((item, idx) => {
+      const col = idx % colsPerRow;
+      const row = Math.floor(idx / colsPerRow);
+      const tx = startX + col * (tileSize + tileGap);
+      const ty = startY + row * (tileSize + tileGap);
+
+      ctx.save();
+      drawRoundedRect(ctx, tx, ty, tileSize, tileSize, 8);
+      ctx.clip();
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(tx, ty, tileSize, tileSize);
+
+      const img = loadedImages.get(item.id);
+      if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        const iw = img.naturalWidth;
+        const ih = img.naturalHeight;
+        if (item.isFullBodyCrop) {
+          const sq = Math.min(iw, ih * 0.62);
+          const sx = Math.max(0, (iw - sq) / 2);
+          const sy = Math.max(0, ih * 0.04);
+          ctx.drawImage(img, sx, sy, sq, sq, tx, ty, tileSize, tileSize);
+        } else {
+          const scale = Math.max(tileSize / iw, tileSize / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          const dx = tx + (tileSize - dw) / 2;
+          const yBias = item.studentId === 10144 ? 0.78 : 0.2;
+          const dy = ty + (tileSize - dh) * yBias;
+          ctx.drawImage(img, dx, dy, dw, dh);
+        }
+      } else {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font =
+          '700 11px "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(item.name.slice(0, 5), tx + tileSize / 2, ty + tileSize / 2);
+        ctx.textAlign = "left";
+      }
+
+      if (showNames) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.fillRect(tx, ty + tileSize - 17, tileSize, 17);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font =
+          '700 10px "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const disp =
+          item.name.length > 7 ? `${item.name.slice(0, 6)}…` : item.name;
+        ctx.fillText(disp, tx + tileSize / 2, ty + tileSize - 8, tileSize - 6);
+        ctx.textAlign = "left";
+      }
+      ctx.restore();
+
+      // Subtle border
+      drawRoundedRect(ctx, tx, ty, tileSize, tileSize, 8);
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    curY += rowHeight + rowGap;
+  }
+
+  // Footer watermark
+  ctx.fillStyle = "#64748b";
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.fillText(
+    "SCHALE Experimental Lab — Tier List Maker",
+    outerPad,
+    totalHeight - 12
+  );
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((b) => resolve(b), "image/png")
+  );
+  if (!blob) throw new Error("PNG encode failed");
+
+  const dlUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeName = (state.title || "ba-tier-list")
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, "_");
+  a.href = dlUrl;
+  a.download = `${safeName || "ba-tier-list"}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
+}
