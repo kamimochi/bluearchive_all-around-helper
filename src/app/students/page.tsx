@@ -539,7 +539,7 @@ let cachedVoicesPromise: Promise<StudentVoicesMap> | null = null;
 function fetchVoicesCatalog(): Promise<StudentVoicesMap> {
   if (cachedVoicesPromise) return cachedVoicesPromise;
   const originUrl = "https://schaledb.com/data/jp/voice.min.json";
-  cachedVoicesPromise = fetch(toR2AssetUrl(originUrl))
+  cachedVoicesPromise = fetch(`${toR2AssetUrl(originUrl)}?v=2`)
     .then((r) => (r.ok ? r : fetch(toR2MirrorApiUrl(originUrl))))
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));

@@ -555,5 +555,6 @@ export const EVENT_STORY_CATALOG: EventStoryDef[] = [
   { eventId: 10056, title: "DIVE into OCEAN！", prefixes: [10056] },
   { eventId: 10057, title: "It's our Engine! ～183号を脱出せよ！～", prefixes: [10057] },
   { eventId: 10058, title: "Start Your Engines! ～183号よ永遠に！～", prefixes: [10058] },
+  { eventId: 10059, title: "踊らされし芸術 ～象牙の塔と招かれざる客～", prefixes: [10059] },
 ];
 

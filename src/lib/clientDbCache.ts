@@ -22,13 +22,14 @@ const loadedEpisodeBlocksMap = new Map<string, StoryBlock[]>();
 
 const IDB_NAME = "pw_local_cache_v2";
 const IDB_STORE = "datasets";
-const IDB_CACHE_KEY = "ba_story_index_cache_v9_split";
-const IDB_EP_LRU_KEY = "ba_story_ep_lru_v9";
+const IDB_CACHE_KEY = "ba_story_index_cache_v10_split";
+const IDB_EP_LRU_KEY = "ba_story_ep_lru_v10";
 const LEGACY_IDB_KEYS = [
   "core_pack_v2571",
   "ba_story_index_cache_v6_split",
   "ba_story_index_cache_v7_split",
   "ba_story_index_cache_v8_split",
+  "ba_story_index_cache_v9_split",
 ];
 
 function openIdb(): Promise<IDBDatabase | null> {
