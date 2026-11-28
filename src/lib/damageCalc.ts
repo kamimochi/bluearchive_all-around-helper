@@ -1,3 +1,5 @@
+import type { CalculatedStudentStats } from "./studentStatCalc";
+
 export type AttackType = "爆発" | "貫通" | "神秘" | "振動" | "分解";
 export type ArmorType =
   | "軽装備"
@@ -5,7 +7,9 @@ export type ArmorType =
   | "特殊装甲"
   | "弾力装甲"
   | "複合装甲";
+export type TerrainKey = "Street" | "Outdoor" | "Indoor";
 export type TerrainGrade = "D" | "C" | "B" | "A" | "S" | "SS";
+export type SkillSlotType = "ex" | "normal" | "basic" | "manual";
 
 export const ATTACK_TYPES: AttackType[] = ["爆発", "貫通", "神秘", "振動", "分解"];
 export const ARMOR_TYPES: ArmorType[] = [
@@ -15,7 +19,14 @@ export const ARMOR_TYPES: ArmorType[] = [
   "弾力装甲",
   "複合装甲",
 ];
+export const TERRAIN_KEYS: TerrainKey[] = ["Street", "Outdoor", "Indoor"];
+export const TERRAIN_LABELS: Record<TerrainKey, string> = {
+  Street: "市街地",
+  Outdoor: "屋外",
+  Indoor: "屋内",
+};
 export const TERRAIN_GRADES: TerrainGrade[] = ["D", "C", "B", "A", "S", "SS"];
+export const ADAPT_INDEX_TO_GRADE: TerrainGrade[] = ["D", "C", "B", "A", "S", "SS"];
 
 export const TERRAIN_MULTIPLIER: Record<TerrainGrade, number> = {
   D: 0.8,
@@ -67,6 +78,467 @@ export const EFFECTIVENESS_MATRIX: Record<
   },
 };
 
+export function resolveStudentTerrainGrade(
+  baseAdaptation: number,
+  terrain: TerrainKey,
+  weapon: { adaptationType?: string; adaptationValue?: number } | null | undefined,
+  ueStar: number
+): { index: number; grade: TerrainGrade; boosted: boolean } {
+  const safeBase = Math.max(0, Math.min(5, Math.round(baseAdaptation || 0)));
+  const boosted =
+    ueStar >= 3 &&
+    Boolean(weapon?.adaptationValue) &&
+    weapon?.adaptationType === terrain;
+  const bonus = boosted ? Number(weapon?.adaptationValue || 0) : 0;
+  const index = Math.max(0, Math.min(5, safeBase + bonus));
+  return {
+    index,
+    grade: ADAPT_INDEX_TO_GRADE[index] || "D",
+    boosted,
+  };
+}
+
+export function calcSpSupportBonus(
+  sp1: CalculatedStudentStats | null,
+  sp2: CalculatedStudentStats | null
+): { hp: number; atk: number; def: number; heal: number } {
+  const addFrom = (calc: CalculatedStudentStats | null) => {
+    if (!calc) return { hp: 0, atk: 0, def: 0, heal: 0 };
+    return {
+      hp: Math.floor((calc.stats.MaxHP?.finalValue || 0) * 0.1),
+      atk: Math.floor((calc.stats.AttackPower?.finalValue || 0) * 0.1),
+      def: Math.floor((calc.stats.DefensePower?.finalValue || 0) * 0.05),
+      heal: Math.floor((calc.stats.HealPower?.finalValue || 0) * 0.05),
+    };
+  };
+  const a = addFrom(sp1);
+  const b = addFrom(sp2);
+  return {
+    hp: a.hp + b.hp,
+    atk: a.atk + b.atk,
+    def: a.def + b.def,
+    heal: a.heal + b.heal,
+  };
+}
+
+export type BuffEffectKind =
+  | "atkPct"
+  | "atkFlat"
+  | "critPct"
+  | "critFlat"
+  | "critDmgPct"
+  | "exDmgPct"
+  | "dmgPct"
+  | "effAddPct"
+  | "defDebuffPct"
+  | "defDebuffFlat"
+  | "enemyVulnPct"
+  | "stabilityFlat"
+  | "defPenFlat"
+  | "ignoreDefPct"
+  | "critResDebuff";
+
+export type BuffEffectsMap = Partial<Record<BuffEffectKind, number>>;
+
+export interface ActiveBuffEntry {
+  id: string;
+  catalogId?: string;
+  studentId?: number;
+  sourceName: string;
+  skillName: string;
+  slotTag: "EX" | "NS" | "PS" | "SS" | "カスタム";
+  enabled: boolean;
+  attackTypeOnly?: AttackType;
+  effects: BuffEffectsMap;
+  guaranteedCrit?: boolean;
+}
+
+export interface SupporterBuffPreset {
+  id: string;
+  studentId: number;
+  sourceName: string;
+  skillName: string;
+  slotTag: "EX" | "NS" | "SS";
+  attackTypeOnly?: AttackType;
+  effects: BuffEffectsMap;
+  guaranteedCrit?: boolean;
+}
+
+export const SUPPORTER_BUFF_PRESETS: SupporterBuffPreset[] = [
+  {
+    id: "kisaki-ex",
+    studentId: 10104,
+    sourceName: "キサキ",
+    skillName: "EX (EX与ダメ)",
+    slotTag: "EX",
+    effects: { exDmgPct: 80.7 },
+  },
+  {
+    id: "ako-ex",
+    studentId: 20010,
+    sourceName: "アコ",
+    skillName: "EX (会心&会心ダメ)",
+    slotTag: "EX",
+    effects: { critPct: 39.5, critDmgPct: 73.3 },
+  },
+  {
+    id: "ako-ss",
+    studentId: 20010,
+    sourceName: "アコ",
+    skillName: "SS (会心ダメ)",
+    slotTag: "SS",
+    effects: { critDmgPct: 17.3 },
+  },
+  {
+    id: "himari-ex",
+    studentId: 20021,
+    sourceName: "ヒマリ",
+    skillName: "EX (攻撃力)",
+    slotTag: "EX",
+    effects: { atkPct: 105 },
+  },
+  {
+    id: "rio-ex",
+    studentId: 10111,
+    sourceName: "リオ",
+    skillName: "EX (攻撃力)",
+    slotTag: "EX",
+    effects: { atkPct: 85.4 },
+  },
+  {
+    id: "chare-ex",
+    studentId: 10085,
+    sourceName: "ハレ(キャンプ)",
+    skillName: "EX (攻撃力)",
+    slotTag: "EX",
+    effects: { atkPct: 80.7 },
+  },
+  {
+    id: "daru-ex",
+    studentId: 10089,
+    sourceName: "アル(ドレス)",
+    skillName: "EX (会心ダメ)",
+    slotTag: "EX",
+    effects: { critDmgPct: 91.5 },
+  },
+  {
+    id: "nyfuuka-ex",
+    studentId: 20022,
+    sourceName: "フウカ(正月)",
+    skillName: "EX (会心ダメ)",
+    slotTag: "EX",
+    effects: { critDmgPct: 68.5 },
+  },
+  {
+    id: "nyfuuka-ss",
+    studentId: 20022,
+    sourceName: "フウカ(正月)",
+    skillName: "SS (攻撃力)",
+    slotTag: "SS",
+    effects: { atkPct: 17.3 },
+  },
+  {
+    id: "kotama-ex",
+    studentId: 20004,
+    sourceName: "コタマ",
+    skillName: "EX (攻撃力)",
+    slotTag: "EX",
+    effects: { atkPct: 47.4 },
+  },
+  {
+    id: "kotama-ss",
+    studentId: 20004,
+    sourceName: "コタマ",
+    skillName: "SS (攻撃力)",
+    slotTag: "SS",
+    effects: { atkPct: 17.3 },
+  },
+  {
+    id: "shoshino-ex",
+    studentId: 10045,
+    sourceName: "ホシノ(水着)",
+    skillName: "EX (爆発特効&攻撃)",
+    slotTag: "EX",
+    attackTypeOnly: "爆発",
+    effects: { atkPct: 38.5, effAddPct: 99 },
+  },
+  {
+    id: "nykayo-ex",
+    studentId: 10064,
+    sourceName: "カヨコ(正月)",
+    skillName: "EX (神秘特効)",
+    slotTag: "EX",
+    attackTypeOnly: "神秘",
+    effects: { effAddPct: 92.8 },
+  },
+  {
+    id: "sui-ex",
+    studentId: 10073,
+    sourceName: "ウイ(水着)",
+    skillName: "EX (貫通特効)",
+    slotTag: "EX",
+    attackTypeOnly: "貫通",
+    effects: { effAddPct: 79.3 },
+  },
+  {
+    id: "kikyou-ex",
+    studentId: 10081,
+    sourceName: "キキョウ",
+    skillName: "EX (防御DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 26.8 },
+  },
+  {
+    id: "kikyou-ss",
+    studentId: 10081,
+    sourceName: "キキョウ",
+    skillName: "SS (振動特効)",
+    slotTag: "SS",
+    attackTypeOnly: "振動",
+    effects: { effAddPct: 38.4 },
+  },
+  {
+    id: "seia-ex",
+    studentId: 10110,
+    sourceName: "セイア",
+    skillName: "EX (貫通特効)",
+    slotTag: "EX",
+    attackTypeOnly: "貫通",
+    effects: { effAddPct: 71.2 },
+  },
+  {
+    id: "dkayoko-ss",
+    studentId: 10090,
+    sourceName: "カヨコ(ドレス)",
+    skillName: "SS (貫通防御無視)",
+    slotTag: "SS",
+    effects: { ignoreDefPct: 28 },
+  },
+  {
+    id: "akane-ex",
+    studentId: 10011,
+    sourceName: "アカネ",
+    skillName: "EX (防御DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 37.7 },
+  },
+  {
+    id: "skanna-ex",
+    studentId: 10099,
+    sourceName: "カンナ(水着)",
+    skillName: "EX (防御DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 47.8 },
+  },
+  {
+    id: "sazusa-ss",
+    studentId: 10019,
+    sourceName: "アズサ(水着)",
+    skillName: "SS (防御DOWN)",
+    slotTag: "SS",
+    effects: { defDebuffPct: 24.4 },
+  },
+  {
+    id: "maki-ns",
+    studentId: 10012,
+    sourceName: "マキ",
+    skillName: "NS (防御DOWN)",
+    slotTag: "NS",
+    effects: { defDebuffPct: 34.8 },
+  },
+  {
+    id: "sshiroko-ss",
+    studentId: 20028,
+    sourceName: "シロコ(水着)",
+    skillName: "EX (防御DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 30.1 },
+  },
+  {
+    id: "kasumi-ex",
+    studentId: 10077,
+    sourceName: "カスミ",
+    skillName: "EX (防御DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 33.4 },
+  },
+  {
+    id: "mine-ex",
+    studentId: 10058,
+    sourceName: "ミネ",
+    skillName: "EX (防御&回避DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 33.9 },
+  },
+  {
+    id: "nagisa-ex",
+    studentId: 20024,
+    sourceName: "ナギサ",
+    skillName: "EX (防御DOWN)",
+    slotTag: "EX",
+    effects: { defDebuffPct: 40.3 },
+  },
+  {
+    id: "nagisa-ss",
+    studentId: 20024,
+    sourceName: "ナギサ",
+    skillName: "SS (爆発会心ダメ)",
+    slotTag: "SS",
+    attackTypeOnly: "爆発",
+    effects: { critDmgPct: 24.2 },
+  },
+  {
+    id: "satsukimeg-ex",
+    studentId: 10112,
+    sourceName: "カノエ(等) / 被ダメ+",
+    skillName: "汎用被ダメ+30%",
+    slotTag: "EX",
+    effects: { enemyVulnPct: 30 },
+  },
+];
+
+export interface BuffComboPreset {
+  id: string;
+  label: string;
+  presetIds: string[];
+}
+
+export const BUFF_COMBO_PRESETS: BuffComboPreset[] = [
+  { id: "kisaki-ako", label: "キサキ + アコ", presetIds: ["kisaki-ex", "ako-ex", "ako-ss"] },
+  { id: "himari-ako", label: "ヒマリ + アコ", presetIds: ["himari-ex", "ako-ex", "ako-ss"] },
+  { id: "kisaki-chare-ako", label: "キサキ + キャンプハレ + アコ", presetIds: ["kisaki-ex", "chare-ex", "ako-ex", "ako-ss"] },
+  { id: "kisaki-rio", label: "キサキ + リオ", presetIds: ["kisaki-ex", "rio-ex"] },
+  { id: "shoshino-kisaki-ako", label: "爆発特効 (水着ホシノ + キサキ + アコ)", presetIds: ["shoshino-ex", "kisaki-ex", "ako-ex", "ako-ss"] },
+  { id: "nykayo-kisaki-ako", label: "神秘特効 (正月カヨコ + キサキ + アコ)", presetIds: ["nykayo-ex", "kisaki-ex", "ako-ex", "ako-ss"] },
+  { id: "sui-kisaki-ako", label: "貫通特効 (水着ウイ + キサキ + アコ)", presetIds: ["sui-ex", "kisaki-ex", "ako-ex", "ako-ss"] },
+  { id: "def-down-set", label: "防御デバフ (アカネ + 水着カンナ)", presetIds: ["akane-ex", "skanna-ex"] },
+];
+
+export function presetToActiveBuff(preset: SupporterBuffPreset): ActiveBuffEntry {
+  return {
+    id: `${preset.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    catalogId: preset.id,
+    studentId: preset.studentId,
+    sourceName: preset.sourceName,
+    skillName: preset.skillName,
+    slotTag: preset.slotTag,
+    enabled: true,
+    attackTypeOnly: preset.attackTypeOnly,
+    effects: { ...preset.effects },
+    guaranteedCrit: preset.guaranteedCrit,
+  };
+}
+
+export function extractSkillPercentages(
+  skill: { parameters?: string[][] } | null | undefined,
+  lv: number
+): number[] {
+  if (!skill?.parameters || !Array.isArray(skill.parameters)) return [];
+  const out: number[] = [];
+  for (const row of skill.parameters) {
+    if (!Array.isArray(row) || row.length === 0) continue;
+    const idx = Math.min(Math.max(lv - 1, 0), row.length - 1);
+    const raw = String(row[idx] ?? "");
+    if (!raw.includes("%")) continue;
+    const num = parseFloat(raw.replace(/[^0-9.\-]/g, ""));
+    if (Number.isFinite(num) && num > 0) {
+      out.push(num);
+    }
+  }
+  return out;
+}
+
+export interface ExtractedSkillBuffResult {
+  effects: BuffEffectsMap;
+  labels: { statCode: string; text: string }[];
+}
+
+export function extractSkillBuffsAtLevel(
+  skill: { buffs?: { stat: string; values: number[] }[] } | null | undefined,
+  lv: number
+): ExtractedSkillBuffResult {
+  const effects: BuffEffectsMap = {};
+  const labels: { statCode: string; text: string }[] = [];
+  if (!skill?.buffs || !Array.isArray(skill.buffs) || skill.buffs.length === 0) {
+    return { effects, labels };
+  }
+
+  const add = (key: BuffEffectKind, val: number) => {
+    effects[key] = (effects[key] || 0) + val;
+  };
+  const fmtPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1).replace(/\.0$/, "")}%`;
+  const fmtFlat = (v: number) => `${v >= 0 ? "+" : ""}${Math.round(v).toLocaleString()}`;
+
+  for (const b of skill.buffs) {
+    if (!Array.isArray(b.values) || b.values.length === 0) continue;
+    const idx = Math.min(Math.max(lv - 1, 0), b.values.length - 1);
+    const rawVal = Number(b.values[idx]) || 0;
+    if (rawVal === 0) continue;
+    const stat = b.stat;
+
+    if (stat === "AttackPower_Coefficient") {
+      const pct = rawVal / 100;
+      add("atkPct", pct);
+      labels.push({ statCode: "AttackPower", text: `攻撃力 ${fmtPct(pct)}` });
+    } else if (stat === "AttackPower_Base" || stat === "AttackPower_BaseOuter") {
+      add("atkFlat", rawVal);
+      labels.push({ statCode: "AttackPower", text: `攻撃力 ${fmtFlat(rawVal)}` });
+    } else if (stat === "CriticalPoint_Coefficient") {
+      const pct = rawVal / 100;
+      add("critPct", pct);
+      labels.push({ statCode: "CriticalPoint", text: `会心値 ${fmtPct(pct)}` });
+    } else if (stat === "CriticalPoint_Base" || stat === "CriticalPoint_BaseOuter") {
+      add("critFlat", rawVal);
+      labels.push({ statCode: "CriticalPoint", text: `会心値 ${fmtFlat(rawVal)}` });
+    } else if (
+      stat === "CriticalDamageRate_Coefficient" ||
+      stat === "CriticalDamageRate_Base"
+    ) {
+      const pct = rawVal / 100;
+      add("critDmgPct", pct);
+      labels.push({ statCode: "CriticalDamageRate", text: `会心ダメ ${fmtPct(pct)}` });
+    } else if (stat === "StabilityPoint_Base" || stat === "StabilityPoint_BaseOuter") {
+      add("stabilityFlat", rawVal);
+      labels.push({ statCode: "StabilityPoint", text: `安定値 ${fmtFlat(rawVal)}` });
+    } else if (stat === "DefensePenetration_Base" || stat === "DefensePenetration_BaseOuter") {
+      add("defPenFlat", rawVal);
+      labels.push({ statCode: "DefensePenetration", text: `防御貫通 ${fmtFlat(rawVal)}` });
+    } else if (stat.startsWith("Enhance") && stat.endsWith("Rate_Base")) {
+      const pct = rawVal / 100;
+      add("effAddPct", pct);
+      labels.push({ statCode: "AttackPower", text: `特効加算 ${fmtPct(pct)}` });
+    }
+  }
+
+  return { effects, labels };
+}
+
+export function formatBuffEffectsSummary(
+  effects: BuffEffectsMap,
+  guaranteedCrit?: boolean
+): string[] {
+  const parts: string[] = [];
+  const fPct = (n: number) => `${n >= 0 ? "+" : ""}${Number(n.toFixed(1))}%`;
+  const fNum = (n: number) => `${n >= 0 ? "+" : ""}${Math.round(n).toLocaleString()}`;
+  if (effects.atkPct) parts.push(`攻撃 ${fPct(effects.atkPct)}`);
+  if (effects.atkFlat) parts.push(`攻撃 ${fNum(effects.atkFlat)}`);
+  if (effects.critPct) parts.push(`会心 ${fPct(effects.critPct)}`);
+  if (effects.critFlat) parts.push(`会心 ${fNum(effects.critFlat)}`);
+  if (effects.critDmgPct) parts.push(`会心ダメ ${fPct(effects.critDmgPct)}`);
+  if (effects.exDmgPct) parts.push(`EX与ダメ ${fPct(effects.exDmgPct)}`);
+  if (effects.dmgPct) parts.push(`与ダメ ${fPct(effects.dmgPct)}`);
+  if (effects.effAddPct) parts.push(`特効 ${fPct(effects.effAddPct)}`);
+  if (effects.defDebuffPct) parts.push(`防御 -${Number(effects.defDebuffPct.toFixed(1))}%`);
+  if (effects.defDebuffFlat) parts.push(`防御 -${Math.round(effects.defDebuffFlat).toLocaleString()}`);
+  if (effects.ignoreDefPct) parts.push(`防御無視 ${Number(effects.ignoreDefPct.toFixed(1))}%`);
+  if (effects.defPenFlat) parts.push(`防御貫通 ${fNum(effects.defPenFlat)}`);
+  if (effects.enemyVulnPct) parts.push(`被ダメ ${fPct(effects.enemyVulnPct)}`);
+  if (effects.stabilityFlat) parts.push(`安定 ${fNum(effects.stabilityFlat)}`);
+  if (effects.critResDebuff) parts.push(`会心抵抗 -${Math.round(effects.critResDebuff)}`);
+  if (guaranteedCrit) parts.push("確定会心");
+  return parts;
+}
+
 export interface BossPreset {
   id: string;
   name: string;
@@ -92,134 +564,46 @@ export const BOSS_PRESETS: BossPreset[] = [
     critDmgResPct: 50,
     hp: 10000000,
   },
-  {
-    id: "binah-ins",
-    name: "ビナー (INSANE)",
-    difficulty: "INSANE",
-    armorType: "重装甲",
-    level: 85,
-    defense: 5000,
-    critRes: 500,
-    critDmgResPct: 50,
-    hp: 7000000,
-    notes: "超高防御 (Def 5000)・会心抵抗高め",
-  },
-  {
-    id: "binah-tor",
-    name: "ビナー (TORMENT)",
-    difficulty: "TORMENT",
-    armorType: "重装甲",
-    level: 90,
-    defense: 5000,
-    critRes: 500,
-    critDmgResPct: 50,
-    hp: 24000000,
-  },
-  {
-    id: "hieronymus-ins",
-    name: "ヒエロニムス (INSANE)",
-    difficulty: "INSANE",
-    armorType: "軽装備",
-    level: 80,
-    defense: 2900,
-    critRes: 100,
-    critDmgResPct: 50,
-    hp: 11000000,
-    notes: "緑聖遺物でさらに被ダメ増加可能",
-  },
-  {
-    id: "goz-ins",
-    name: "ゴズ (INSANE)",
-    difficulty: "INSANE",
-    armorType: "特殊装甲",
-    level: 80,
-    defense: 100,
-    critRes: 100,
-    critDmgResPct: 50,
-    hp: 19000000,
-  },
-  {
-    id: "peroro-ins",
-    name: "ペロロジラ (INSANE)",
-    difficulty: "INSANE",
-    armorType: "特殊装甲",
-    level: 80,
-    defense: 1500,
-    critRes: 100,
-    critDmgResPct: 50,
-    hp: 17000000,
-  },
-  {
-    id: "kurokage-ins",
-    name: "クロカゲ (INSANE)",
-    difficulty: "INSANE",
-    armorType: "弾力装甲",
-    level: 90,
-    defense: 1000,
-    critRes: 100,
-    critDmgResPct: 50,
-    hp: 25000000,
-  },
-  {
-    id: "hod-ins",
-    name: "ホド (INSANE)",
-    difficulty: "INSANE",
-    armorType: "重装甲",
-    level: 80,
-    defense: 2500,
-    critRes: 100,
-    critDmgResPct: 50,
-    hp: 14000000,
-  },
-  {
-    id: "hovercraft-ins",
-    name: "ホバークラフト (INSANE)",
-    difficulty: "INSANE",
-    armorType: "重装甲",
-    level: 87,
-    defense: 100,
-    critRes: 100,
-    critDmgResPct: 50,
-    hp: 22000000,
-  },
 ];
 
 export interface DamageCalcInput {
   attackerLevel: number;
-  baseAtk: number;
-  weaponAtk: number;
-  equipFlatAtk: number;
-  specialSupportAtk: number;
-  bondFlatAtk: number;
-  equipAtkPct: number;
-  psAtkPct: number;
+  preBattleAtk: number;
+  spSupportAtk: number;
   atkBuffPct: number;
   atkBuffFlat: number;
-  baseCrit: number;
-  equipCritFlat: number;
+  preBattleCrit: number;
   critBuffPct: number;
   critBuffFlat: number;
-  baseCritDmgPct: number; // default 200
+  preBattleCritDmgPct: number;
   critDmgBuffPct: number;
-  stability: number;
+  preBattleStability: number;
+  stabilityBuffFlat: number;
+  preBattleAccuracy: number;
+  preBattleDefPen: number;
+  defPenBuffFlat: number;
+  ignoreDefPct: number;
   attackType: AttackType;
   terrainGrade: TerrainGrade;
-  skillPowerPct: number; // e.g. 1200%
+  skillSlot: SkillSlotType;
+  skillPowerPct: number;
+  extraSkillMult: number;
+  castCount: number;
   guaranteedCrit: boolean;
   exDmgBuffPct: number;
   otherDmgBuffPct: number;
-  effAddPct: number; // 特効加算 e.g. 99% (S.Hoshino)
-  defPenetration: number;
-  ignoreDefPct: number;
-  castCount: number;
+  effAddPct: number;
 
   // Enemy side
   enemyLevel: number;
   enemyArmor: ArmorType;
   enemyDef: number;
   enemyCritRes: number;
+  critResDebuff: number;
   enemyCritDmgResPct: number;
+  enemyDodge: number;
   defDebuffPct: number;
+  defDebuffFlat: number;
   enemyDmgTakenBuffPct: number;
   bossHp: number;
 }
@@ -235,6 +619,7 @@ export interface DamageCalcBreakdown {
   effectiveCrit: number;
   critRate: number;
   critDmgMult: number;
+  hitRate: number;
   minStability: number;
   avgStability: number;
   baseTypeMult: number;
@@ -242,40 +627,45 @@ export interface DamageCalcBreakdown {
   terrainMult: number;
   effectiveEnemyDef: number;
   defMult: number;
+  defReductionPct: number;
   levelMult: number;
+  appliedExDmgPct: number;
   damageBuffMult: number;
   vulnMult: number;
   nonCrit: DamageRangeResult;
   crit: DamageRangeResult;
   expected: DamageRangeResult;
+  totalNonCrit: DamageRangeResult;
+  totalCrit: DamageRangeResult;
   totalExpected: DamageRangeResult;
-  bossHpPctAvg: number | null;
+  bossHpPctExpected: number | null;
+  bossHpPctCritAvg: number | null;
+  bossHpPctCritMin: number | null;
+  bossHpPctCritMax: number | null;
+  castsToKillExpected: number | null;
+  castsToKillCritAvg: number | null;
 }
 
 export function calculateBlueArchiveDamage(
   input: DamageCalcInput
 ): DamageCalcBreakdown {
-  const flatTotalAtk =
-    Math.max(0, input.baseAtk) +
-    Math.max(0, input.weaponAtk) +
-    Math.max(0, input.equipFlatAtk) +
-    Math.max(0, input.specialSupportAtk) +
-    Math.max(0, input.bondFlatAtk) +
-    input.atkBuffFlat;
+  const preBattleTotalAtk =
+    Math.max(0, input.preBattleAtk) + Math.max(0, input.spSupportAtk);
+  const pctMult = Math.max(0.1, 1 + Math.max(-90, input.atkBuffPct) / 100);
+  const effectiveAtk = Math.max(
+    0,
+    preBattleTotalAtk * pctMult + input.atkBuffFlat
+  );
 
-  const pctMult =
-    1 +
-    (Math.max(-90, input.equipAtkPct) +
-      input.psAtkPct +
-      input.atkBuffPct) /
-      100;
-  const effectiveAtk = Math.max(0, flatTotalAtk * pctMult);
-
+  const effectiveEnemyCritRes = Math.max(
+    0,
+    input.enemyCritRes - Math.max(0, input.critResDebuff)
+  );
   const effectiveCrit = Math.max(
     0,
-    (input.baseCrit + input.equipCritFlat + input.critBuffFlat) *
-      (1 + input.critBuffPct / 100) -
-      input.enemyCritRes
+    (Math.max(0, input.preBattleCrit) + input.critBuffFlat) *
+      Math.max(0.1, 1 + Math.max(-90, input.critBuffPct) / 100) -
+      effectiveEnemyCritRes
   );
   const critRate = input.guaranteedCrit
     ? 1
@@ -283,16 +673,21 @@ export function calculateBlueArchiveDamage(
 
   const critDmgMult = Math.max(
     1.0,
-    (input.baseCritDmgPct + input.critDmgBuffPct - input.enemyCritDmgResPct) / 100
+    (input.preBattleCritDmgPct +
+      input.critDmgBuffPct -
+      input.enemyCritDmgResPct) /
+      100
   );
 
-  const stab = Math.max(0, input.stability);
+  const dodgeGap = input.enemyDodge - Math.max(0, input.preBattleAccuracy);
+  const hitRate = dodgeGap <= 0 ? 1 : 700 / (dodgeGap + 700);
+
+  const stab = Math.max(0, input.preBattleStability + input.stabilityBuffFlat);
   const minStability = Math.min(1.0, 0.2 + stab / (stab + 1000));
   const avgStability = (minStability + 1.0) / 2;
 
   const baseTypeMult =
     EFFECTIVENESS_MATRIX[input.attackType]?.[input.enemyArmor] ?? 1.0;
-  // 特効加算 applies to Weak/Effective (or weak-type hits > 1.0)
   const finalTypeMult =
     baseTypeMult > 1.0
       ? baseTypeMult + Math.max(0, input.effAddPct) / 100
@@ -300,24 +695,44 @@ export function calculateBlueArchiveDamage(
 
   const terrainMult = TERRAIN_MULTIPLIER[input.terrainGrade] ?? 1.0;
 
-  const debuffFactor = Math.max(0, 1 - Math.min(99, Math.max(0, input.defDebuffPct)) / 100);
-  const ignoreFactor = Math.max(0, 1 - Math.min(100, Math.max(0, input.ignoreDefPct)) / 100);
+  // BA defense debuff caps at 80%
+  const debuffFactor = Math.max(
+    0.2,
+    1 - Math.min(80, Math.max(0, input.defDebuffPct)) / 100
+  );
+  const ignoreFactor = Math.max(
+    0,
+    1 - Math.min(100, Math.max(0, input.ignoreDefPct)) / 100
+  );
+  const baseDefAfterFlat = Math.max(
+    0,
+    input.enemyDef - Math.max(0, input.defDebuffFlat)
+  );
   const effectiveEnemyDef = Math.max(
     0,
-    input.enemyDef * debuffFactor * ignoreFactor - Math.max(0, input.defPenetration)
+    baseDefAfterFlat * debuffFactor * ignoreFactor -
+      Math.max(0, input.preBattleDefPen + input.defPenBuffFlat)
   );
   const defMult = 5000 / (5000 + 3 * effectiveEnemyDef);
+  const defReductionPct = (1 - defMult) * 100;
 
   const lvDiff = input.enemyLevel - input.attackerLevel;
   const levelMult = lvDiff > 0 ? Math.max(0.4, 1 - 0.02 * lvDiff) : 1.0;
 
+  const appliedExDmgPct =
+    input.skillSlot === "ex" || input.skillSlot === "manual"
+      ? input.exDmgBuffPct
+      : 0;
   const damageBuffMult = Math.max(
     0.1,
-    1 + (input.exDmgBuffPct + input.otherDmgBuffPct) / 100
+    1 + (appliedExDmgPct + input.otherDmgBuffPct) / 100
   );
   const vulnMult = Math.max(0.1, 1 + input.enemyDmgTakenBuffPct / 100);
 
-  const skillMult = Math.max(0, input.skillPowerPct) / 100;
+  const skillMult =
+    (Math.max(0, input.skillPowerPct) / 100) *
+    Math.max(0.01, input.extraSkillMult || 1);
+
   const coreMax =
     effectiveAtk *
     skillMult *
@@ -340,7 +755,7 @@ export function calculateBlueArchiveDamage(
     max: Math.round(coreMax * critDmgMult),
   };
 
-  const expMult = 1 - critRate + critRate * critDmgMult;
+  const expMult = (1 - critRate + critRate * critDmgMult) * hitRate;
   const expected: DamageRangeResult = {
     min: Math.round(coreMax * minStability * expMult),
     avg: Math.round(coreMax * avgStability * expMult),
@@ -348,22 +763,31 @@ export function calculateBlueArchiveDamage(
   };
 
   const casts = Math.max(1, Math.round(input.castCount || 1));
+  const totalNonCrit: DamageRangeResult = {
+    min: nonCrit.min * casts,
+    avg: nonCrit.avg * casts,
+    max: nonCrit.max * casts,
+  };
+  const totalCrit: DamageRangeResult = {
+    min: crit.min * casts,
+    avg: crit.avg * casts,
+    max: crit.max * casts,
+  };
   const totalExpected: DamageRangeResult = {
     min: expected.min * casts,
     avg: expected.avg * casts,
     max: expected.max * casts,
   };
 
-  const bossHpPctAvg =
-    input.bossHp > 0
-      ? Number(((totalExpected.avg / input.bossHp) * 100).toFixed(2))
-      : null;
+  const toHpPct = (dmg: number) =>
+    input.bossHp > 0 ? Number(((dmg / input.bossHp) * 100).toFixed(2)) : null;
 
   return {
     effectiveAtk,
     effectiveCrit,
     critRate,
     critDmgMult,
+    hitRate,
     minStability,
     avgStability,
     baseTypeMult,
@@ -371,13 +795,28 @@ export function calculateBlueArchiveDamage(
     terrainMult,
     effectiveEnemyDef,
     defMult,
+    defReductionPct,
     levelMult,
+    appliedExDmgPct,
     damageBuffMult,
     vulnMult,
     nonCrit,
     crit,
     expected,
+    totalNonCrit,
+    totalCrit,
     totalExpected,
-    bossHpPctAvg,
+    bossHpPctExpected: toHpPct(totalExpected.avg),
+    bossHpPctCritAvg: toHpPct(totalCrit.avg),
+    bossHpPctCritMin: toHpPct(totalCrit.min),
+    bossHpPctCritMax: toHpPct(totalCrit.max),
+    castsToKillExpected:
+      input.bossHp > 0 && expected.avg > 0
+        ? Math.ceil(input.bossHp / expected.avg)
+        : null,
+    castsToKillCritAvg:
+      input.bossHp > 0 && crit.avg > 0
+        ? Math.ceil(input.bossHp / crit.avg)
+        : null,
   };
 }
