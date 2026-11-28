@@ -7,11 +7,13 @@ import {
   ChevronUp,
   Plus,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Wrench,
   X,
 } from "lucide-react";
+import { StudentStatSimulator } from "@/components/students/StudentStatSimulator";
 import {
   BUFF_COMBO_PRESETS,
   SUPPORTER_BUFF_PRESETS,
@@ -24,10 +26,16 @@ import {
   type SkillSlotType,
 } from "@/lib/damageCalc";
 import { includesHiragana } from "@/lib/searchQueryParser";
-import type { StudentBuildState } from "@/lib/studentStatCalc";
+import {
+  getBuildPreset,
+  type CalculatedStudentStats,
+  type StudentBuildState,
+} from "@/lib/studentStatCalc";
 import {
   CompactNumInput,
+  POPULAR_SPECIAL_IDS,
   SKILL_ICON_BG_HEX,
+  buildSimulatorAlts,
   getSkillIconUrl,
   getStatIconUrl,
   getStudentIconUrl,
@@ -50,6 +58,10 @@ interface CombatModifiersPanelProps {
   onChangeBuild: React.Dispatch<React.SetStateAction<StudentBuildState>>;
   spConfig: SpSupportConfig;
   onChangeSpConfig: React.Dispatch<React.SetStateAction<SpSupportConfig>>;
+  spSlotCalculated: [
+    CalculatedStudentStats | null,
+    CalculatedStudentStats | null
+  ];
   spSupportBonus: { hp: number; atk: number; def: number; heal: number };
   skillSlot: SkillSlotType;
   onChangeSkillSlot: (slot: SkillSlotType) => void;
@@ -71,6 +83,11 @@ interface CombatModifiersPanelProps {
   onChangeManualBuff: React.Dispatch<React.SetStateAction<BuffEffectsMap>>;
 }
 
+function formatSpBuildLabel(build: StudentBuildState): string {
+  if (build.ueStar > 0) return `Lv.${build.level} 固${build.ueStar}`;
+  return `Lv.${build.level} ★${build.star}`;
+}
+
 export function CombatModifiersPanel({
   students,
   studentsById,
@@ -79,6 +96,7 @@ export function CombatModifiersPanel({
   onChangeBuild,
   spConfig,
   onChangeSpConfig,
+  spSlotCalculated,
   spSupportBonus,
   skillSlot,
   onChangeSkillSlot,
@@ -105,30 +123,46 @@ export function CombatModifiersPanel({
 
   const [spSearchIdx, setSpSearchIdx] = useState<0 | 1 | null>(null);
   const [spSearchQuery, setSpSearchQuery] = useState("");
+  const [spShowAll, setSpShowAll] = useState(false);
+  const [editingSpSlotIdx, setEditingSpSlotIdx] = useState<0 | 1 | null>(null);
 
   const [buffQuery, setBuffQuery] = useState("");
+  const [buffCategory, setBuffCategory] = useState<
+    "all" | "buff" | "eff" | "debuff"
+  >("all");
   const [buffDropdownOpen, setBuffDropdownOpen] = useState(false);
   const [comboMenuOpen, setComboMenuOpen] = useState(false);
   const [customBuffOpen, setCustomBuffOpen] = useState(false);
 
   const specialStudents = useMemo(() => {
+    const q = spSearchQuery.trim();
+    if (!q && !spShowAll) {
+      const popular = POPULAR_SPECIAL_IDS.map((id) =>
+        studentsById.get(id)
+      ).filter(
+        (s): s is CatalogStudent => Boolean(s && s.squadType === "SPECIAL")
+      );
+      if (popular.length > 0) return popular;
+    }
     const base = students.filter((s) => s.squadType === "SPECIAL");
-    if (!spSearchQuery.trim()) return base;
+    if (!q) return base;
     return base.filter(
       (s) =>
-        includesHiragana(s.name, spSearchQuery) ||
-        (s.fullRuby && includesHiragana(s.fullRuby, spSearchQuery))
+        includesHiragana(s.name, q) ||
+        (s.fullRuby && includesHiragana(s.fullRuby, q))
     );
-  }, [students, spSearchQuery]);
+  }, [students, studentsById, spSearchQuery, spShowAll]);
 
   const filteredBuffPresets = useMemo(() => {
     const q = buffQuery.trim();
-    if (!q) return SUPPORTER_BUFF_PRESETS;
-    return SUPPORTER_BUFF_PRESETS.filter(
-      (b) =>
+    return SUPPORTER_BUFF_PRESETS.filter((b) => {
+      if (buffCategory !== "all" && b.category !== buffCategory) return false;
+      if (!q) return true;
+      return (
         includesHiragana(b.sourceName, q) || includesHiragana(b.skillName, q)
-    );
-  }, [buffQuery]);
+      );
+    });
+  }, [buffQuery, buffCategory]);
 
   const selfSkillCards = useMemo(() => {
     if (!selectedStudent) return [];
@@ -307,6 +341,26 @@ export function CombatModifiersPanel({
   const skillBgHex = selectedStudent
     ? SKILL_ICON_BG_HEX[selectedStudent.bulletType] || "#334155"
     : "#334155";
+
+  // Editing SP Modal Target
+  const editingSpSlot =
+    editingSpSlotIdx !== null ? spConfig.slots[editingSpSlotIdx] : null;
+  const editingSpStudent =
+    editingSpSlot?.studentId
+      ? studentsById.get(editingSpSlot.studentId) || null
+      : null;
+  const editingSpCalc =
+    editingSpSlotIdx !== null ? spSlotCalculated[editingSpSlotIdx] : null;
+  const editingSpBuild = useMemo(() => {
+    if (!editingSpStudent || !editingSpSlot) return null;
+    return (
+      editingSpSlot.build ||
+      getBuildPreset(
+        editingSpSlot.preset === "custom" ? "ue2" : editingSpSlot.preset,
+        editingSpStudent
+      )
+    );
+  }, [editingSpStudent, editingSpSlot]);
 
   return (
     <div className="space-y-3">
@@ -617,7 +671,7 @@ export function CombatModifiersPanel({
         )}
       </section>
 
-      {/* SP Support Section (elevated z-index when picker is open) */}
+      {/* SP Support Section */}
       <section
         className={`relative rounded-2xl bg-[#e6ebf1] border border-slate-200/90 shadow-sm p-3.5 ${
           spSearchIdx !== null ? "z-30" : "z-10"
@@ -679,12 +733,24 @@ export function CombatModifiersPanel({
                   const spStudent = slot.studentId
                     ? studentsById.get(slot.studentId) || null
                     : null;
+                  const spCalc = spSlotCalculated[slotIdx];
+                  const spAtkContrib = spCalc
+                    ? Math.floor((spCalc.stats.AttackPower?.finalValue || 0) * 0.1)
+                    : 0;
+                  const spBuild =
+                    spStudent &&
+                    (slot.build ||
+                      getBuildPreset(
+                        slot.preset === "custom" ? "ue2" : slot.preset,
+                        spStudent
+                      ));
+
                   return (
                     <div
                       key={slotIdx}
                       className="rounded-xl bg-white/90 border border-white p-2 space-y-1.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -692,6 +758,7 @@ export function CombatModifiersPanel({
                               prev === slotIdx ? null : slotIdx
                             );
                             setSpSearchQuery("");
+                            setSpShowAll(false);
                           }}
                           className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
                         >
@@ -721,55 +788,75 @@ export function CombatModifiersPanel({
                                   typeof prev.slots[1]
                                 ];
                                 next[slotIdx] = {
-                                  ...next[slotIdx],
                                   studentId: null,
+                                  preset: "ue2",
+                                  build: null,
                                 };
                                 return { ...prev, slots: next };
                               })
                             }
-                            className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                            className="text-slate-400 hover:text-rose-500 cursor-pointer shrink-0"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
 
-                      {spStudent && (
-                        <div className="flex flex-wrap gap-1">
-                          {(
-                            [
-                              { id: "base90", label: "★3" },
-                              { id: "ue2", label: "固2" },
-                              { id: "ue3", label: "固3" },
-                              { id: "max", label: "MAX" },
-                            ] as const
-                          ).map((pr) => (
-                            <button
-                              key={pr.id}
-                              type="button"
-                              onClick={() =>
-                                onChangeSpConfig((prev) => {
-                                  const next = [...prev.slots] as [
-                                    typeof prev.slots[0],
-                                    typeof prev.slots[1]
-                                  ];
-                                  next[slotIdx] = {
-                                    ...next[slotIdx],
-                                    preset: pr.id,
-                                  };
-                                  return { ...prev, slots: next };
-                                })
-                              }
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-black cursor-pointer ${
-                                slot.preset === pr.id
-                                  ? "bg-[#0094d8] text-white"
-                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                              }`}
-                            >
-                              {pr.label}
-                            </button>
-                          ))}
-                        </div>
+                      {spStudent && spBuild && (
+                        <>
+                          {/* Clickable Build Adjustment Trigger */}
+                          <button
+                            type="button"
+                            onClick={() => setEditingSpSlotIdx(slotIdx)}
+                            className="w-full flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-sky-50/90 hover:bg-sky-100 border border-sky-200/70 text-[10px] font-black text-sky-900 transition cursor-pointer"
+                          >
+                            <span className="inline-flex items-center gap-1 truncate">
+                              <SlidersHorizontal className="w-3 h-3 text-sky-600 shrink-0" />
+                              <span>{formatSpBuildLabel(spBuild)}</span>
+                            </span>
+                            <span className="text-sky-700 tabular-nums shrink-0">
+                              攻+{spAtkContrib.toLocaleString()}
+                            </span>
+                          </button>
+
+                          {/* Quick Preset Buttons */}
+                          <div className="flex flex-wrap gap-1">
+                            {(
+                              [
+                                { id: "base90", label: "★3" },
+                                { id: "ue2", label: "固2" },
+                                { id: "ue3", label: "固3" },
+                                { id: "max", label: "MAX" },
+                              ] as const
+                            ).map((pr) => (
+                              <button
+                                key={pr.id}
+                                type="button"
+                                onClick={() =>
+                                  onChangeSpConfig((prev) => {
+                                    const next = [...prev.slots] as [
+                                      typeof prev.slots[0],
+                                      typeof prev.slots[1]
+                                    ];
+                                    next[slotIdx] = {
+                                      ...next[slotIdx],
+                                      preset: pr.id,
+                                      build: getBuildPreset(pr.id, spStudent),
+                                    };
+                                    return { ...prev, slots: next };
+                                  })
+                                }
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-black cursor-pointer ${
+                                  slot.preset === pr.id
+                                    ? "bg-[#0094d8] text-white"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                }`}
+                              >
+                                {pr.label}
+                              </button>
+                            ))}
+                          </div>
+                        </>
                       )}
                     </div>
                   );
@@ -802,6 +889,22 @@ export function CombatModifiersPanel({
                           </button>
                         )}
                       </div>
+
+                      {!spSearchQuery.trim() && (
+                        <div className="flex items-center justify-between px-1 mb-1.5">
+                          <span className="text-[10px] font-black text-slate-400">
+                            {spShowAll ? "全 SPECIAL 生徒" : "よく使う SP"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSpShowAll((v) => !v)}
+                            className="text-[10px] font-black text-sky-600 hover:underline cursor-pointer"
+                          >
+                            {spShowAll ? "よく使うのみ" : "すべて表示"}
+                          </button>
+                        </div>
+                      )}
+
                       <div className="max-h-72 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1 pr-1">
                         {specialStudents.map((sp) => (
                           <button
@@ -815,8 +918,9 @@ export function CombatModifiersPanel({
                                   typeof prev.slots[1]
                                 ];
                                 next[idx] = {
-                                  ...next[idx],
                                   studentId: sp.id,
+                                  preset: "ue2",
+                                  build: getBuildPreset("ue2", sp),
                                 };
                                 return { ...prev, slots: next };
                               });
@@ -858,7 +962,7 @@ export function CombatModifiersPanel({
         )}
       </section>
 
-      {/* Buff / Debuff Section (elevated z-index when dropdown is open) */}
+      {/* Buff / Debuff Section */}
       <section
         className={`relative rounded-2xl bg-[#e6ebf1] border border-slate-200/90 shadow-sm p-3.5 space-y-2.5 ${
           buffDropdownOpen || comboMenuOpen ? "z-30" : "z-10"
@@ -907,7 +1011,7 @@ export function CombatModifiersPanel({
                       setBuffQuery(e.target.value);
                       setBuffDropdownOpen(true);
                     }}
-                    placeholder="生徒名やスキル名で検索"
+                    placeholder="よく使うバフ・デバフを検索"
                     className="w-full bg-transparent text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
                   />
                   <button
@@ -925,61 +1029,90 @@ export function CombatModifiersPanel({
                       className="fixed inset-0 z-30"
                       onClick={() => setBuffDropdownOpen(false)}
                     />
-                    <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-2xl p-1.5 max-h-72 overflow-y-auto space-y-0.5">
-                      {filteredBuffPresets.map((preset) => {
-                        const already = activeBuffs.some(
-                          (b) => b.catalogId === preset.id
-                        );
-                        const summary = formatBuffEffectsSummary(
-                          preset.effects,
-                          preset.guaranteedCrit
-                        );
-                        return (
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-2xl p-2 space-y-2">
+                      {/* Category Pills */}
+                      <div className="flex flex-wrap items-center gap-1 px-0.5">
+                        {(
+                          [
+                            { id: "all", label: "すべて" },
+                            { id: "buff", label: "バフ" },
+                            { id: "eff", label: "特効" },
+                            { id: "debuff", label: "防御DOWN" },
+                          ] as const
+                        ).map((cat) => (
                           <button
-                            key={preset.id}
+                            key={cat.id}
                             type="button"
-                            onClick={() => {
-                              if (already) {
-                                onChangeActiveBuffs((prev) =>
-                                  prev.filter((b) => b.catalogId !== preset.id)
-                                );
-                              } else {
-                                onChangeActiveBuffs((prev) => [
-                                  ...prev,
-                                  presetToActiveBuff(preset),
-                                ]);
-                              }
-                              setBuffDropdownOpen(false);
-                              setBuffQuery("");
-                            }}
-                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition cursor-pointer ${
-                              already ? "bg-sky-50" : "hover:bg-slate-50"
+                            onClick={() => setBuffCategory(cat.id)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-black cursor-pointer ${
+                              buffCategory === cat.id
+                                ? "bg-slate-800 text-white"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <img
-                                src={getStudentIconUrl(preset.studentId)}
-                                alt={preset.sourceName}
-                                className="w-6 h-6 rounded-full object-cover shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <div className="text-xs font-extrabold text-slate-800 truncate">
-                                  {preset.sourceName}{" "}
-                                  <span className="text-slate-500 font-bold">
-                                    {preset.slotTag}
-                                  </span>
-                                </div>
-                                <div className="text-[10px] font-bold text-sky-700 truncate">
-                                  {summary.join(" / ")}
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="max-h-64 overflow-y-auto space-y-0.5 pr-0.5">
+                        {filteredBuffPresets.map((preset) => {
+                          const already = activeBuffs.some(
+                            (b) => b.catalogId === preset.id
+                          );
+                          const summary = formatBuffEffectsSummary(
+                            preset.effects,
+                            preset.guaranteedCrit
+                          );
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => {
+                                if (already) {
+                                  onChangeActiveBuffs((prev) =>
+                                    prev.filter(
+                                      (b) => b.catalogId !== preset.id
+                                    )
+                                  );
+                                } else {
+                                  onChangeActiveBuffs((prev) => [
+                                    ...prev,
+                                    presetToActiveBuff(preset),
+                                  ]);
+                                }
+                                setBuffDropdownOpen(false);
+                                setBuffQuery("");
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition cursor-pointer ${
+                                already ? "bg-sky-50" : "hover:bg-slate-50"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img
+                                  src={getStudentIconUrl(preset.studentId)}
+                                  alt={preset.sourceName}
+                                  className="w-6 h-6 rounded-full object-cover shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-xs font-extrabold text-slate-800 truncate">
+                                    {preset.sourceName}{" "}
+                                    <span className="text-slate-500 font-bold">
+                                      {preset.slotTag}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] font-bold text-sky-700 truncate">
+                                    {summary.join(" / ")}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            {already && (
-                              <Check className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
+                              {already && (
+                                <Check className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </>
                 )}
@@ -1170,6 +1303,88 @@ export function CombatModifiersPanel({
           </div>
         )}
       </section>
+
+      {/* SP Student Build Simulator Modal */}
+      {editingSpSlotIdx !== null &&
+        editingSpStudent &&
+        editingSpBuild &&
+        editingSpCalc && (
+          <div
+            className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+            onClick={() => setEditingSpSlotIdx(null)}
+          >
+            <div
+              className="bg-[#f4f7fb] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-white/70"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src={getStudentIconUrl(editingSpStudent.id)}
+                    alt={editingSpStudent.name}
+                    className="w-10 h-10 rounded-xl object-cover shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-sm font-black text-slate-900 truncate">
+                      {editingSpStudent.name}（SP枠 {editingSpSlotIdx + 1}）
+                    </div>
+                    <div className="text-[11px] font-bold text-sky-700 tabular-nums">
+                      支援加算: 攻撃 +
+                      {Math.floor(
+                        (editingSpCalc.stats.AttackPower?.finalValue || 0) * 0.1
+                      ).toLocaleString()}{" "}
+                      / HP +
+                      {Math.floor(
+                        (editingSpCalc.stats.MaxHP?.finalValue || 0) * 0.1
+                      ).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingSpSlotIdx(null)}
+                  className="px-3 py-1 rounded-full bg-slate-800 text-white text-xs font-black cursor-pointer shrink-0"
+                >
+                  完了
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+                <StudentStatSimulator
+                  student={{
+                    ...editingSpStudent,
+                    cover: Boolean(editingSpStudent.cover),
+                  }}
+                  alts={buildSimulatorAlts(editingSpStudent, studentsById)}
+                  build={editingSpBuild}
+                  onChangeBuild={(updater) => {
+                    const idx = editingSpSlotIdx;
+                    onChangeSpConfig((prev) => {
+                      const next = [...prev.slots] as [
+                        typeof prev.slots[0],
+                        typeof prev.slots[1]
+                      ];
+                      const cur = next[idx];
+                      const base =
+                        cur.build ||
+                        getBuildPreset(
+                          cur.preset === "custom" ? "ue2" : cur.preset,
+                          editingSpStudent
+                        );
+                      next[idx] = {
+                        ...cur,
+                        preset: "custom",
+                        build: updater(base),
+                      };
+                      return { ...prev, slots: next };
+                    });
+                  }}
+                  calculated={editingSpCalc}
+                />
+              </div>
+            </div>
+          </div>
+        )}
     </div>
   );
 }

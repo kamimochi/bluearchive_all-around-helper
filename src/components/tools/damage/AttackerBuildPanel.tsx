@@ -3,10 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, List, Search, X } from "lucide-react";
-import {
-  StudentStatSimulator,
-  type StudentSimulatorAltInfo,
-} from "@/components/students/StudentStatSimulator";
+import { StudentStatSimulator } from "@/components/students/StudentStatSimulator";
 import {
   ATTACK_TYPES,
   TERRAIN_KEYS,
@@ -22,6 +19,8 @@ import type {
 import {
   ARMOR_BADGE_CLASS,
   ATTACK_BADGE_CLASS,
+  POPULAR_ATTACKER_IDS,
+  buildSimulatorAlts,
   getAdaptIconUrl,
   getStudentIconUrl,
   getTerrainIconUrl,
@@ -65,7 +64,12 @@ export function AttackerBuildPanel({
 
   const searchCandidates = useMemo(() => {
     const q = studentQuery.trim();
-    if (!q) return students.slice(0, 18);
+    if (!q) {
+      const popular = POPULAR_ATTACKER_IDS.map((id) =>
+        studentsById.get(id)
+      ).filter((s): s is CatalogStudent => Boolean(s));
+      return popular.length > 0 ? popular : students.slice(0, 12);
+    }
     return students
       .filter(
         (s) =>
@@ -74,7 +78,7 @@ export function AttackerBuildPanel({
           (s.searchTags && includesHiragana(s.searchTags, q))
       )
       .slice(0, 24);
-  }, [students, studentQuery]);
+  }, [students, studentsById, studentQuery]);
 
   const rosterStudents = useMemo(() => {
     return students.filter((s) => {
@@ -95,24 +99,13 @@ export function AttackerBuildPanel({
     });
   }, [students, rosterAtkFilter, rosterSquadFilter, studentQuery]);
 
-  const simulatorAlts = useMemo<StudentSimulatorAltInfo[]>(() => {
-    if (!selectedStudent) return [];
-    const ids = Array.from(
-      new Set([selectedStudent.id, ...(selectedStudent.favorAlts || [])])
-    );
-    return ids
-      .map((id) => {
-        const st = studentsById.get(id);
-        if (!st) return null;
-        const m = st.name.match(/[（(]([^）)]+)[）)]/);
-        return {
-          id: st.id,
-          name: st.name,
-          costumeLabel: m ? m[1] : "通常",
-        };
-      })
-      .filter((x): x is StudentSimulatorAltInfo => Boolean(x));
-  }, [selectedStudent, studentsById]);
+  const simulatorAlts = useMemo(
+    () =>
+      selectedStudent
+        ? buildSimulatorAlts(selectedStudent, studentsById)
+        : [],
+    [selectedStudent, studentsById]
+  );
 
   const cycleTerrain = () => {
     const idx = TERRAIN_KEYS.indexOf(terrain);
@@ -154,7 +147,13 @@ export function AttackerBuildPanel({
                 className="fixed inset-0 z-30"
                 onClick={() => setSearchDropdownOpen(false)}
               />
-              <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 max-h-80 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1">
+              <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 max-h-80 overflow-y-auto">
+                {!studentQuery.trim() && (
+                  <div className="px-2 py-1 text-[10px] font-black text-slate-400">
+                    よく使う生徒
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                 {searchCandidates.map((s) => (
                   <button
                     key={s.id}
@@ -194,6 +193,7 @@ export function AttackerBuildPanel({
                     </div>
                   </button>
                 ))}
+                </div>
               </div>
             </>
           )}

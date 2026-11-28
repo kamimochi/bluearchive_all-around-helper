@@ -1,9 +1,11 @@
 import React from "react";
+import type { StudentSimulatorAltInfo } from "@/components/students/StudentStatSimulator";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 import type { ArmorType, AttackType, TerrainKey } from "@/lib/damageCalc";
 import type {
   BuildPresetId,
   SkillBuffEffect,
+  StudentBuildState,
   StudentStatInput,
 } from "@/lib/studentStatCalc";
 
@@ -62,7 +64,58 @@ export interface CatalogStudent extends StudentStatInput {
 
 export interface SpSlotState {
   studentId: number | null;
-  preset: BuildPresetId;
+  preset: BuildPresetId | "custom";
+  build: StudentBuildState | null;
+}
+
+export const POPULAR_ATTACKER_IDS = [
+  10059, // ミカ
+  10086, // ヒナ（ドレス）
+  10074, // ハナコ（水着）
+  10100, // シロコ＊テラー
+  10099, // ホシノ（臨戦・アタッカー）
+  10000, // アル
+  10088, // カヨコ（ドレス）
+  10122, // ミカ（水着）
+  10133, // リオ（臨戦）
+  10045, // ホシノ（水着）
+  10007, // マキ
+  10019, // アズサ
+];
+
+export const POPULAR_SPECIAL_IDS = [
+  20039, // キサキ
+  20008, // アコ
+  20020, // ヒマリ
+  20041, // リオ
+  20022, // フウカ（正月）
+  20027, // シロコ（水着）
+  20024, // ナギサ
+  26001, // コタマ
+  20054, // ヒマリ（臨戦）
+  20047, // キキョウ（水着）
+  20010, // ノドカ（温泉）
+];
+
+export function buildSimulatorAlts(
+  student: CatalogStudent,
+  studentsById: Map<number, CatalogStudent>
+): StudentSimulatorAltInfo[] {
+  const ids = Array.from(
+    new Set([student.id, ...(student.favorAlts || [])])
+  );
+  return ids
+    .map((id) => {
+      const st = studentsById.get(id);
+      if (!st) return null;
+      const m = st.name.match(/[（(]([^）)]+)[）)]/);
+      return {
+        id: st.id,
+        name: st.name,
+        costumeLabel: m ? m[1] : "通常",
+      };
+    })
+    .filter((x): x is StudentSimulatorAltInfo => Boolean(x));
 }
 
 export interface SpSupportConfig {

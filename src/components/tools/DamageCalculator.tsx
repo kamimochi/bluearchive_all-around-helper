@@ -24,6 +24,7 @@ import {
 import {
   calculateStudentStats,
   getBuildPreset,
+  type CalculatedStudentStats,
   type StudentBuildState,
 } from "@/lib/studentStatCalc";
 import { AttackerBuildPanel } from "./damage/AttackerBuildPanel";
@@ -94,8 +95,8 @@ export function DamageCalculator({
   const [spConfig, setSpConfig] = useState<SpSupportConfig>({
     mode: "auto",
     slots: [
-      { studentId: null, preset: "ue2" },
-      { studentId: null, preset: "ue2" },
+      { studentId: null, preset: "ue2", build: null },
+      { studentId: null, preset: "ue2", build: null },
     ],
     manualAtk: 0,
   });
@@ -255,21 +256,29 @@ export function DamageCalculator({
     return calculateStudentStats(selectedStudent, studentsById, build);
   }, [selectedStudent, studentsById, build]);
 
-  // Calculate SP Support Bonus
-  const spSupportBonus = useMemo(() => {
-    if (spConfig.mode === "manual") {
-      return { hp: 0, atk: Math.max(0, spConfig.manualAtk), def: 0, heal: 0 };
-    }
+  // Calculate SP Slots & Support Bonus
+  const spSlotCalculated = useMemo<
+    [CalculatedStudentStats | null, CalculatedStudentStats | null]
+  >(() => {
     const calcSlot = (slotIdx: 0 | 1) => {
       const slot = spConfig.slots[slotIdx];
       if (!slot.studentId) return null;
       const st = studentsById.get(slot.studentId);
       if (!st) return null;
-      const spBuild = getBuildPreset(slot.preset, st);
+      const spBuild =
+        slot.build ||
+        getBuildPreset(slot.preset === "custom" ? "ue2" : slot.preset, st);
       return calculateStudentStats(st, studentsById, spBuild);
     };
-    return calcSpSupportBonus(calcSlot(0), calcSlot(1));
-  }, [spConfig, studentsById]);
+    return [calcSlot(0), calcSlot(1)];
+  }, [spConfig.slots, studentsById]);
+
+  const spSupportBonus = useMemo(() => {
+    if (spConfig.mode === "manual") {
+      return { hp: 0, atk: Math.max(0, spConfig.manualAtk), def: 0, heal: 0 };
+    }
+    return calcSpSupportBonus(spSlotCalculated[0], spSlotCalculated[1]);
+  }, [spConfig.mode, spConfig.manualAtk, spSlotCalculated]);
 
   // Resolve Terrain Grade (including UE3 adaptation boost)
   const terrainInfo = useMemo(() => {
@@ -587,6 +596,7 @@ export function DamageCalculator({
           onChangeBuild={setBuild}
           spConfig={spConfig}
           onChangeSpConfig={setSpConfig}
+          spSlotCalculated={spSlotCalculated}
           spSupportBonus={spSupportBonus}
           skillSlot={skillSlot}
           onChangeSkillSlot={(slot) => {
