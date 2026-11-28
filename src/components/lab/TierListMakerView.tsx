@@ -106,10 +106,10 @@ function computeDropIndex(
   if (ghostEl) {
     const gRect = ghostEl.getBoundingClientRect();
     if (
-      clientX >= gRect.left - 4 &&
-      clientX <= gRect.right + 4 &&
-      clientY >= gRect.top - 4 &&
-      clientY <= gRect.bottom + 4
+      clientX >= gRect.left - 6 &&
+      clientX <= gRect.right + 6 &&
+      clientY >= gRect.top - 6 &&
+      clientY <= gRect.bottom + 6
     ) {
       return null;
     }
@@ -210,11 +210,12 @@ function TierAvatarImage({
     <img
       src={src}
       alt={item.name}
+      draggable={false}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
       onError={handleError}
-      className={`w-full h-full object-cover ${getItemObjectPosClass(
+      className={`w-full h-full object-cover select-none ${getItemObjectPosClass(
         item
       )} ${className}`}
     />
@@ -249,8 +250,18 @@ export function TierListMakerView() {
   const [editingTierId, setEditingTierId] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState<boolean>(false);
 
-  // Drag & Drop state
-  const dragItemIdRef = useRef<string | null>(null);
+  // Pointer-Events Drag & Drop state
+  const pointerDragRef = useRef<{
+    itemId: string;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
+  const floatingCardRef = useRef<HTMLDivElement | null>(null);
+  const initialDragPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const suppressClickRef = useRef<boolean>(false);
+  const dragInsertRef = useRef<{ tierId: string; index: number } | null>(null);
+  const dragOverPoolRef = useRef<boolean>(false);
   const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
   const [dragInsert, setDragInsert] = useState<{
     tierId: string;
@@ -659,6 +670,125 @@ export function TierListMakerView() {
     ).length;
   }, [scopedItems, placedTierByItemId, speedSortRespectSchool, schoolFilter]);
 
+  // Window-level Pointer Events Drag & Drop engine
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const drag = pointerDragRef.current;
+      if (!drag) return;
+
+      if (!drag.active) {
+        if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) {
+          return;
+        }
+        drag.active = true;
+        suppressClickRef.current = true;
+        initialDragPosRef.current = { x: e.clientX, y: e.clientY };
+        document.body.style.userSelect = "none";
+        setDraggingItemId(drag.itemId);
+      }
+
+      if (floatingCardRef.current) {
+        floatingCardRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
+      }
+
+      const tierZones = document.querySelectorAll<HTMLElement>("[data-tier-zone]");
+      let matchedTierZone: HTMLElement | null = null;
+      for (const z of tierZones) {
+        const r = z.getBoundingClientRect();
+        if (
+          e.clientX >= r.left &&
+          e.clientX <= r.right &&
+          e.clientY >= r.top - 4 &&
+          e.clientY <= r.bottom + 4
+        ) {
+          matchedTierZone = z;
+          break;
+        }
+      }
+
+      if (matchedTierZone) {
+        const tierId = matchedTierZone.dataset.tierZone || "";
+        if (dragOverPoolRef.current) {
+          dragOverPoolRef.current = false;
+          setDragOverPool(false);
+        }
+        const nextIndex = computeDropIndex(matchedTierZone, e.clientX, e.clientY);
+        if (
+          nextIndex !== null &&
+          (dragInsertRef.current?.tierId !== tierId ||
+            dragInsertRef.current?.index !== nextIndex)
+        ) {
+          const next = { tierId, index: nextIndex };
+          dragInsertRef.current = next;
+          setDragInsert(next);
+        }
+        return;
+      }
+
+      if (dragInsertRef.current !== null) {
+        dragInsertRef.current = null;
+        setDragInsert(null);
+      }
+
+      const poolEl = document.querySelector<HTMLElement>('[data-pool-zone="true"]');
+      if (poolEl) {
+        const pr = poolEl.getBoundingClientRect();
+        const overPool =
+          e.clientX >= pr.left &&
+          e.clientX <= pr.right &&
+          e.clientY >= pr.top &&
+          e.clientY <= pr.bottom;
+        if (dragOverPoolRef.current !== overPool) {
+          dragOverPoolRef.current = overPool;
+          setDragOverPool(overPool);
+        }
+      }
+    };
+
+    const finishDrag = (commit: boolean) => {
+      const drag = pointerDragRef.current;
+      pointerDragRef.current = null;
+      document.body.style.userSelect = "";
+      if (!drag?.active) return;
+
+      const targetInsert = dragInsertRef.current;
+      const targetPool = dragOverPoolRef.current;
+
+      if (commit) {
+        if (targetInsert) {
+          assignItemToTier(drag.itemId, targetInsert.tierId, targetInsert.index);
+        } else if (targetPool) {
+          removeItemFromTiers(drag.itemId);
+        }
+      }
+
+      dragInsertRef.current = null;
+      dragOverPoolRef.current = false;
+      setDraggingItemId(null);
+      setDragInsert(null);
+      setDragOverPool(false);
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    };
+
+    const onPointerUp = () => finishDrag(true);
+    const onPointerCancel = () => finishDrag(false);
+    const onWindowBlur = () => finishDrag(false);
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      document.body.style.userSelect = "";
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("blur", onWindowBlur);
+    };
+  }, [assignItemToTier, removeItemFromTiers]);
+
   // Speed Sort Keyboard Shortcuts
   useEffect(() => {
     if (!speedSortOpen) return;
@@ -788,35 +918,43 @@ export function TierListMakerView() {
     dimmed = false
   ) => {
     const isSelected = selectedId === item.id;
+    const isSourceBeingDraggedAway = Boolean(
+      inTierId && draggingItemId === item.id
+    );
 
     return (
       <div
         key={`${inTierId || "pool"}-${item.id}`}
         data-tile-id={inTierId ? item.id : undefined}
-        draggable
-        onDragStart={(e) => {
-          dragItemIdRef.current = item.id;
-          setDraggingItemId(item.id);
-          e.dataTransfer.setData("text/plain", item.id);
-          e.dataTransfer.effectAllowed = "move";
+        onPointerDown={(e) => {
+          if (e.pointerType === "touch" || e.button !== 0) return;
+          pointerDragRef.current = {
+            itemId: item.id,
+            startX: e.clientX,
+            startY: e.clientY,
+            active: false,
+          };
         }}
-        onDragEnd={() => {
-          dragItemIdRef.current = null;
-          setDraggingItemId(null);
-          setDragInsert(null);
-          setDragOverPool(false);
+        onClick={() => {
+          if (suppressClickRef.current) return;
+          handleTileTap(item.id);
         }}
-        onClick={() => handleTileTap(item.id)}
         title={`${item.name}（${item.school}${
           item.club ? ` / ${item.club}` : ""
         }）`}
-        className={`relative group rounded-lg overflow-hidden border bg-slate-100 select-none cursor-pointer transition-transform ${
+        className={`relative group rounded-lg overflow-hidden border bg-slate-100 select-none cursor-grab active:cursor-grabbing transition-transform ${
           sizeCfg.box
         } ${
           isSelected
             ? "ring-2 ring-[#00aeef] border-[#00aeef] scale-105 z-10 shadow-md"
             : "border-slate-200/90 hover:border-sky-400 hover:shadow-xs"
-        } ${dimmed ? "opacity-40 grayscale-[35%]" : ""}`}
+        } ${
+          isSourceBeingDraggedAway
+            ? "opacity-30"
+            : dimmed
+              ? "opacity-40 grayscale-[35%]"
+              : ""
+        }`}
       >
         <TierAvatarImage item={item} />
 
@@ -1158,45 +1296,7 @@ export function TierListMakerView() {
 
                   {/* Drop Zone */}
                   <div
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      const nextIndex = computeDropIndex(
-                        e.currentTarget,
-                        e.clientX,
-                        e.clientY
-                      );
-                      if (nextIndex === null) return;
-                      setDragInsert((prev) =>
-                        prev &&
-                        prev.tierId === tier.id &&
-                        prev.index === nextIndex
-                          ? prev
-                          : { tierId: tier.id, index: nextIndex }
-                      );
-                    }}
-                    onDragLeave={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                        setDragInsert((cur) =>
-                          cur?.tierId === tier.id ? null : cur
-                        );
-                      }
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const droppedId =
-                        dragItemIdRef.current ||
-                        e.dataTransfer.getData("text/plain");
-                      const targetIndex =
-                        dragInsert?.tierId === tier.id
-                          ? dragInsert.index
-                          : undefined;
-                      dragItemIdRef.current = null;
-                      setDraggingItemId(null);
-                      setDragInsert(null);
-                      if (droppedId) {
-                        assignItemToTier(droppedId, tier.id, targetIndex);
-                      }
-                    }}
+                    data-tier-zone={tier.id}
                     onClick={(e) => {
                       // Clicking empty row area in quick-assign mode places selected student here
                       if (
@@ -1223,16 +1323,23 @@ export function TierListMakerView() {
                         />
                       )
                     ) : (
-                      <>
-                        {displayItems.slice(0, insertAt).map((it) =>
-                          renderTile(it, tier.id)
-                        )}
-                        {ghostItem &&
-                          renderGhostTile(ghostItem, `${tier.id}-ghost`)}
-                        {displayItems.slice(insertAt).map((it) =>
-                          renderTile(it, tier.id)
-                        )}
-                      </>
+                      (() => {
+                        const rowNodes: React.ReactNode[] = [];
+                        for (let i = 0; i < displayItems.length; i++) {
+                          if (ghostItem && i === insertAt) {
+                            rowNodes.push(
+                              renderGhostTile(ghostItem, `ghost-${tier.id}`)
+                            );
+                          }
+                          rowNodes.push(renderTile(displayItems[i], tier.id));
+                        }
+                        if (ghostItem && insertAt >= displayItems.length) {
+                          rowNodes.push(
+                            renderGhostTile(ghostItem, `ghost-${tier.id}`)
+                          );
+                        }
+                        return rowNodes;
+                      })()
                     )}
                   </div>
                 </div>
@@ -1358,27 +1465,7 @@ export function TierListMakerView() {
 
         {/* RIGHT PANE (PC sticky) / FIXED COLLAPSIBLE BOTTOM SHEET (MOBILE < lg) */}
         <aside
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOverPool(true);
-          }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-              setDragOverPool(false);
-            }
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            const droppedId =
-              dragItemIdRef.current || e.dataTransfer.getData("text/plain");
-            dragItemIdRef.current = null;
-            setDraggingItemId(null);
-            setDragInsert(null);
-            setDragOverPool(false);
-            if (droppedId) {
-              removeItemFromTiers(droppedId);
-            }
-          }}
+          data-pool-zone="true"
           className={`bg-white border border-sky-200/90 shadow-lg lg:shadow-2xs flex flex-col overflow-hidden transition-all ${
             dragOverPool ? "ring-2 ring-[#00aeef]" : ""
           } ${
@@ -1841,6 +1928,19 @@ export function TierListMakerView() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Cursor-following floating card during Pointer drag */}
+      {draggingItemId && scopedItemMap.has(draggingItemId) && (
+        <div
+          ref={floatingCardRef}
+          style={{
+            transform: `translate3d(${initialDragPosRef.current.x}px, ${initialDragPosRef.current.y}px, 0) translate(-50%, -50%)`,
+          }}
+          className={`fixed top-0 left-0 z-50 pointer-events-none rounded-lg overflow-hidden border-2 border-[#00aeef] shadow-2xl scale-105 bg-slate-100 ${sizeCfg.box}`}
+        >
+          <TierAvatarImage item={scopedItemMap.get(draggingItemId)!} />
         </div>
       )}
     </div>
