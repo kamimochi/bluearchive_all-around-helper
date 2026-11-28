@@ -475,7 +475,7 @@ export function StudentStatSimulator({
                   }));
                 }
               }}
-              className="w-8 text-center bg-transparent focus:outline-none tabular-nums"
+              className="w-9 text-center bg-transparent focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               aria-label="生徒レベル数値入力"
             />
           </label>
@@ -569,7 +569,7 @@ export function StudentStatSimulator({
                       }));
                     }
                   }}
-                  className="w-7 text-center bg-transparent focus:outline-none tabular-nums"
+                  className="w-9 text-center bg-transparent focus:outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   aria-label="固有武器レベル"
                 />
                 <button
@@ -906,7 +906,7 @@ export function StudentStatSimulator({
                             }));
                           }
                         }}
-                        className="w-10 text-center py-0.5 rounded border border-slate-200 text-xs font-black tabular-nums"
+                        className="w-11 text-center py-0.5 rounded border border-slate-200 text-xs font-black tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                     </div>
                   );
@@ -1043,7 +1043,7 @@ export function StudentStatSimulator({
                             }));
                           }
                         }}
-                        className="w-10 text-center py-0.5 rounded border border-slate-200 text-xs font-black tabular-nums"
+                        className="w-11 text-center py-0.5 rounded border border-slate-200 text-xs font-black tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                     </div>
                   );

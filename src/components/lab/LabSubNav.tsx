@@ -42,13 +42,21 @@ const LAB_LINKS: {
 export function LabSubNav({
   active,
   onSelectLabTab,
+  onSelectToolTab,
+  wide = false,
 }: {
   active: LabSectionId;
   onSelectLabTab?: (tab: "hub" | "bosses" | "items" | "tier") => void;
+  onSelectToolTab?: (tab: "damage" | "ap" | "bond") => void;
+  wide?: boolean;
 }) {
   return (
     <div className="bg-gradient-to-r from-indigo-50/90 via-sky-50/70 to-white border-b border-indigo-200/70 px-3 sm:px-6">
-      <div className="max-w-7xl mx-auto py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div
+        className={`${
+          wide ? "max-w-[1840px]" : "max-w-7xl"
+        } mx-auto py-2 flex items-center gap-2 overflow-x-auto no-scrollbar`}
+      >
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black shrink-0">
           <FlaskConical className="w-3 h-3" />
           開発中ラボ
@@ -76,6 +84,25 @@ export function LabSubNav({
                   type="button"
                   onClick={() =>
                     onSelectLabTab(item.id as "hub" | "bosses" | "items" | "tier")
+                  }
+                  className={baseCls}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            }
+
+            if (
+              onSelectToolTab &&
+              (item.id === "damage" || item.id === "ap" || item.id === "bond")
+            ) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onSelectToolTab(item.id as "damage" | "ap" | "bond")
                   }
                   className={baseCls}
                 >

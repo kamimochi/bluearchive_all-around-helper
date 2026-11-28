@@ -159,12 +159,16 @@ export function BossSelectorPanel({
     selectedBoss?.floors?.[selectedBoss.floors.length - 1]?.floor ?? 124;
 
   const bossIconSrc =
-    selectedBoss && (selectedBoss.iconUrl || selectedBoss.portraitUrl)
-      ? toR2AssetUrl(selectedBoss.iconUrl || selectedBoss.portraitUrl)
+    selectedBoss?.portraitUrl
+      ? toR2AssetUrl(selectedBoss.portraitUrl)
       : null;
 
   return (
-    <section className="rounded-2xl bg-[#dfe5ec]/85 backdrop-blur-md border border-white/60 shadow-sm overflow-visible">
+    <section
+      className={`relative rounded-2xl bg-[#e6ebf1] border border-slate-200/90 shadow-sm overflow-visible ${
+        pickerOpen ? "z-30" : "z-10"
+      }`}
+    >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-300/60">
         <button
@@ -285,7 +289,12 @@ export function BossSelectorPanel({
                 </button>
 
                 {pickerOpen && (
-                  <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-xl p-2.5 max-h-80 overflow-y-auto">
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setPickerOpen(false)}
+                    />
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white border border-slate-200 shadow-2xl p-2.5 max-h-80 overflow-y-auto">
                     <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-slate-100 mb-2">
                       <Search className="w-3.5 h-3.5 text-slate-400" />
                       <input
@@ -316,7 +325,7 @@ export function BossSelectorPanel({
                               }`}
                             >
                               <img
-                                src={toR2AssetUrl(b.iconUrl || b.portraitUrl)}
+                                src={toR2AssetUrl(b.portraitUrl)}
                                 alt={b.name}
                                 className="w-7 h-7 rounded-lg object-cover bg-slate-800 shrink-0"
                               />
@@ -352,7 +361,7 @@ export function BossSelectorPanel({
                               }`}
                             >
                               <img
-                                src={toR2AssetUrl(b.iconUrl || b.portraitUrl)}
+                                src={toR2AssetUrl(b.portraitUrl)}
                                 alt={b.name}
                                 className="w-7 h-7 rounded-lg object-cover bg-slate-800 shrink-0"
                               />
@@ -370,6 +379,7 @@ export function BossSelectorPanel({
                       </div>
                     )}
                   </div>
+                  </>
                 )}
               </div>
 
@@ -673,7 +683,7 @@ export function BossSelectorPanel({
                     min={0}
                     step={100000}
                     onChange={(v) => onChange((p) => ({ ...p, customHp: v }))}
-                    className="w-24"
+                    className="w-28"
                   />
                 </label>
               </div>

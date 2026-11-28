@@ -28,6 +28,7 @@ export interface CatalogStudent extends StudentStatInput {
   bulletType: AttackType;
   armorType: ArmorType;
   weaponType?: string;
+  cover?: boolean;
   equipment: string[];
   streetAdaptation: number;
   outdoorAdaptation: number;
@@ -103,6 +104,14 @@ export const ATTACK_BADGE_CLASS: Record<AttackType, string> = {
   神秘: "bg-sky-600 text-white",
   振動: "bg-purple-600 text-white",
   分解: "bg-teal-600 text-white",
+};
+
+export const SKILL_ICON_BG_HEX: Record<AttackType, string> = {
+  爆発: "#b91c1c",
+  貫通: "#c27803",
+  神秘: "#1e5e94",
+  振動: "#8638a8",
+  分解: "#0f766e",
 };
 
 export const ARMOR_BADGE_CLASS: Record<ArmorType, string> = {
@@ -201,6 +210,6 @@ export function CompactNumInput({
       if (typeof max === "number") next = Math.min(max, next);
       onChange(next);
     },
-    className: `bg-white/90 border border-slate-200/90 rounded-full px-2 py-0.5 text-xs font-extrabold text-slate-900 tabular-nums text-right focus:outline-none focus:ring-2 focus:ring-sky-400 ${className}`,
+    className: `bg-white/90 border border-slate-200/90 rounded-full px-2.5 py-0.5 text-xs font-extrabold text-slate-900 tabular-nums text-right focus:outline-none focus:ring-2 focus:ring-sky-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${className}`,
   });
 }

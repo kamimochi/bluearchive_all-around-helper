@@ -26,11 +26,12 @@ import {
   getBuildPreset,
   type StudentBuildState,
 } from "@/lib/studentStatCalc";
-import {
-  AttackerBuildPanel,
-  type SelfSkillToggles,
-} from "./damage/AttackerBuildPanel";
+import { AttackerBuildPanel } from "./damage/AttackerBuildPanel";
 import { BossSelectorPanel } from "./damage/BossSelectorPanel";
+import {
+  CombatModifiersPanel,
+  type SelfSkillToggles,
+} from "./damage/CombatModifiersPanel";
 import { DamageResultPanel } from "./damage/DamageResultPanel";
 import type {
   BossTargetState,
@@ -61,7 +62,10 @@ function createFallbackBuild(): StudentBuildState {
   };
 }
 
-function detectGuaranteedCrit(student: CatalogStudent | null, slot: SkillSlotType): boolean {
+function detectGuaranteedCrit(
+  student: CatalogStudent | null,
+  slot: SkillSlotType
+): boolean {
   if (!student || slot !== "ex") return false;
   const desc = student.skills?.ex?.desc || "";
   return /確定.*会心|会心.*確定/.test(desc);
@@ -221,13 +225,13 @@ export function DamageCalculator({
     setGuaranteedCrit(detectGuaranteedCrit(st, "ex"));
   };
 
-  // Initialize default student & SP slots after catalog load
+  // Initialize default student after catalog load
   useEffect(() => {
     if (students.length === 0) return;
     if (selectedStudentId === 0 || !studentsById.has(selectedStudentId)) {
       const target =
         (initialStudentId && studentsById.get(initialStudentId)) ||
-        studentsById.get(10059) || // ミカ
+        studentsById.get(10059) ||
         students[0];
       if (target) applyStudentSelection(target);
     } else if (initialStudentId && selectedStudentId === initialStudentId) {
@@ -542,14 +546,6 @@ export function DamageCalculator({
     resolvedEnemy,
   ]);
 
-  const totalActiveBuffCount = useMemo(() => {
-    const extCount = activeBuffs.filter((b) => b.enabled).length;
-    const selfCount =
-      (build.applyPassiveSkill ? 1 : 0) +
-      (Object.keys(selfSkillEffects).length > 0 ? 1 : 0);
-    return extCount + selfCount;
-  }, [activeBuffs, build.applyPassiveSkill, selfSkillEffects]);
-
   const bossLabel = `${resolvedEnemy.name}${
     resolvedEnemy.diffLabel ? ` (${resolvedEnemy.diffLabel})` : ""
   } · ${TERRAIN_LABELS[bossState.terrain]}`;
@@ -564,9 +560,9 @@ export function DamageCalculator({
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      {/* Left 7 Columns: Attacker + SP + Skills + Buffs + Boss */}
-      <div className="lg:col-span-7 space-y-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3.5 items-start">
+      {/* Left Column: Student Search, Header & StudentStatSimulator */}
+      <div className="xl:col-span-4 space-y-3">
         <AttackerBuildPanel
           students={students}
           studentsById={studentsById}
@@ -578,6 +574,17 @@ export function DamageCalculator({
           terrain={bossState.terrain}
           onChangeTerrain={(t) => setBossState((p) => ({ ...p, terrain: t }))}
           terrainInfo={terrainInfo}
+        />
+      </div>
+
+      {/* Center Column: Skills, SP Support & Buffs/Debuffs */}
+      <div className="xl:col-span-4 space-y-3">
+        <CombatModifiersPanel
+          students={students}
+          studentsById={studentsById}
+          selectedStudent={selectedStudent}
+          build={build}
+          onChangeBuild={setBuild}
           spConfig={spConfig}
           onChangeSpConfig={setSpConfig}
           spSupportBonus={spSupportBonus}
@@ -603,9 +610,11 @@ export function DamageCalculator({
           onChangeActiveBuffs={setActiveBuffs}
           manualBuff={manualBuff}
           onChangeManualBuff={setManualBuff}
-          totalActiveBuffCount={totalActiveBuffCount}
         />
+      </div>
 
+      {/* Right Column: Boss Selector + Damage Results */}
+      <div className="md:col-span-2 xl:col-span-4 xl:sticky xl:top-16 space-y-3">
         <BossSelectorPanel
           bosses={bosses}
           state={bossState}
@@ -613,10 +622,7 @@ export function DamageCalculator({
           linkedBossName={linkedBossName}
           resolvedEnemy={resolvedEnemy}
         />
-      </div>
 
-      {/* Right 5 Columns (Sticky): Result & Crit Range */}
-      <div className="lg:col-span-5 lg:sticky lg:top-20">
         <DamageResultPanel
           breakdown={breakdown}
           castCount={castCount}

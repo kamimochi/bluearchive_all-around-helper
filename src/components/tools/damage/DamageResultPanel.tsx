@@ -214,7 +214,7 @@ export function DamageResultPanel({
       </div>
 
       {/* Crit High/Low Range Card */}
-      <div className="rounded-2xl bg-[#dfe5ec]/85 backdrop-blur-md border border-white/60 p-4 shadow-sm space-y-3">
+      <div className="rounded-2xl bg-[#e6ebf1] border border-slate-200/90 p-3.5 shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-black text-slate-800">
             会心発生時のダメージ幅
@@ -332,7 +332,7 @@ export function DamageResultPanel({
       </div>
 
       {/* Multiplier Breakdown Collapsible */}
-      <div className="rounded-2xl bg-[#dfe5ec]/85 backdrop-blur-md border border-white/60 shadow-sm overflow-hidden">
+      <div className="rounded-2xl bg-[#e6ebf1] border border-slate-200/90 shadow-sm overflow-hidden">
         <button
           type="button"
           onClick={() => setDetailsOpen((v) => !v)}
