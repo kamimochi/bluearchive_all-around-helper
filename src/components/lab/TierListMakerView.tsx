@@ -20,6 +20,7 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  Palette,
   Plus,
   RotateCcw,
   Search,
@@ -34,9 +35,11 @@ import {
 import { includesHiragana } from "@/lib/searchQueryParser";
 import { toR2MirrorApiUrl } from "@/lib/r2Assets";
 import {
+  buildWarmToCoolGradient,
   createDefaultTierListState,
   exportTierListToPng,
   fetchTierCatalogItems,
+  interpolateHexGradient,
   isLightHexColor,
   matchesTierScope,
   pickNextCoolColor,
@@ -92,6 +95,77 @@ function getItemObjectPosClass(item: TierItem): string {
   if (item.isFullBodyCrop) return "object-[50%_4%]";
   if (item.studentId === 10144) return "object-[50%_78%]";
   return "object-[50%_20%]";
+}
+
+function computeDropIndex(
+  containerEl: HTMLElement,
+  clientX: number,
+  clientY: number
+): number | null {
+  const ghostEl = containerEl.querySelector<HTMLElement>('[data-ghost-tile="true"]');
+  if (ghostEl) {
+    const gRect = ghostEl.getBoundingClientRect();
+    if (
+      clientX >= gRect.left - 4 &&
+      clientX <= gRect.right + 4 &&
+      clientY >= gRect.top - 4 &&
+      clientY <= gRect.bottom + 4
+    ) {
+      return null;
+    }
+  }
+
+  const tileEls = Array.from(
+    containerEl.querySelectorAll<HTMLElement>("[data-tile-id]")
+  );
+  if (tileEls.length === 0) return 0;
+
+  type TileBox = { globalIdx: number; rect: DOMRect };
+  const lines: { top: number; bottom: number; centerY: number; items: TileBox[] }[] =
+    [];
+
+  tileEls.forEach((el, globalIdx) => {
+    const rect = el.getBoundingClientRect();
+    const cy = rect.top + rect.height / 2;
+    const lastLine = lines[lines.length - 1];
+    if (
+      lastLine &&
+      Math.abs(cy - lastLine.centerY) < Math.max(16, rect.height * 0.55)
+    ) {
+      lastLine.items.push({ globalIdx, rect });
+      lastLine.top = Math.min(lastLine.top, rect.top);
+      lastLine.bottom = Math.max(lastLine.bottom, rect.bottom);
+    } else {
+      lines.push({
+        top: rect.top,
+        bottom: rect.bottom,
+        centerY: cy,
+        items: [{ globalIdx, rect }],
+      });
+    }
+  });
+
+  if (clientY < lines[0].top) return 0;
+  const lastLine = lines[lines.length - 1];
+  if (clientY > lastLine.bottom) return tileEls.length;
+
+  let chosenLine = lines.find(
+    (ln) => clientY >= ln.top - 6 && clientY <= ln.bottom + 6
+  );
+  if (!chosenLine) {
+    chosenLine = lines.reduce((best, cur) =>
+      Math.abs(cur.centerY - clientY) < Math.abs(best.centerY - clientY)
+        ? cur
+        : best
+    );
+  }
+
+  for (const box of chosenLine.items) {
+    if (clientX < box.rect.left + box.rect.width / 2) {
+      return box.globalIdx;
+    }
+  }
+  return chosenLine.items[chosenLine.items.length - 1].globalIdx + 1;
 }
 
 function TierAvatarImage({
@@ -178,11 +252,9 @@ export function TierListMakerView() {
   // Drag & Drop state
   const dragItemIdRef = useRef<string | null>(null);
   const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
-  const [dragOverTierId, setDragOverTierId] = useState<string | null>(null);
-  const [dragOverItemTarget, setDragOverItemTarget] = useState<{
+  const [dragInsert, setDragInsert] = useState<{
     tierId: string;
-    itemId: string;
-    after: boolean;
+    index: number;
   } | null>(null);
   const [dragOverPool, setDragOverPool] = useState<boolean>(false);
 
@@ -367,12 +439,7 @@ export function TierListMakerView() {
   }, []);
 
   const assignItemToTier = useCallback(
-    (
-      itemId: string,
-      targetTierId: string,
-      beforeItemId?: string | null,
-      insertAfter = false
-    ) => {
+    (itemId: string, targetTierId: string, insertIndex?: number) => {
       commitState((prev) => {
         const nextTiers = prev.tiers.map((tier) => {
           const without = tier.itemIds.filter((id) => id !== itemId);
@@ -381,14 +448,11 @@ export function TierListMakerView() {
               ? tier
               : { ...tier, itemIds: without };
           }
-          if (beforeItemId && beforeItemId !== itemId) {
-            const idx = without.indexOf(beforeItemId);
-            if (idx >= 0) {
-              const insertAt = insertAfter ? idx + 1 : idx;
-              const copy = [...without];
-              copy.splice(insertAt, 0, itemId);
-              return { ...tier, itemIds: copy };
-            }
+          if (typeof insertIndex === "number" && Number.isFinite(insertIndex)) {
+            const clamped = Math.max(0, Math.min(insertIndex, without.length));
+            const copy = [...without];
+            copy.splice(clamped, 0, itemId);
+            return { ...tier, itemIds: copy };
           }
           return { ...tier, itemIds: [...without, itemId] };
         });
@@ -492,6 +556,42 @@ export function TierListMakerView() {
     },
     [commitState]
   );
+
+  const applyWarmToCoolGradient = useCallback(() => {
+    commitState((prev) => {
+      const palette = buildWarmToCoolGradient(prev.tiers.length);
+      return {
+        ...prev,
+        tiers: prev.tiers.map((t, idx) => ({
+          ...t,
+          color: palette[idx] || t.color,
+        })),
+      };
+    });
+    showToast("グラデーションを適用しました");
+  }, [commitState, showToast]);
+
+  const applyCustomEdgeGradient = useCallback(() => {
+    commitState((prev) => {
+      if (prev.tiers.length < 3) return prev;
+      const startColor = prev.tiers[0].color;
+      const endColor = prev.tiers[prev.tiers.length - 1].color;
+      const palette = interpolateHexGradient(
+        startColor,
+        endColor,
+        prev.tiers.length
+      );
+      return {
+        ...prev,
+        tiers: prev.tiers.map((t, idx) => ({
+          ...t,
+          color: palette[idx] || t.color,
+        })),
+      };
+    });
+    setEditingTierId(null);
+    showToast("先頭〜末尾の色でグラデーション補間しました");
+  }, [commitState, showToast]);
 
   const handleTileTap = useCallback(
     (itemId: string) => {
@@ -675,7 +775,8 @@ export function TierListMakerView() {
   const renderGhostTile = (item: TierItem, key: string) => (
     <div
       key={key}
-      className={`pointer-events-none rounded-lg overflow-hidden border-2 border-dashed border-[#00aeef]/80 bg-slate-800/40 opacity-40 select-none ${sizeCfg.box}`}
+      data-ghost-tile="true"
+      className={`pointer-events-none rounded-lg overflow-hidden border-2 border-dashed border-[#00aeef]/80 bg-slate-800/40 opacity-45 select-none ${sizeCfg.box}`}
     >
       <TierAvatarImage item={item} />
     </div>
@@ -687,11 +788,11 @@ export function TierListMakerView() {
     dimmed = false
   ) => {
     const isSelected = selectedId === item.id;
-    const isDraggingThis = Boolean(inTierId && draggingItemId === item.id);
 
     return (
       <div
         key={`${inTierId || "pool"}-${item.id}`}
+        data-tile-id={inTierId ? item.id : undefined}
         draggable
         onDragStart={(e) => {
           dragItemIdRef.current = item.id;
@@ -702,36 +803,8 @@ export function TierListMakerView() {
         onDragEnd={() => {
           dragItemIdRef.current = null;
           setDraggingItemId(null);
-          setDragOverTierId(null);
-          setDragOverItemTarget(null);
+          setDragInsert(null);
           setDragOverPool(false);
-        }}
-        onDragOver={(e) => {
-          if (!inTierId) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const rect = e.currentTarget.getBoundingClientRect();
-          const after = e.clientX - rect.left > rect.width / 2;
-          setDragOverTierId(inTierId);
-          setDragOverItemTarget({ tierId: inTierId, itemId: item.id, after });
-        }}
-        onDrop={(e) => {
-          if (!inTierId) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const droppedId =
-            dragItemIdRef.current || e.dataTransfer.getData("text/plain");
-          const after =
-            dragOverItemTarget?.itemId === item.id
-              ? dragOverItemTarget.after
-              : false;
-          dragItemIdRef.current = null;
-          setDraggingItemId(null);
-          setDragOverTierId(null);
-          setDragOverItemTarget(null);
-          if (droppedId) {
-            assignItemToTier(droppedId, inTierId, item.id, after);
-          }
         }}
         onClick={() => handleTileTap(item.id)}
         title={`${item.name}（${item.school}${
@@ -743,7 +816,7 @@ export function TierListMakerView() {
           isSelected
             ? "ring-2 ring-[#00aeef] border-[#00aeef] scale-105 z-10 shadow-md"
             : "border-slate-200/90 hover:border-sky-400 hover:shadow-xs"
-        } ${isDraggingThis ? "opacity-25" : dimmed ? "opacity-40 grayscale-[35%]" : ""}`}
+        } ${dimmed ? "opacity-40 grayscale-[35%]" : ""}`}
       >
         <TierAvatarImage item={item} />
 
@@ -1013,12 +1086,19 @@ export function TierListMakerView() {
               .map((id) => scopedItemMap.get(id))
               .filter((x): x is TierItem => Boolean(x));
             const lightBg = isLightHexColor(tier.color);
-            const isOverRow = dragOverTierId === tier.id;
+            const isOverRow = dragInsert?.tierId === tier.id;
             const isEditing = editingTierId === tier.id;
             const ghostItem =
               isOverRow && draggingItemId
                 ? scopedItemMap.get(draggingItemId) || null
                 : null;
+            const displayItems = ghostItem
+              ? placedItems.filter((it) => it.id !== ghostItem.id)
+              : placedItems;
+            const insertAt =
+              isOverRow && dragInsert
+                ? Math.max(0, Math.min(dragInsert.index, displayItems.length))
+                : displayItems.length;
 
             return (
               <div
@@ -1033,7 +1113,7 @@ export function TierListMakerView() {
                   {/* Tier Badge & Controls */}
                   <div
                     style={{ backgroundColor: tier.color }}
-                    className={`w-[88px] sm:w-[96px] shrink-0 rounded-l-2xl overflow-hidden flex flex-col items-center justify-center px-1 py-1.5 relative select-none ${
+                    className={`w-20 sm:w-22 shrink-0 rounded-l-2xl overflow-hidden flex flex-col items-center justify-center px-1 py-1.5 relative select-none ${
                       lightBg ? "text-slate-950" : "text-white"
                     }`}
                   >
@@ -1041,16 +1121,16 @@ export function TierListMakerView() {
                       {tier.label || "-"}
                     </span>
 
-                    {/* Quick Up / Settings / Down / Delete */}
-                    <div className="mt-1.5 grid grid-cols-4 gap-0.5 w-full max-w-[78px] justify-items-center">
+                    {/* Quick Up / Settings / Down */}
+                    <div className="mt-1.5 flex items-center justify-center gap-1">
                       <button
                         type="button"
                         onClick={() => moveTierRow(tier.id, -1)}
                         disabled={tIdx === 0}
-                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
+                        className="p-0.5 rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
                         title="上へ移動"
                       >
-                        <ChevronUp className="w-3 h-3" />
+                        <ChevronUp className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
@@ -1059,28 +1139,19 @@ export function TierListMakerView() {
                             prev === tier.id ? null : tier.id
                           )
                         }
-                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/15 cursor-pointer"
-                        title="名前・色設定"
+                        className="p-0.5 rounded hover:bg-black/15 cursor-pointer"
+                        title="名前・色・削除設定"
                       >
-                        <Settings2 className="w-3 h-3" />
+                        <Settings2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => moveTierRow(tier.id, 1)}
                         disabled={tIdx === state.tiers.length - 1}
-                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
+                        className="p-0.5 rounded hover:bg-black/15 disabled:opacity-25 cursor-pointer"
                         title="下へ移動"
                       >
-                        <ChevronDown className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={state.tiers.length <= 1}
-                        onClick={() => deleteTierRow(tier.id)}
-                        className="w-[18px] h-[18px] flex items-center justify-center rounded hover:bg-black/20 disabled:opacity-25 cursor-pointer"
-                        title="このティアを削除"
-                      >
-                        <Trash2 className="w-3 h-3" />
+                        <ChevronDown className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -1089,17 +1160,23 @@ export function TierListMakerView() {
                   <div
                     onDragOver={(e) => {
                       e.preventDefault();
-                      setDragOverTierId(tier.id);
-                      if (e.target === e.currentTarget) {
-                        setDragOverItemTarget(null);
-                      }
+                      const nextIndex = computeDropIndex(
+                        e.currentTarget,
+                        e.clientX,
+                        e.clientY
+                      );
+                      if (nextIndex === null) return;
+                      setDragInsert((prev) =>
+                        prev &&
+                        prev.tierId === tier.id &&
+                        prev.index === nextIndex
+                          ? prev
+                          : { tierId: tier.id, index: nextIndex }
+                      );
                     }}
                     onDragLeave={(e) => {
                       if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                        setDragOverTierId((cur) =>
-                          cur === tier.id ? null : cur
-                        );
-                        setDragOverItemTarget((cur) =>
+                        setDragInsert((cur) =>
                           cur?.tierId === tier.id ? null : cur
                         );
                       }
@@ -1109,12 +1186,15 @@ export function TierListMakerView() {
                       const droppedId =
                         dragItemIdRef.current ||
                         e.dataTransfer.getData("text/plain");
+                      const targetIndex =
+                        dragInsert?.tierId === tier.id
+                          ? dragInsert.index
+                          : undefined;
                       dragItemIdRef.current = null;
                       setDraggingItemId(null);
-                      setDragOverTierId(null);
-                      setDragOverItemTarget(null);
+                      setDragInsert(null);
                       if (droppedId) {
-                        assignItemToTier(droppedId, tier.id);
+                        assignItemToTier(droppedId, tier.id, targetIndex);
                       }
                     }}
                     onClick={(e) => {
@@ -1130,7 +1210,7 @@ export function TierListMakerView() {
                     }}
                     className="flex-1 p-2 flex flex-wrap items-start content-start gap-1.5 min-w-0"
                   >
-                    {placedItems.length === 0 ? (
+                    {displayItems.length === 0 ? (
                       ghostItem ? (
                         renderGhostTile(ghostItem, `${tier.id}-ghost-empty`)
                       ) : (
@@ -1142,36 +1222,16 @@ export function TierListMakerView() {
                           }`}
                         />
                       )
-                    ) : ghostItem && dragOverItemTarget?.tierId === tier.id ? (
-                      placedItems.flatMap((it) => {
-                        const out: React.ReactNode[] = [];
-                        const hit = dragOverItemTarget.itemId === it.id;
-                        if (
-                          hit &&
-                          !dragOverItemTarget.after &&
-                          it.id !== ghostItem.id
-                        ) {
-                          out.push(
-                            renderGhostTile(ghostItem, `${tier.id}-ghost`)
-                          );
-                        }
-                        out.push(renderTile(it, tier.id));
-                        if (
-                          hit &&
-                          dragOverItemTarget.after &&
-                          it.id !== ghostItem.id
-                        ) {
-                          out.push(
-                            renderGhostTile(ghostItem, `${tier.id}-ghost`)
-                          );
-                        }
-                        return out;
-                      })
                     ) : (
                       <>
-                        {placedItems.map((it) => renderTile(it, tier.id))}
+                        {displayItems.slice(0, insertAt).map((it) =>
+                          renderTile(it, tier.id)
+                        )}
                         {ghostItem &&
-                          renderGhostTile(ghostItem, `${tier.id}-ghost-end`)}
+                          renderGhostTile(ghostItem, `${tier.id}-ghost`)}
+                        {displayItems.slice(insertAt).map((it) =>
+                          renderTile(it, tier.id)
+                        )}
                       </>
                     )}
                   </div>
@@ -1239,6 +1299,16 @@ export function TierListMakerView() {
                           title="任意の色を選択"
                         />
                       </div>
+                      {state.tiers.length >= 3 && (
+                        <button
+                          type="button"
+                          onClick={applyCustomEdgeGradient}
+                          className="mt-1.5 w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[10.5px] font-bold text-sky-800 cursor-pointer"
+                        >
+                          <Palette className="w-3 h-3" />
+                          <span>上下の色からグラデーション補間</span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
@@ -1265,14 +1335,25 @@ export function TierListMakerView() {
             );
           })}
 
-          <button
-            type="button"
-            onClick={addTierRow}
-            className="w-full py-2.5 rounded-2xl border-2 border-dashed border-sky-300/80 hover:border-[#00aeef] bg-white/80 hover:bg-sky-50/70 text-xs font-black text-sky-700 flex items-center justify-center gap-1.5 transition cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>ティアを追加</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={addTierRow}
+              className="flex-1 py-2.5 rounded-2xl border-2 border-dashed border-sky-300/80 hover:border-[#00aeef] bg-white/80 hover:bg-sky-50/70 text-xs font-black text-sky-700 flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>ティアを追加</span>
+            </button>
+            <button
+              type="button"
+              onClick={applyWarmToCoolGradient}
+              className="shrink-0 px-3.5 py-2.5 rounded-2xl border border-sky-200 bg-white hover:bg-sky-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+              title="現在のティア数に合わせて暖色→寒色の自動グラデーションを適用"
+            >
+              <Palette className="w-3.5 h-3.5 text-[#00aeef]" />
+              <span>自動グラデーション</span>
+            </button>
+          </div>
         </section>
 
         {/* RIGHT PANE (PC sticky) / FIXED COLLAPSIBLE BOTTOM SHEET (MOBILE < lg) */}
@@ -1292,6 +1373,7 @@ export function TierListMakerView() {
               dragItemIdRef.current || e.dataTransfer.getData("text/plain");
             dragItemIdRef.current = null;
             setDraggingItemId(null);
+            setDragInsert(null);
             setDragOverPool(false);
             if (droppedId) {
               removeItemFromTiers(droppedId);

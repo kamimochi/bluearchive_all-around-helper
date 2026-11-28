@@ -180,6 +180,117 @@ export function pickNextCoolColor(usedColors: string[]): string {
   return TIER_COLOR_PALETTE[usedColors.length % TIER_COLOR_PALETTE.length];
 }
 
+function hexToRgb(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return [100, 116, 139];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const clamp = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+}
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return [h * 60, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) {
+    const v = l * 255;
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hk = (((h % 360) + 360) % 360) / 360;
+  const hue2rgb = (t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  return [
+    hue2rgb(hk + 1 / 3) * 255,
+    hue2rgb(hk) * 255,
+    hue2rgb(hk - 1 / 3) * 255,
+  ];
+}
+
+export function buildWarmToCoolGradient(count: number): string[] {
+  if (count <= 0) return [];
+  if (count === 1) return ["#ef4444"];
+  const baseStops = [
+    "#ef4444",
+    "#f97316",
+    "#eab308",
+    "#22c55e",
+    "#0ea5e9",
+    "#6366f1",
+  ];
+  if (count === 6) return [...baseStops];
+  const stops = count >= 7 ? [...baseStops, "#8b5cf6"] : baseStops;
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const pos = (i / (count - 1)) * (stops.length - 1);
+    const idx = Math.min(stops.length - 2, Math.floor(pos));
+    const frac = pos - idx;
+    const [r1, g1, b1] = hexToRgb(stops[idx]);
+    const [r2, g2, b2] = hexToRgb(stops[idx + 1]);
+    out.push(
+      rgbToHex(r1 + (r2 - r1) * frac, g1 + (g2 - g1) * frac, b1 + (b2 - b1) * frac)
+    );
+  }
+  return out;
+}
+
+export function interpolateHexGradient(
+  startHex: string,
+  endHex: string,
+  count: number
+): string[] {
+  if (count <= 0) return [];
+  if (count === 1) return [startHex];
+  const [r1, g1, b1] = hexToRgb(startHex);
+  const [r2, g2, b2] = hexToRgb(endHex);
+  const [h1, s1, l1] = rgbToHsl(r1, g1, b1);
+  const [h2, s2, l2] = rgbToHsl(r2, g2, b2);
+
+  let dh = h2 - h1;
+  if (dh > 180) dh -= 360;
+  if (dh < -180) dh += 360;
+
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const h = h1 + dh * t;
+    const s = s1 + (s2 - s1) * t;
+    const l = l1 + (l2 - l1) * t;
+    const [r, g, b] = hslToRgb(h, s, l);
+    out.push(rgbToHex(r, g, b));
+  }
+  return out;
+}
+
 export function isLightHexColor(hex: string): boolean {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return false;
