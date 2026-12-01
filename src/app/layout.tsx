@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { GlobalBgmJukeboxProvider } from "@/components/GlobalBgmJukeboxProvider";
 import { R2AutoMirrorHeal } from "@/components/R2AutoMirrorHeal";
+import { SchaleFooter } from "@/components/SchaleFooter";
 
 export const metadata: Metadata = {
   title: "Personal Workspace & Helper",
@@ -64,9 +65,12 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen antialiased transition-colors duration-200">
+      <body className="min-h-screen flex flex-col antialiased transition-colors duration-200">
         <R2AutoMirrorHeal />
-        <GlobalBgmJukeboxProvider>{children}</GlobalBgmJukeboxProvider>
+        <GlobalBgmJukeboxProvider>
+          <div className="flex-1 flex flex-col min-w-0">{children}</div>
+          <SchaleFooter />
+        </GlobalBgmJukeboxProvider>
       </body>
     </html>
   );

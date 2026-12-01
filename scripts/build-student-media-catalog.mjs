@@ -1,0 +1,500 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+const WIKI_API = "https://bluearchive.wiki/w/api.php";
+const USER_AGENT =
+  "Mozilla/5.0 (compatible; BAStoryReader/1.0; +https://ba-story-reader.vercel.app)";
+const BATCH_SIZE = 50;
+const BATCH_DELAY_MS = 80;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchJson(url) {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} ${res.statusText} for ${url}`);
+  }
+  return res.json();
+}
+
+async function fetchAllPagesByPrefix(prefix) {
+  const titles = [];
+  let apcontinue = null;
+  while (true) {
+    const params = new URLSearchParams({
+      action: "query",
+      list: "allpages",
+      apnamespace: "6",
+      apprefix: prefix,
+      aplimit: "500",
+      format: "json",
+    });
+    if (apcontinue) params.set("apcontinue", apcontinue);
+    const data = await fetchJson(`${WIKI_API}?${params.toString()}`);
+    for (const p of data?.query?.allpages || []) {
+      if (p?.title) titles.push(p.title);
+    }
+    apcontinue = data?.continue?.apcontinue || null;
+    if (!apcontinue) break;
+    await sleep(BATCH_DELAY_MS);
+  }
+  return titles;
+}
+
+async function fetchCategoryMembers(catTitle) {
+  const titles = [];
+  let cmcontinue = null;
+  while (true) {
+    const params = new URLSearchParams({
+      action: "query",
+      list: "categorymembers",
+      cmtitle: catTitle,
+      cmnamespace: "6",
+      cmlimit: "500",
+      format: "json",
+    });
+    if (cmcontinue) params.set("cmcontinue", cmcontinue);
+    const data = await fetchJson(`${WIKI_API}?${params.toString()}`);
+    for (const m of data?.query?.categorymembers || []) {
+      if (m?.title) titles.push(m.title);
+    }
+    cmcontinue = data?.continue?.cmcontinue || null;
+    if (!cmcontinue) break;
+    await sleep(BATCH_DELAY_MS);
+  }
+  return titles;
+}
+
+async function fetchPageDetailsBatch(titles, mode) {
+  const out = new Map();
+  for (let i = 0; i < titles.length; i += BATCH_SIZE) {
+    const chunk = titles.slice(i, i + BATCH_SIZE);
+    const params = new URLSearchParams({
+      action: "query",
+      titles: chunk.join("|"),
+      format: "json",
+    });
+    if (mode === "wikitext") {
+      params.set("prop", "revisions");
+      params.set("rvprop", "content");
+      params.set("rvslots", "main");
+    } else if (mode === "categories") {
+      params.set("prop", "categories");
+      params.set("cllimit", "500");
+    }
+    const data = await fetchJson(`${WIKI_API}?${params.toString()}`);
+    for (const p of Object.values(data?.query?.pages || {})) {
+      if (!p || !p.title || p.missing !== undefined) continue;
+      if (mode === "wikitext") {
+        const text = p.revisions?.[0]?.slots?.main?.["*"] || "";
+        out.set(p.title, text);
+      } else if (mode === "categories") {
+        const cats = (p.categories || []).map((c) => c.title || "");
+        out.set(p.title, cats);
+      }
+    }
+    if (i + BATCH_SIZE < titles.length) {
+      await sleep(BATCH_DELAY_MS);
+    }
+  }
+  return out;
+}
+
+function toWikiR2Key(fileTitle) {
+  const clean = fileTitle.replace(/^File:/i, "").replace(/ /g, "_");
+  const hash = crypto.createHash("md5").update(clean).digest("hex");
+  return `wiki/${hash[0]}/${hash.slice(0, 2)}/${encodeURIComponent(clean)}`;
+}
+
+const SYNONYM_RULES = [
+  [/\baris\b/g, "arisu"],
+  [/\barmed\b/g, "battle"],
+  [/\bbunny girl\b/g, "bunny"],
+  [/\bsportswear\b/g, "track"],
+  [/\bcycling\b/g, "riding"],
+  [/\bcheerleader\b/g, "cheer squad"],
+  [/\bkid\b/g, "small"],
+  [/\bcamping\b/g, "camp"],
+  [/\bschool uniform\b/g, "uniform"],
+  [/\bpajamas\b/g, "pajama"],
+  [/\bhot springs\b/g, "hot spring"],
+  [/\bmagical girl\b/g, "magical"],
+  [/\bshiroko terror\b/g, "shiroko terror"],
+];
+
+function normalizeKey(raw) {
+  if (!raw) return "";
+  let s = raw
+    .replace(/_/g, " ")
+    .replace(/[＊*・]/g, " ")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  for (const [re, rep] of SYNONYM_RULES) {
+    s = s.replace(re, rep);
+  }
+  return s.replace(/\s+/g, " ").trim();
+}
+
+const EXTRA_BASE_ALIASES = {
+  aris: "アリス",
+  arisu: "アリス",
+  "hatsune miku": "初音ミク",
+  miku: "初音ミク",
+  "misaka mikoto": "御坂美琴",
+  mikoto: "御坂美琴",
+  "shokuhou misaki": "食蜂操祈",
+  misaki: "美咲",
+  "saten ruiko": "佐天涙子",
+  ruiko: "佐天涙子",
+  "shiroko terror": "シロコ＊テラー",
+};
+
+const EXTRA_UNIT_ALIASES = {
+  "hatsune miku": ["miku"],
+  "misaka mikoto": ["mikoto"],
+  "shokuhou misaki": ["shokuhou misaki"],
+  "saten ruiko": ["saten ruiko"],
+};
+
+function addToMap(map, key, val) {
+  if (!key) return;
+  let arr = map.get(key);
+  if (!arr) {
+    arr = [];
+    map.set(key, arr);
+  }
+  if (!arr.includes(val)) arr.push(val);
+}
+
+function parseYonkomaLabel(fileTitle) {
+  const m = fileTitle.match(/Yonkoma\s+JP\s+0*(\d+)(?:[-_\s]([A-Za-z0-9]+))?/i);
+  if (m) {
+    return m[2] ? `第${Number(m[1])}話 (${m[2]})` : `第${Number(m[1])}話`;
+  }
+  return fileTitle.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
+}
+
+function parseAoharuLabel(fileTitle) {
+  const m = fileTitle.match(/Aoharu0*(\d+)(?:[-_\s]([A-Za-z0-9]+))?/i);
+  if (m) {
+    return m[2] ? `#${Number(m[1])}-${m[2]}` : `#${Number(m[1])}`;
+  }
+  return fileTitle.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
+}
+
+function parseFankitLabel(fileTitle) {
+  const m = fileTitle.match(/Fankit\s+0*(\d+)(?:[-_\s]([A-Za-z0-9]+))?/i);
+  if (m) {
+    return m[2]
+      ? `ファンキット #${Number(m[1])}-${m[2]}`
+      : `ファンキット #${Number(m[1])}`;
+  }
+  return fileTitle.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
+}
+
+function extractBaseCharFromEn(name) {
+  if (!name) return "";
+  return name.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\*/g, " ").trim();
+}
+
+async function main() {
+  const rootDir = process.cwd();
+  const catalogPath = path.join(rootDir, "public/data/studentsCatalog.json");
+  const students = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+
+  let enStudents = [];
+  for (const url of [
+    "https://schaledb.com/data/en/students.min.json",
+    "https://raw.githubusercontent.com/lonqie/SchaleDB/main/data/en/students.min.json",
+  ]) {
+    try {
+      const data = await fetchJson(url);
+      enStudents = Array.isArray(data) ? data : Object.values(data);
+      if (enStudents.length > 0) break;
+    } catch (e) {
+      console.warn(`Warning: failed to load EN students from ${url}: ${e.message}`);
+    }
+  }
+  const enById = new Map(enStudents.map((s) => [s.Id, s]));
+
+  // Map normalized unit key -> student IDs
+  const unitKeyToIds = new Map();
+  // Map normalized base/category key -> JP baseName(s)
+  const charKeyToBaseNames = new Map();
+
+  for (const st of students) {
+    const en = enById.get(st.id);
+    const unitCandidates = new Set();
+    if (st.spritePrefix) unitCandidates.add(st.spritePrefix);
+    if (en?.Name) unitCandidates.add(en.Name);
+    if (st.pathName) unitCandidates.add(st.pathName);
+    if (st.devName && !/^CH\d+$/i.test(st.devName)) {
+      unitCandidates.add(st.devName);
+    }
+
+    for (const raw of unitCandidates) {
+      const k = normalizeKey(raw);
+      addToMap(unitKeyToIds, k, st.id);
+      if (EXTRA_UNIT_ALIASES[k]) {
+        for (const alias of EXTRA_UNIT_ALIASES[k]) {
+          addToMap(unitKeyToIds, normalizeKey(alias), st.id);
+        }
+      }
+    }
+
+    // Dual-form special handling: Hoshino Battle (10098/10099) & Shun Swimsuit etc.
+    // Also map base character names
+    const baseCandidates = new Set();
+    if (st.spritePrefix) {
+      const spBase = st.spritePrefix.split("_(")[0];
+      if (spBase) baseCandidates.add(spBase);
+      baseCandidates.add(st.spritePrefix);
+    }
+    if (en?.Name) {
+      baseCandidates.add(extractBaseCharFromEn(en.Name));
+      baseCandidates.add(en.Name);
+    }
+    if (st.devName && !/^CH\d+$/i.test(st.devName)) {
+      baseCandidates.add(st.devName.split("_")[0]);
+    }
+
+    for (const raw of baseCandidates) {
+      const k = normalizeKey(raw);
+      if (!k) continue;
+      // Avoid mapping "shiroko terror" base back to normal "シロコ" if st.baseName is distinct
+      addToMap(charKeyToBaseNames, k, st.baseName);
+    }
+  }
+
+  for (const [k, baseJp] of Object.entries(EXTRA_BASE_ALIASES)) {
+    const norm = normalizeKey(k);
+    if (students.some((s) => s.baseName === baseJp)) {
+      addToMap(charKeyToBaseNames, norm, baseJp);
+    }
+  }
+  // Ensure "misaki" resolves to Misaki (Arius) unless explicitly "shokuhou misaki"
+  charKeyToBaseNames.set("misaki", ["美咲"]);
+
+  console.log("Fetching Card_Jp_* list...");
+  const cardTitles = await fetchAllPagesByPrefix("Card_Jp_");
+  console.log(`Found ${cardTitles.length} Card_Jp_ files. Fetching wikitext...`);
+  const cardWikitexts = await fetchPageDetailsBatch(cardTitles, "wikitext");
+
+  console.log("Fetching Banner_Jp_* list...");
+  const bannerTitles = await fetchAllPagesByPrefix("Banner_Jp_");
+  console.log(`Found ${bannerTitles.length} Banner_Jp_ files.`);
+
+  console.log("Fetching Category:4-panel_manga_(JP)...");
+  const yonkomaTitles = await fetchCategoryMembers("Category:4-panel_manga_(JP)");
+  console.log(`Found ${yonkomaTitles.length} Yonkoma JP files. Fetching categories...`);
+  const yonkomaCats = await fetchPageDetailsBatch(yonkomaTitles, "categories");
+
+  console.log("Fetching Category:Aoharu_Record_images...");
+  const aoharuTitles = await fetchCategoryMembers("Category:Aoharu_Record_images");
+  console.log(`Found ${aoharuTitles.length} Aoharu Record files. Fetching categories...`);
+  const aoharuCats = await fetchPageDetailsBatch(aoharuTitles, "categories");
+
+  console.log("Fetching Category:Fankit_images...");
+  const fankitTitles = await fetchCategoryMembers("Category:Fankit_images");
+  console.log(`Found ${fankitTitles.length} Fankit files. Fetching categories...`);
+  const fankitCats = await fetchPageDetailsBatch(fankitTitles, "categories");
+
+  const byId = {};
+  const ensureById = (id) => {
+    const key = String(id);
+    if (!byId[key]) byId[key] = { cards: [], banners: [] };
+    return byId[key];
+  };
+
+  function resolveUnitIdsFromPrefix(fileTitle, prefixRegex) {
+    const rawName = fileTitle
+      .replace(/^File:/i, "")
+      .replace(prefixRegex, "")
+      .replace(/\.[^.]+$/, "")
+      .replace(/\s+\d+$/, "")
+      .trim();
+    const norm = normalizeKey(rawName);
+    let ids = unitKeyToIds.get(norm) || [];
+    // Handle variants like "Hina (Dress) (alt)" or suffix numbers
+    if (ids.length === 0 && rawName.includes("(")) {
+      const stripped = rawName.replace(/\([^)]*\)/g, " ").trim();
+      const baseIds = unitKeyToIds.get(normalizeKey(stripped));
+      // Only fall back if stripped still matches a unique costume? No, avoid polluting base student with alt card unless exact match.
+      if (baseIds && norm.includes("default")) ids = baseIds;
+    }
+    return { rawName, norm, ids };
+  }
+
+  const unmatchedCards = [];
+  for (const title of cardTitles) {
+    const { rawName, ids } = resolveUnitIdsFromPrefix(title, /^Card[_ ]Jp[_ ]/i);
+    if (ids.length === 0) {
+      unmatchedCards.push(rawName);
+      continue;
+    }
+    const r2Key = toWikiR2Key(title);
+    const wikiText = cardWikitexts.get(title) || "";
+    const xMatch = wikiText.match(
+      /https?:\/\/(?:x\.com|twitter\.com)\/Blue_ArchiveJP\/status\/\d+/i
+    );
+    const xUrl = xMatch
+      ? xMatch[0].replace(/^http:/i, "https:").replace(/twitter\.com/i, "x.com")
+      : undefined;
+
+    for (const id of ids) {
+      const entry = ensureById(id);
+      if (!entry.cards.some((c) => c.k === r2Key)) {
+        entry.cards.push(xUrl ? { k: r2Key, x: xUrl } : { k: r2Key });
+      }
+    }
+  }
+
+  const unmatchedBanners = [];
+  for (const title of bannerTitles) {
+    const { rawName, ids } = resolveUnitIdsFromPrefix(title, /^Banner[_ ]Jp[_ ]/i);
+    if (ids.length === 0) {
+      unmatchedBanners.push(rawName);
+      continue;
+    }
+    const r2Key = toWikiR2Key(title);
+    for (const id of ids) {
+      const entry = ensureById(id);
+      if (!entry.banners.includes(r2Key)) {
+        entry.banners.push(r2Key);
+      }
+    }
+  }
+
+  const byBase = {};
+  const ensureByBase = (baseName) => {
+    if (!byBase[baseName]) byBase[baseName] = {};
+    return byBase[baseName];
+  };
+  const unmatchedBaseCats = new Set();
+
+  function buildMediaSection(titles, catsMap, parseLabel, byBaseField) {
+    const sorted = [...titles].sort((a, b) =>
+      a.localeCompare(b, "en", { numeric: true })
+    );
+    const list = sorted.map((title) => ({
+      k: toWikiR2Key(title),
+      l: parseLabel(title),
+    }));
+
+    sorted.forEach((title, idx) => {
+      const cats = catsMap.get(title) || [];
+      const matchedBases = new Set();
+      for (const cat of cats) {
+        const m = cat.match(/^Category:(.+)\s+images$/i);
+        if (!m) continue;
+        const catChar = m[1].trim();
+        // Skip non-character meta categories if any
+        if (/^(Fankit|Aoharu|Banner|Card|Skill|Event|Background|Item)/i.test(catChar)) {
+          continue;
+        }
+        const norm = normalizeKey(catChar);
+        const jpBases = charKeyToBaseNames.get(norm);
+        if (jpBases && jpBases.length > 0) {
+          for (const b of jpBases) matchedBases.add(b);
+        } else {
+          // Try base before "(" in case category is e.g. "Hoshino (Swimsuit) images"
+          const parenBase = normalizeKey(catChar.replace(/\([^)]*\)/g, " ").trim());
+          const parentJp = charKeyToBaseNames.get(parenBase);
+          if (parentJp && parentJp.length > 0) {
+            for (const b of parentJp) matchedBases.add(b);
+          } else {
+            unmatchedBaseCats.add(catChar);
+          }
+        }
+      }
+      for (const baseName of matchedBases) {
+        const rec = ensureByBase(baseName);
+        if (!rec[byBaseField]) rec[byBaseField] = [];
+        if (!rec[byBaseField].includes(idx)) rec[byBaseField].push(idx);
+      }
+    });
+
+    return list;
+  }
+
+  const yonkoma = buildMediaSection(yonkomaTitles, yonkomaCats, parseYonkomaLabel, "y");
+  const aoharu = buildMediaSection(aoharuTitles, aoharuCats, parseAoharuLabel, "a");
+  const fankit = buildMediaSection(fankitTitles, fankitCats, parseFankitLabel, "f");
+
+  // Clean up empty arrays in byId
+  for (const id of Object.keys(byId)) {
+    if (byId[id].cards.length === 0) delete byId[id].cards;
+    if (byId[id].banners.length === 0) delete byId[id].banners;
+    if (!byId[id].cards && !byId[id].banners) delete byId[id];
+  }
+
+  // Merge optional manual overrides if present
+  const overridesPath = path.join(rootDir, "data/studentMediaOverrides.json");
+  if (fs.existsSync(overridesPath)) {
+    const ov = JSON.parse(fs.readFileSync(overridesPath, "utf8"));
+    if (ov.byId) {
+      for (const [id, data] of Object.entries(ov.byId)) {
+        const target = ensureById(id);
+        if (Array.isArray(data.cards)) {
+          target.cards = [...(target.cards || []), ...data.cards];
+        }
+        if (Array.isArray(data.banners)) {
+          target.banners = [...(target.banners || []), ...data.banners];
+        }
+      }
+    }
+  }
+
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    byId,
+    yonkoma,
+    aoharu,
+    fankit,
+    byBase,
+  };
+
+  const outPath = path.join(rootDir, "public/data/studentMediaCatalog.json");
+  fs.writeFileSync(outPath, JSON.stringify(payload), "utf8");
+  const sizeKb = (fs.statSync(outPath).size / 1024).toFixed(1);
+
+  const idsWithCards = Object.values(byId).filter((v) => v.cards?.length).length;
+  const idsWithBanners = Object.values(byId).filter((v) => v.banners?.length).length;
+  const cardXLinks = Object.values(byId).reduce(
+    (acc, v) => acc + (v.cards || []).filter((c) => Boolean(c.x)).length,
+    0
+  );
+
+  console.log("=== Student Media Catalog Build Summary ===");
+  console.log(`Output: ${outPath} (${sizeKb} KB)`);
+  console.log(`Total catalog students: ${students.length}`);
+  console.log(`Students with intro cards: ${idsWithCards} (X URLs attached: ${cardXLinks})`);
+  console.log(`Students with PU banners: ${idsWithBanners}`);
+  console.log(`Yonkoma (JP): ${yonkoma.length}, Aoharu: ${aoharu.length}, Fankit: ${fankit.length}`);
+  console.log(`Base characters with comics/fankit: ${Object.keys(byBase).length}`);
+  if (unmatchedCards.length > 0) {
+    console.log(`Unmatched Card_Jp (${unmatchedCards.length}):`, unmatchedCards);
+  }
+  if (unmatchedBanners.length > 0) {
+    console.log(`Unmatched Banner_Jp (${unmatchedBanners.length}):`, unmatchedBanners);
+  }
+  if (unmatchedBaseCats.size > 0) {
+    console.log(
+      `Unmatched character categories (${unmatchedBaseCats.size}):`,
+      [...unmatchedBaseCats].slice(0, 40)
+    );
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -29,6 +29,7 @@ import {
   type ExpressionOverridesMap,
 } from "@/lib/expressionLabels";
 import { SchaleHeader } from "@/components/SchaleHeader";
+import { StudentOfficialMediaTab } from "@/components/students/StudentOfficialMediaTab";
 
 const SpineMemorialPlayer = dynamic(
   () => import("@/components/SpineMemorialPlayer").then((m) => m.SpineMemorialPlayer),
@@ -903,7 +904,7 @@ export default function StudentsPage() {
   });
 
   // Right Pane Detail Tabs
-  const [activeTab, setActiveTab] = useState<"stats" | "skills" | "profile" | "voice">("stats");
+  const [activeTab, setActiveTab] = useState<"stats" | "skills" | "profile" | "voice" | "media">("stats");
 
   // Unified Build Simulator & Skill State (shared across 性能・装備 and スキル詳細 tabs)
   const [buildState, setBuildState] = useState<StudentBuildState>(() =>
@@ -3168,12 +3169,13 @@ export default function StudentsPage() {
 
           {/* Blue Archive In-Game Slanted Navigation Tabs + Tab Content Panel */}
           <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-md border border-slate-200/90 overflow-hidden">
-            <div className="grid grid-cols-4 gap-1 p-1.5 border-b border-slate-200 bg-[#dce5ec]/75">
+            <div className="grid grid-cols-5 gap-1 p-1.5 border-b border-slate-200 bg-[#dce5ec]/75">
               {[
-                { id: "stats", label: "性能・装備", icon: Shield },
-                { id: "skills", label: "スキル詳細", icon: Zap },
-                { id: "profile", label: "プロフィール", icon: User },
-                { id: "voice", label: "ボイス一覧", icon: Volume2 },
+                { id: "stats", label: "性能・装備", shortLabel: "性能", icon: Shield },
+                { id: "skills", label: "スキル詳細", shortLabel: "スキル", icon: Zap },
+                { id: "profile", label: "プロフィール", shortLabel: "プロフ", icon: User },
+                { id: "voice", label: "ボイス一覧", shortLabel: "ボイス", icon: Volume2 },
+                { id: "media", label: "公式資料", shortLabel: "資料", icon: ImageIcon },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -3182,19 +3184,20 @@ export default function StudentsPage() {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id as any)}
-                    className={`-skew-x-12 py-2.5 px-1.5 rounded-sm text-xs sm:text-sm font-black transition cursor-pointer flex items-center justify-center ${
+                    className={`-skew-x-12 py-2.5 px-1 sm:px-1.5 rounded-sm text-[11px] sm:text-sm font-black transition cursor-pointer flex items-center justify-center ${
                       active
                         ? "bg-[#162235] text-white border-b-2 border-[#00aeef] shadow-sm"
                         : "bg-white/70 text-slate-600 hover:bg-white"
                     }`}
                   >
-                    <span className="skew-x-12 flex items-center justify-center gap-1.5 truncate">
+                    <span className="skew-x-12 flex items-center justify-center gap-1 sm:gap-1.5 truncate">
                       <Icon
                         className={`w-3.5 h-3.5 shrink-0 ${
                           active ? "text-[#38bdf8]" : "text-slate-400"
                         }`}
                       />
-                      <span className="truncate">{t.label}</span>
+                      <span className="hidden sm:inline truncate">{t.label}</span>
+                      <span className="sm:hidden truncate">{t.shortLabel}</span>
                     </span>
                   </button>
                 );
@@ -4283,6 +4286,15 @@ export default function StudentsPage() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* TAB 5: Official Media Cards, Banners, Comics & Fankit */}
+            {activeTab === "media" && selectedStudent && (
+              <StudentOfficialMediaTab
+                studentId={selectedStudent.id}
+                studentName={selectedStudent.name}
+                baseName={selectedStudent.baseName}
+              />
             )}
           </div>
         </section>
