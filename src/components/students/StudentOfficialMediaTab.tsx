@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Globe,
   Image as ImageIcon,
   Loader2,
   Megaphone,
@@ -34,15 +35,19 @@ export interface StudentMediaCatalog {
     {
       cards?: StudentIntroCardEntry[];
       banners?: string[];
+      cardsEn?: StudentIntroCardEntry[];
+      bannersEn?: string[];
     }
   >;
   yonkoma: StudentMediaItem[];
+  yonkomaEn?: StudentMediaItem[];
   aoharu: StudentMediaItem[];
   fankit: StudentMediaItem[];
   byBase: Record<
     string,
     {
       y?: number[];
+      ye?: number[];
       a?: number[];
       f?: number[];
     }
@@ -107,6 +112,7 @@ export function StudentOfficialMediaTab({
     cachedMediaCatalog
   );
   const [loading, setLoading] = useState<boolean>(!cachedMediaCatalog);
+  const [region, setRegion] = useState<"jp" | "global">("jp");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [zoomed, setZoomed] = useState<boolean>(false);
 
@@ -128,99 +134,144 @@ export function StudentOfficialMediaTab({
     };
   }, []);
 
-  // Reset lightbox when switching student
+  // Reset lightbox when switching student or region
   useEffect(() => {
     setLightboxIndex(null);
     setZoomed(false);
-  }, [studentId]);
+  }, [studentId, region]);
 
-  const { cards, banners, yonkomaItems, aoharuItems, fankitItems, allLightboxItems } =
-    useMemo(() => {
-      if (!catalog) {
-        return {
-          cards: [] as StudentIntroCardEntry[],
-          banners: [] as string[],
-          yonkomaItems: [] as StudentMediaItem[],
-          aoharuItems: [] as StudentMediaItem[],
-          fankitItems: [] as StudentMediaItem[],
-          allLightboxItems: [] as LightboxEntry[],
-        };
-      }
-
-      const idEntry = catalog.byId[String(studentId)] || {};
-      const cardsList = idEntry.cards || [];
-      const bannersList = idEntry.banners || [];
-
-      const baseEntry =
-        catalog.byBase[baseName] || catalog.byBase[studentName] || {};
-      const yItems = (baseEntry.y || [])
-        .map((idx) => catalog.yonkoma[idx])
-        .filter(Boolean);
-      const aItems = (baseEntry.a || [])
-        .map((idx) => catalog.aoharu[idx])
-        .filter(Boolean);
-      const fItems = (baseEntry.f || [])
-        .map((idx) => catalog.fankit[idx])
-        .filter(Boolean);
-
-      const flat: LightboxEntry[] = [];
-      cardsList.forEach((c, i) => {
-        flat.push({
-          key: `card-${i}-${c.k}`,
-          fullUrl: r2FullUrl(c.k),
-          categoryLabel: "公式X 生徒紹介カード",
-          title:
-            cardsList.length > 1
-              ? `${studentName} 紹介カード (${i + 1})`
-              : `${studentName} 紹介カード`,
-          xUrl: c.x,
-        });
-      });
-      bannersList.forEach((b, i) => {
-        flat.push({
-          key: `banner-${i}-${b}`,
-          fullUrl: r2FullUrl(b),
-          categoryLabel: "公式PU募集バナー",
-          title:
-            bannersList.length > 1
-              ? `${studentName} PUバナー (${i + 1})`
-              : `${studentName} PUバナー`,
-        });
-      });
-      yItems.forEach((item, i) => {
-        flat.push({
-          key: `yonkoma-${i}-${item.k}`,
-          fullUrl: r2FullUrl(item.k),
-          categoryLabel: "ぶるーあーかいぶっ！",
-          title: item.l,
-        });
-      });
-      aItems.forEach((item, i) => {
-        flat.push({
-          key: `aoharu-${i}-${item.k}`,
-          fullUrl: r2FullUrl(item.k),
-          categoryLabel: "あおはるレコード",
-          title: item.l,
-        });
-      });
-      fItems.forEach((item, i) => {
-        flat.push({
-          key: `fankit-${i}-${item.k}`,
-          fullUrl: r2FullUrl(item.k),
-          categoryLabel: "公式ファンキット・記念イラスト",
-          title: item.l,
-        });
-      });
-
+  const {
+    cards,
+    banners,
+    yonkomaItems,
+    aoharuItems,
+    fankitItems,
+    allLightboxItems,
+    jpCount,
+    globalCount,
+  } = useMemo(() => {
+    if (!catalog) {
       return {
-        cards: cardsList,
-        banners: bannersList,
-        yonkomaItems: yItems,
-        aoharuItems: aItems,
-        fankitItems: fItems,
-        allLightboxItems: flat,
+        cards: [] as StudentIntroCardEntry[],
+        banners: [] as string[],
+        yonkomaItems: [] as StudentMediaItem[],
+        aoharuItems: [] as StudentMediaItem[],
+        fankitItems: [] as StudentMediaItem[],
+        allLightboxItems: [] as LightboxEntry[],
+        jpCount: 0,
+        globalCount: 0,
       };
-    }, [catalog, studentId, studentName, baseName]);
+    }
+
+    const idEntry = catalog.byId[String(studentId)] || {};
+    const baseEntry =
+      catalog.byBase[baseName] || catalog.byBase[studentName] || {};
+
+    const jpCards = idEntry.cards || [];
+    const jpBanners = idEntry.banners || [];
+    const jpYonkoma = (baseEntry.y || [])
+      .map((idx) => catalog.yonkoma[idx])
+      .filter(Boolean);
+    const jpAoharu = (baseEntry.a || [])
+      .map((idx) => catalog.aoharu[idx])
+      .filter(Boolean);
+    const sharedFankit = (baseEntry.f || [])
+      .map((idx) => catalog.fankit[idx])
+      .filter(Boolean);
+
+    const glCards = idEntry.cardsEn || [];
+    const glBanners = idEntry.bannersEn || [];
+    const glYonkoma = (baseEntry.ye || [])
+      .map((idx) => catalog.yonkomaEn?.[idx])
+      .filter(Boolean) as StudentMediaItem[];
+
+    const jpTotal =
+      jpCards.length +
+      jpBanners.length +
+      jpYonkoma.length +
+      jpAoharu.length +
+      sharedFankit.length;
+    const glTotal =
+      glCards.length +
+      glBanners.length +
+      glYonkoma.length +
+      sharedFankit.length;
+
+    const cardsList = region === "jp" ? jpCards : glCards;
+    const bannersList = region === "jp" ? jpBanners : glBanners;
+    const yItems = region === "jp" ? jpYonkoma : glYonkoma;
+    const aItems = region === "jp" ? jpAoharu : [];
+    const fItems = sharedFankit;
+
+    const flat: LightboxEntry[] = [];
+    cardsList.forEach((c, i) => {
+      flat.push({
+        key: `card-${region}-${i}-${c.k}`,
+        fullUrl: r2FullUrl(c.k),
+        categoryLabel:
+          region === "jp"
+            ? "公式X 生徒紹介カード"
+            : "公式X 生徒紹介カード（グローバル版）",
+        title:
+          cardsList.length > 1
+            ? `${studentName} 紹介カード (${i + 1})`
+            : `${studentName} 紹介カード`,
+        xUrl: c.x,
+      });
+    });
+    bannersList.forEach((b, i) => {
+      flat.push({
+        key: `banner-${region}-${i}-${b}`,
+        fullUrl: r2FullUrl(b),
+        categoryLabel:
+          region === "jp"
+            ? "公式PU募集バナー"
+            : "公式PU募集バナー（グローバル版）",
+        title:
+          bannersList.length > 1
+            ? `${studentName} PUバナー (${i + 1})`
+            : `${studentName} PUバナー`,
+      });
+    });
+    yItems.forEach((item, i) => {
+      flat.push({
+        key: `yonkoma-${region}-${i}-${item.k}`,
+        fullUrl: r2FullUrl(item.k),
+        categoryLabel:
+          region === "jp"
+            ? "ぶるーあーかいぶっ！"
+            : "公式4コマ（グローバル・海外版）",
+        title: item.l,
+      });
+    });
+    aItems.forEach((item, i) => {
+      flat.push({
+        key: `aoharu-${i}-${item.k}`,
+        fullUrl: r2FullUrl(item.k),
+        categoryLabel: "あおはるレコード",
+        title: item.l,
+      });
+    });
+    fItems.forEach((item, i) => {
+      flat.push({
+        key: `fankit-${i}-${item.k}`,
+        fullUrl: r2FullUrl(item.k),
+        categoryLabel: "公式ファンキット・記念イラスト",
+        title: item.l,
+      });
+    });
+
+    return {
+      cards: cardsList,
+      banners: bannersList,
+      yonkomaItems: yItems,
+      aoharuItems: aItems,
+      fankitItems: fItems,
+      allLightboxItems: flat,
+      jpCount: jpTotal,
+      globalCount: glTotal,
+    };
+  }, [catalog, studentId, studentName, baseName, region]);
 
   const activeLightbox =
     lightboxIndex !== null &&
@@ -286,25 +337,72 @@ export function StudentOfficialMediaTab({
     aoharuItems.length > 0 ||
     fankitItems.length > 0;
 
-  if (!hasAny) {
-    return (
-      <div className="p-8 sm:p-12 text-center space-y-2 text-slate-400">
-        <ImageIcon className="w-8 h-8 mx-auto opacity-40" />
-        <p className="text-xs sm:text-sm font-bold">
-          この生徒の公式資料はまだ登録されていません。
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="p-4 sm:p-6 space-y-6">
+      {/* 地域切替バー（日本版 / グローバル版） */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
+          <Globe className="w-3.5 h-3.5 text-[#00aeef]" />
+          <span>{region === "jp" ? "日本版 公式資料" : "グローバル版（海外）公式資料"}</span>
+        </div>
+
+        <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+          <button
+            type="button"
+            onClick={() => setRegion("jp")}
+            className={`px-3 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
+              region === "jp"
+                ? "bg-[#162235] text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            日本版
+          </button>
+          <button
+            type="button"
+            onClick={() => setRegion("global")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
+              region === "global"
+                ? "bg-[#162235] text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <span>グローバル版</span>
+            {globalCount === 0 && (
+              <span className="text-[9px] font-bold opacity-60">なし</span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {!hasAny && (
+        <div className="py-10 text-center space-y-3 text-slate-400">
+          <ImageIcon className="w-8 h-8 mx-auto opacity-40" />
+          <p className="text-xs sm:text-sm font-bold">
+            {region === "global"
+              ? "この生徒のグローバル版資料はまだ登録されていません。"
+              : "この生徒の公式資料はまだ登録されていません。"}
+          </p>
+          {region === "global" && jpCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setRegion("jp")}
+              className="px-3.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 transition cursor-pointer"
+            >
+              日本版を表示
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ① 生徒紹介カード ＆ ② PU募集バナー */}
       {(cards.length > 0 || banners.length > 0) && (
         <section className="space-y-3">
           <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
             <Megaphone className="w-4 h-4 text-[#00aeef]" />
-            公式紹介カード・募集バナー
+            {region === "jp"
+              ? "公式紹介カード・募集バナー"
+              : "公式紹介カード・募集バナー（グローバル版）"}
           </h3>
 
           <div
@@ -327,7 +425,7 @@ export function StudentOfficialMediaTab({
                   >
                     <button
                       type="button"
-                      onClick={() => openLightboxByKey(`card-${i}-${c.k}`)}
+                      onClick={() => openLightboxByKey(`card-${region}-${i}-${c.k}`)}
                       className="group relative w-full bg-slate-900/5 overflow-hidden cursor-pointer"
                       title="クリックで拡大表示"
                     >
@@ -353,7 +451,7 @@ export function StudentOfficialMediaTab({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-[11px] font-bold border border-slate-200 hover:border-sky-300 transition"
                         >
-                          <span>公式Xで見る</span>
+                          <span>{region === "jp" ? "公式Xで見る" : "公式X (EN) で見る"}</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
@@ -378,7 +476,7 @@ export function StudentOfficialMediaTab({
                   >
                     <button
                       type="button"
-                      onClick={() => openLightboxByKey(`banner-${i}-${b}`)}
+                      onClick={() => openLightboxByKey(`banner-${region}-${i}-${b}`)}
                       className="group relative w-full aspect-video bg-slate-900 overflow-hidden cursor-pointer"
                       title="クリックで拡大表示"
                     >
@@ -407,13 +505,13 @@ export function StudentOfficialMediaTab({
         </section>
       )}
 
-      {/* ③-1 ぶるーあーかいぶっ！（公式4コマ） */}
+      {/* ③-1 公式4コマ（JP: ぶるーあーかいぶっ！ / Global: 海外版4コマ） */}
       {yonkomaItems.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-sky-500" />
-              ぶるーあーかいぶっ！
+              {region === "jp" ? "ぶるーあーかいぶっ！" : "公式4コマ（グローバル・海外版）"}
             </h3>
             <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-700">
               {yonkomaItems.length}話
@@ -424,13 +522,13 @@ export function StudentOfficialMediaTab({
               <button
                 key={item.k}
                 type="button"
-                onClick={() => openLightboxByKey(`yonkoma-${i}-${item.k}`)}
+                onClick={() => openLightboxByKey(`yonkoma-${region}-${i}-${item.k}`)}
                 className="group text-left rounded-xl border border-slate-200 hover:border-[#00aeef] bg-white overflow-hidden transition shadow-2xs hover:shadow-sm cursor-pointer flex flex-col"
               >
                 <div className="relative aspect-[3/4] w-full bg-slate-100 overflow-hidden">
                   <img
                     src={r2ThumbUrl(item.k, 360)}
-                    alt={`ぶるーあーかいぶっ！ ${item.l}`}
+                    alt={`${region === "jp" ? "ぶるーあーかいぶっ！" : "公式4コマ"} ${item.l}`}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
@@ -492,7 +590,7 @@ export function StudentOfficialMediaTab({
               公式ファンキット・記念イラスト
             </h3>
             <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-700">
-              {fankitItems.length}点
+              {region === "global" ? `共通・${fankitItems.length}点` : `${fankitItems.length}点`}
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">

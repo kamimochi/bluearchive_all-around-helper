@@ -182,6 +182,46 @@ function parseYonkomaLabel(fileTitle) {
   return fileTitle.replace(/^File:/i, "").replace(/\.[^.]+$/, "");
 }
 
+function parseYonkomaEnLabel(fileTitle) {
+  const clean = fileTitle.replace(/^File:/i, "").replace(/\.[^.]+$/, "").trim();
+  let m = clean.match(/^Yonkoma\s+0*(\d+)(?:\s+(\d+))?$/i);
+  if (m) {
+    return m[2] ? `第${Number(m[1])}話 (${m[2]})` : `第${Number(m[1])}話`;
+  }
+  m = clean.match(/^Yonkoma\s+(.+?)\s+0*(\d+)(?:\s+(\d+))?$/i);
+  if (m) {
+    return m[3]
+      ? `${m[1]} #${Number(m[2])} (${m[3]})`
+      : `${m[1]} #${Number(m[2])}`;
+  }
+  m = clean.match(/^KR\s+Yonkoma\s+(.+?)(?:\s+(\d+))?$/i);
+  if (m) {
+    return m[2] ? `KR 特別編 ${m[1]} (${m[2]})` : `KR 特別編 ${m[1]}`;
+  }
+  m = clean.match(/^TH\s+Yonkoma\s+(.+?)\s+0*(\d+)(?:\s+(\d+))?$/i);
+  if (m) {
+    return m[3]
+      ? `TH 特別編 ${m[1]} #${Number(m[2])} (${m[3]})`
+      : `TH 特別編 ${m[1]} #${Number(m[2])}`;
+  }
+  return clean;
+}
+
+function compareYonkomaEn(a, b) {
+  const cleanA = a.replace(/^File:/i, "").replace(/\.[^.]+$/, "").trim();
+  const cleanB = b.replace(/^File:/i, "").replace(/\.[^.]+$/, "").trim();
+  const mA = cleanA.match(/^Yonkoma\s+0*(\d+)(?:\s+(\d+))?$/i);
+  const mB = cleanB.match(/^Yonkoma\s+0*(\d+)(?:\s+(\d+))?$/i);
+  if (mA && mB) {
+    const diff = Number(mA[1]) - Number(mB[1]);
+    if (diff !== 0) return diff;
+    return Number(mA[2] || 0) - Number(mB[2] || 0);
+  }
+  if (mA) return -1;
+  if (mB) return 1;
+  return cleanA.localeCompare(cleanB, "en", { numeric: true });
+}
+
 function parseAoharuLabel(fileTitle) {
   const m = fileTitle.match(/Aoharu0*(\d+)(?:[-_\s]([A-Za-z0-9]+))?/i);
   if (m) {
@@ -283,19 +323,34 @@ async function main() {
   // Ensure "misaki" resolves to Misaki (Arius) unless explicitly "shokuhou misaki"
   charKeyToBaseNames.set("misaki", ["美咲"]);
 
-  console.log("Fetching Card_Jp_* list...");
+  console.log("Fetching Card_Jp_* & Card_En_* lists...");
   const cardTitles = await fetchAllPagesByPrefix("Card_Jp_");
-  console.log(`Found ${cardTitles.length} Card_Jp_ files. Fetching wikitext...`);
-  const cardWikitexts = await fetchPageDetailsBatch(cardTitles, "wikitext");
+  const cardEnTitles = await fetchAllPagesByPrefix("Card_En_");
+  console.log(
+    `Found ${cardTitles.length} Card_Jp_ and ${cardEnTitles.length} Card_En_ files. Fetching wikitext...`
+  );
+  const cardWikitexts = await fetchPageDetailsBatch(
+    [...cardTitles, ...cardEnTitles],
+    "wikitext"
+  );
 
-  console.log("Fetching Banner_Jp_* list...");
+  console.log("Fetching Banner_Jp_* & Banner_En_* lists...");
   const bannerTitles = await fetchAllPagesByPrefix("Banner_Jp_");
-  console.log(`Found ${bannerTitles.length} Banner_Jp_ files.`);
+  const bannerEnTitles = await fetchAllPagesByPrefix("Banner_En_");
+  console.log(
+    `Found ${bannerTitles.length} Banner_Jp_ and ${bannerEnTitles.length} Banner_En_ files.`
+  );
 
-  console.log("Fetching Category:4-panel_manga_(JP)...");
+  console.log("Fetching Category:4-panel_manga_(JP) & Category:4-panel_manga...");
   const yonkomaTitles = await fetchCategoryMembers("Category:4-panel_manga_(JP)");
-  console.log(`Found ${yonkomaTitles.length} Yonkoma JP files. Fetching categories...`);
+  const yonkomaJpSet = new Set(yonkomaTitles);
+  const allYonkomaTitles = await fetchCategoryMembers("Category:4-panel_manga");
+  const yonkomaEnTitles = allYonkomaTitles.filter((t) => !yonkomaJpSet.has(t));
+  console.log(
+    `Found ${yonkomaTitles.length} Yonkoma JP and ${yonkomaEnTitles.length} Yonkoma Global files. Fetching categories...`
+  );
   const yonkomaCats = await fetchPageDetailsBatch(yonkomaTitles, "categories");
+  const yonkomaEnCats = await fetchPageDetailsBatch(yonkomaEnTitles, "categories");
 
   console.log("Fetching Category:Aoharu_Record_images...");
   const aoharuTitles = await fetchCategoryMembers("Category:Aoharu_Record_images");
@@ -310,7 +365,7 @@ async function main() {
   const byId = {};
   const ensureById = (id) => {
     const key = String(id);
-    if (!byId[key]) byId[key] = { cards: [], banners: [] };
+    if (!byId[key]) byId[key] = { cards: [], banners: [], cardsEn: [], bannersEn: [] };
     return byId[key];
   };
 
@@ -357,6 +412,30 @@ async function main() {
     }
   }
 
+  const unmatchedCardsEn = [];
+  for (const title of cardEnTitles) {
+    const { rawName, ids } = resolveUnitIdsFromPrefix(title, /^Card[_ ]En[_ ]/i);
+    if (ids.length === 0) {
+      unmatchedCardsEn.push(rawName);
+      continue;
+    }
+    const r2Key = toWikiR2Key(title);
+    const wikiText = cardWikitexts.get(title) || "";
+    const xMatch = wikiText.match(
+      /https?:\/\/(?:x\.com|twitter\.com)\/(?:Blue_ArchiveJP|EN_BlueArchive|KR_BlueArchive)\/status\/\d+/i
+    );
+    const xUrl = xMatch
+      ? xMatch[0].replace(/^http:/i, "https:").replace(/twitter\.com/i, "x.com")
+      : undefined;
+
+    for (const id of ids) {
+      const entry = ensureById(id);
+      if (!entry.cardsEn.some((c) => c.k === r2Key)) {
+        entry.cardsEn.push(xUrl ? { k: r2Key, x: xUrl } : { k: r2Key });
+      }
+    }
+  }
+
   const unmatchedBanners = [];
   for (const title of bannerTitles) {
     const { rawName, ids } = resolveUnitIdsFromPrefix(title, /^Banner[_ ]Jp[_ ]/i);
@@ -373,6 +452,22 @@ async function main() {
     }
   }
 
+  const unmatchedBannersEn = [];
+  for (const title of bannerEnTitles) {
+    const { rawName, ids } = resolveUnitIdsFromPrefix(title, /^Banner[_ ]En[_ ]/i);
+    if (ids.length === 0) {
+      unmatchedBannersEn.push(rawName);
+      continue;
+    }
+    const r2Key = toWikiR2Key(title);
+    for (const id of ids) {
+      const entry = ensureById(id);
+      if (!entry.bannersEn.includes(r2Key)) {
+        entry.bannersEn.push(r2Key);
+      }
+    }
+  }
+
   const byBase = {};
   const ensureByBase = (baseName) => {
     if (!byBase[baseName]) byBase[baseName] = {};
@@ -380,9 +475,9 @@ async function main() {
   };
   const unmatchedBaseCats = new Set();
 
-  function buildMediaSection(titles, catsMap, parseLabel, byBaseField) {
-    const sorted = [...titles].sort((a, b) =>
-      a.localeCompare(b, "en", { numeric: true })
+  function buildMediaSection(titles, catsMap, parseLabel, byBaseField, sortFn) {
+    const sorted = [...titles].sort(
+      sortFn || ((a, b) => a.localeCompare(b, "en", { numeric: true }))
     );
     const list = sorted.map((title) => ({
       k: toWikiR2Key(title),
@@ -426,6 +521,13 @@ async function main() {
   }
 
   const yonkoma = buildMediaSection(yonkomaTitles, yonkomaCats, parseYonkomaLabel, "y");
+  const yonkomaEn = buildMediaSection(
+    yonkomaEnTitles,
+    yonkomaEnCats,
+    parseYonkomaEnLabel,
+    "ye",
+    compareYonkomaEn
+  );
   const aoharu = buildMediaSection(aoharuTitles, aoharuCats, parseAoharuLabel, "a");
   const fankit = buildMediaSection(fankitTitles, fankitCats, parseFankitLabel, "f");
 
@@ -433,7 +535,16 @@ async function main() {
   for (const id of Object.keys(byId)) {
     if (byId[id].cards.length === 0) delete byId[id].cards;
     if (byId[id].banners.length === 0) delete byId[id].banners;
-    if (!byId[id].cards && !byId[id].banners) delete byId[id];
+    if (byId[id].cardsEn.length === 0) delete byId[id].cardsEn;
+    if (byId[id].bannersEn.length === 0) delete byId[id].bannersEn;
+    if (
+      !byId[id].cards &&
+      !byId[id].banners &&
+      !byId[id].cardsEn &&
+      !byId[id].bannersEn
+    ) {
+      delete byId[id];
+    }
   }
 
   // Merge optional manual overrides if present
@@ -449,6 +560,12 @@ async function main() {
         if (Array.isArray(data.banners)) {
           target.banners = [...(target.banners || []), ...data.banners];
         }
+        if (Array.isArray(data.cardsEn)) {
+          target.cardsEn = [...(target.cardsEn || []), ...data.cardsEn];
+        }
+        if (Array.isArray(data.bannersEn)) {
+          target.bannersEn = [...(target.bannersEn || []), ...data.bannersEn];
+        }
       }
     }
   }
@@ -457,6 +574,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     byId,
     yonkoma,
+    yonkomaEn,
     aoharu,
     fankit,
     byBase,
@@ -468,23 +586,37 @@ async function main() {
 
   const idsWithCards = Object.values(byId).filter((v) => v.cards?.length).length;
   const idsWithBanners = Object.values(byId).filter((v) => v.banners?.length).length;
+  const idsWithCardsEn = Object.values(byId).filter((v) => v.cardsEn?.length).length;
+  const idsWithBannersEn = Object.values(byId).filter((v) => v.bannersEn?.length).length;
   const cardXLinks = Object.values(byId).reduce(
     (acc, v) => acc + (v.cards || []).filter((c) => Boolean(c.x)).length,
+    0
+  );
+  const cardEnXLinks = Object.values(byId).reduce(
+    (acc, v) => acc + (v.cardsEn || []).filter((c) => Boolean(c.x)).length,
     0
   );
 
   console.log("=== Student Media Catalog Build Summary ===");
   console.log(`Output: ${outPath} (${sizeKb} KB)`);
   console.log(`Total catalog students: ${students.length}`);
-  console.log(`Students with intro cards: ${idsWithCards} (X URLs attached: ${cardXLinks})`);
-  console.log(`Students with PU banners: ${idsWithBanners}`);
-  console.log(`Yonkoma (JP): ${yonkoma.length}, Aoharu: ${aoharu.length}, Fankit: ${fankit.length}`);
+  console.log(`JP Intro cards: ${idsWithCards} (X URLs: ${cardXLinks}), PU banners: ${idsWithBanners}`);
+  console.log(`Global Intro cards: ${idsWithCardsEn} (X URLs: ${cardEnXLinks}), PU banners: ${idsWithBannersEn}`);
+  console.log(
+    `Yonkoma JP: ${yonkoma.length}, Yonkoma Global: ${yonkomaEn.length}, Aoharu: ${aoharu.length}, Fankit: ${fankit.length}`
+  );
   console.log(`Base characters with comics/fankit: ${Object.keys(byBase).length}`);
   if (unmatchedCards.length > 0) {
     console.log(`Unmatched Card_Jp (${unmatchedCards.length}):`, unmatchedCards);
   }
+  if (unmatchedCardsEn.length > 0) {
+    console.log(`Unmatched Card_En (${unmatchedCardsEn.length}):`, unmatchedCardsEn);
+  }
   if (unmatchedBanners.length > 0) {
     console.log(`Unmatched Banner_Jp (${unmatchedBanners.length}):`, unmatchedBanners);
+  }
+  if (unmatchedBannersEn.length > 0) {
+    console.log(`Unmatched Banner_En (${unmatchedBannersEn.length}):`, unmatchedBannersEn);
   }
   if (unmatchedBaseCats.size > 0) {
     console.log(

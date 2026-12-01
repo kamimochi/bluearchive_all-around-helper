@@ -351,8 +351,10 @@ function collectTargetKeys() {
   for (const v of Object.values(sm.byId || {})) {
     for (const c of v.cards || []) addRawKey(c.k);
     for (const b of v.banners || []) addRawKey(b);
+    for (const c of v.cardsEn || []) addRawKey(c.k);
+    for (const b of v.bannersEn || []) addRawKey(b);
   }
-  for (const arr of [sm.yonkoma, sm.aoharu, sm.fankit]) {
+  for (const arr of [sm.yonkoma, sm.yonkomaEn, sm.aoharu, sm.fankit]) {
     for (const item of arr || []) addRawKey(item.k);
   }
 
