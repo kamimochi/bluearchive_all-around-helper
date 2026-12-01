@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BookOpen,
   ChevronLeft,
@@ -227,6 +228,15 @@ export function StudentOfficialMediaTab({
     lightboxIndex < allLightboxItems.length
       ? allLightboxItems[lightboxIndex]
       : null;
+
+  useEffect(() => {
+    if (!activeLightbox) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [activeLightbox]);
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -511,131 +521,140 @@ export function StudentOfficialMediaTab({
         </section>
       )}
 
-      {/* Lightbox Modal */}
-      {activeLightbox && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex flex-col"
-          onClick={() => {
-            setLightboxIndex(null);
-            setZoomed(false);
-          }}
-        >
-          {/* Top Bar */}
+      {/* Lightbox Modal (Portal to document.body so ancestor backdrop-filter doesn't trap fixed positioning) */}
+      {activeLightbox &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="flex items-center justify-between gap-3 px-4 py-3 text-white bg-slate-950/60 border-b border-white/10 shrink-0"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] h-dvh w-screen bg-slate-950/90 backdrop-blur-sm flex flex-col"
+            onClick={() => {
+              setLightboxIndex(null);
+              setZoomed(false);
+            }}
           >
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-sky-300 truncate">
-                {activeLightbox.categoryLabel}
+            {/* Top Bar */}
+            <div
+              className="flex items-center justify-between gap-3 px-4 py-3 text-white bg-slate-950/60 border-b border-white/10 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold text-sky-300 truncate">
+                  {activeLightbox.categoryLabel}
+                </div>
+                <div className="text-xs sm:text-sm font-black truncate">
+                  {activeLightbox.title}
+                  <span className="ml-2 text-[11px] font-normal text-slate-400">
+                    ({(lightboxIndex ?? 0) + 1} / {allLightboxItems.length})
+                  </span>
+                </div>
               </div>
-              <div className="text-xs sm:text-sm font-black truncate">
-                {activeLightbox.title}
-                <span className="ml-2 text-[11px] font-normal text-slate-400">
-                  ({(lightboxIndex ?? 0) + 1} / {allLightboxItems.length})
-                </span>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {activeLightbox.xUrl && (
-                <a
-                  href={activeLightbox.xUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-sky-500/80 text-white text-xs font-bold transition"
-                >
-                  <span>公式Xで見る</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => setZoomed((z) => !z)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition cursor-pointer"
-                title={zoomed ? "画面に合わせる" : "原寸に近いサイズで拡大表示"}
-              >
-                {zoomed ? (
-                  <>
-                    <ZoomOut className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">全体表示</span>
-                  </>
-                ) : (
-                  <>
-                    <ZoomIn className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">拡大表示</span>
-                  </>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activeLightbox.xUrl && (
+                  <a
+                    href={activeLightbox.xUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-sky-500/80 text-white text-xs font-bold transition"
+                  >
+                    <span>公式Xで見る</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLightboxIndex(null);
-                  setZoomed(false);
-                }}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-rose-500/80 text-white transition cursor-pointer"
-                aria-label="閉じる"
-              >
-                <X className="w-4 h-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomed((z) => !z)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition cursor-pointer"
+                  title={zoomed ? "画面に合わせる" : "原寸に近いサイズで拡大表示"}
+                >
+                  {zoomed ? (
+                    <>
+                      <ZoomOut className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">全体表示</span>
+                    </>
+                  ) : (
+                    <>
+                      <ZoomIn className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">拡大表示</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLightboxIndex(null);
+                    setZoomed(false);
+                  }}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-rose-500/80 text-white transition cursor-pointer"
+                  aria-label="閉じる"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Image Stage */}
-          <div className="relative flex-1 min-h-0 overflow-auto flex items-center justify-center p-3 sm:p-6">
-            {allLightboxItems.length > 1 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightboxIndex((prev) =>
-                    prev === null
-                      ? null
-                      : (prev - 1 + allLightboxItems.length) %
-                        allLightboxItems.length
-                  );
-                  setZoomed(false);
-                }}
-                className="fixed left-3 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full bg-slate-900/75 hover:bg-sky-500 text-white border border-white/20 shadow-lg transition cursor-pointer"
-                aria-label="前の画像"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-            )}
-
-            <img
-              src={activeLightbox.fullUrl}
-              alt={activeLightbox.title}
-              onClick={(e) => {
-                e.stopPropagation();
-                setZoomed((z) => !z);
-              }}
+            {/* Image Stage */}
+            <div
               className={
                 zoomed
-                  ? "max-w-none max-h-none w-auto h-auto rounded-lg shadow-2xl cursor-zoom-out my-auto"
-                  : "max-w-full max-h-full object-contain rounded-lg shadow-2xl cursor-zoom-in"
+                  ? "relative flex-1 min-h-0 overflow-auto p-3 sm:p-6 flex items-start justify-center"
+                  : "relative flex-1 min-h-0 overflow-hidden flex items-center justify-center p-3 sm:p-6"
               }
-            />
+            >
+              {allLightboxItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxIndex((prev) =>
+                      prev === null
+                        ? null
+                        : (prev - 1 + allLightboxItems.length) %
+                          allLightboxItems.length
+                    );
+                    setZoomed(false);
+                  }}
+                  className="fixed left-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-slate-900/75 hover:bg-sky-500 text-white border border-white/20 shadow-lg transition cursor-pointer"
+                  aria-label="前の画像"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+              )}
 
-            {allLightboxItems.length > 1 && (
-              <button
-                type="button"
+              <img
+                src={activeLightbox.fullUrl}
+                alt={activeLightbox.title}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightboxIndex((prev) =>
-                    prev === null ? null : (prev + 1) % allLightboxItems.length
-                  );
-                  setZoomed(false);
+                  setZoomed((z) => !z);
                 }}
-                className="fixed right-3 top-1/2 -translate-y-1/2 z-10 p-2.5 rounded-full bg-slate-900/75 hover:bg-sky-500 text-white border border-white/20 shadow-lg transition cursor-pointer"
-                aria-label="次の画像"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+                className={
+                  zoomed
+                    ? "max-w-none max-h-none w-auto h-auto rounded-lg shadow-2xl cursor-zoom-out my-auto"
+                    : "max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-2xl cursor-zoom-in"
+                }
+              />
+
+              {allLightboxItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxIndex((prev) =>
+                      prev === null ? null : (prev + 1) % allLightboxItems.length
+                    );
+                    setZoomed(false);
+                  }}
+                  className="fixed right-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-slate-900/75 hover:bg-sky-500 text-white border border-white/20 shadow-lg transition cursor-pointer"
+                  aria-label="次の画像"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
