@@ -527,7 +527,7 @@ export function fetchTierCatalogItems(): Promise<TierItem[]> {
           club: s.club,
           searchText,
           imageUrl: toR2AssetUrl(origIconUrl),
-          fallbackImageUrl: origIconUrl,
+          fallbackImageUrl: toR2MirrorApiUrl(origIconUrl),
           isFullBodyCrop: false,
           defaultOrder: s.defaultOrder ?? s.id,
         });

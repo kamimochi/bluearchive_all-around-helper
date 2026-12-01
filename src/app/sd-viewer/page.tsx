@@ -197,7 +197,7 @@ export default function SdViewerPage() {
                 bossName: bossBaseName,
                 kind: b.kind,
                 armorType: b.armorType,
-                portraitUrl: b.portraitUrl,
+                portraitUrl: toR2AssetUrl(b.portraitUrl),
                 file: m.file,
                 sizeKB: m.sizeKB,
                 animCount: m.animCount,
@@ -256,7 +256,7 @@ export default function SdViewerPage() {
         fullRuby: st.fullRuby,
         school: st.school,
         club: st.club,
-        portraitUrl: `https://schaledb.com/images/student/icon/${st.id}.webp`,
+        portraitUrl: toR2AssetUrl(`https://schaledb.com/images/student/icon/${st.id}.webp`),
         model,
       });
     }
@@ -270,7 +270,7 @@ export default function SdViewerPage() {
       school: e.school,
       club: e.club,
       badgeLabel: e.badgeLabel,
-      portraitUrl: e.portraitUrl,
+      portraitUrl: toR2AssetUrl(e.portraitUrl),
       model: {
         file: e.file,
         sizeKB: e.sizeKB,
@@ -604,12 +604,6 @@ export default function SdViewerPage() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={toR2AssetUrl(item.portraitUrl)}
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (img.src !== item.portraitUrl) {
-                            img.src = item.portraitUrl;
-                          }
-                        }}
                         alt={item.name}
                         loading="lazy"
                         className="w-8 h-8 rounded-full object-cover object-top bg-slate-100 shrink-0"

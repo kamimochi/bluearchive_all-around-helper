@@ -12,7 +12,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { toR2AssetUrl } from "@/lib/r2Assets";
+import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
 import {
   type BuildPresetId,
   type CalculatedStudentStats,
@@ -91,7 +91,9 @@ function getEquipIconR2(code: string, tier: number): string {
 
 function getEquipIconOrigin(code: string, tier: number): string {
   const safeTier = Math.max(1, Math.min(10, tier));
-  return `https://schaledb.com/images/equipment/icon/equipment_icon_${code.toLowerCase()}_tier${safeTier}.webp`;
+  return toR2MirrorApiUrl(
+    `https://schaledb.com/images/equipment/icon/equipment_icon_${code.toLowerCase()}_tier${safeTier}.webp`
+  );
 }
 
 function getEquipInvenFallback(code: string): string {
@@ -997,7 +999,9 @@ export function StudentStatSimulator({
                           const img = e.currentTarget as HTMLImageElement;
                           if (!img.dataset.fb) {
                             img.dataset.fb = "1";
-                            img.src = `https://schaledb.com/images/item/icon/${p.icon}.webp`;
+                            img.src = toR2MirrorApiUrl(
+                              `https://schaledb.com/images/item/icon/${p.icon}.webp`
+                            );
                           }
                         }}
                       />

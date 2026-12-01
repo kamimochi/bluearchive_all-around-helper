@@ -1234,13 +1234,19 @@ export default function GalleryPage() {
               onError={(e) => {
                 const img = e.currentTarget as HTMLImageElement;
                 const rawUrl = selectedImage?.url || "";
+                const mirrorUrl = rawUrl.startsWith("https://")
+                  ? toR2MirrorApiUrl(rawUrl)
+                  : "";
                 const localFallback = selectedImage?.id
                   ? `/images/gallery/${encodeURIComponent(selectedImage.id)}.jpg`
                   : "";
-                if (rawUrl && rawUrl.startsWith("https://") && img.src !== rawUrl && !img.dataset.triedRaw) {
-                  img.dataset.triedRaw = "1";
-                  fetch(toR2MirrorApiUrl(rawUrl)).catch(() => {});
-                  img.src = rawUrl;
+                if (
+                  mirrorUrl &&
+                  !img.dataset.triedMirror &&
+                  !img.src.includes("/api/r2-mirror")
+                ) {
+                  img.dataset.triedMirror = "1";
+                  img.src = mirrorUrl;
                 } else if (localFallback && !img.src.endsWith(localFallback)) {
                   img.src = localFallback;
                 }
@@ -1826,12 +1832,12 @@ export default function GalleryPage() {
                     );
                   })()}
 
-                  {/* Stills / Backgrounds Grid (lightweight 220px WebP thumbnails) */}
+                  {/* Stills / Backgrounds Grid (lightweight 360px WebP thumbnails) */}
                   {!isSpriteTab && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-2.5">
                       {visibleImages.map((item) => {
                         const isSelected = selectedImage?.id === item.id;
-                        const fastThumbUrl = getFastThumbUrl(item.url, 220, 55);
+                        const fastThumbUrl = getFastThumbUrl(item.url, 360, 72);
                         const wikiThumbFallback = toWikiThumbFromUrl(item.url, 320);
 
                         return (
@@ -1863,6 +1869,9 @@ export default function GalleryPage() {
                                 onError={(e) => {
                                   const img = e.currentTarget as HTMLImageElement;
                                   const r2FullUrl = toR2AssetUrl(item.url);
+                                  const mirrorUrl = item.url.startsWith("https://")
+                                    ? toR2MirrorApiUrl(item.url)
+                                    : "";
                                   const localFallback = `/images/gallery/${encodeURIComponent(
                                     item.id
                                   )}.jpg`;
@@ -1878,13 +1887,12 @@ export default function GalleryPage() {
                                   ) {
                                     img.src = r2FullUrl;
                                   } else if (
-                                    item.url.startsWith("https://") &&
-                                    img.src !== item.url &&
-                                    !img.dataset.triedRaw
+                                    mirrorUrl &&
+                                    !img.dataset.triedMirror &&
+                                    !img.src.includes("/api/r2-mirror")
                                   ) {
-                                    img.dataset.triedRaw = "1";
-                                    fetch(toR2MirrorApiUrl(item.url)).catch(() => {});
-                                    img.src = item.url;
+                                    img.dataset.triedMirror = "1";
+                                    img.src = mirrorUrl;
                                   } else if (!img.src.endsWith(localFallback)) {
                                     img.src = localFallback;
                                   }

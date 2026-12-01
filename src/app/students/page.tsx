@@ -3319,7 +3319,9 @@ export default function StudentsPage() {
                                 const img = e.currentTarget as HTMLImageElement;
                                 if (!img.dataset.step) {
                                   img.dataset.step = "origin";
-                                  img.src = `https://schaledb.com/images/equipment/icon/equipment_icon_${eqCode.toLowerCase()}_tier${iconTier}.webp`;
+                                  img.src = toR2MirrorApiUrl(
+                                    `https://schaledb.com/images/equipment/icon/equipment_icon_${eqCode.toLowerCase()}_tier${iconTier}.webp`
+                                  );
                                 } else if (img.dataset.step === "origin") {
                                   img.dataset.step = "inven";
                                   img.src = getEquipmentInvenIconUrl(eqCode);
@@ -5010,7 +5012,9 @@ export default function StudentsPage() {
                             const img = e.currentTarget as HTMLImageElement;
                             if (!img.dataset.fb) {
                               img.dataset.fb = "1";
-                              img.src = `https://schaledb.com/images/item/icon/${oop.icon}.webp`;
+                              img.src = toR2MirrorApiUrl(
+                                `https://schaledb.com/images/item/icon/${oop.icon}.webp`
+                              );
                             }
                           }}
                           className="w-4 h-4 object-contain shrink-0"
