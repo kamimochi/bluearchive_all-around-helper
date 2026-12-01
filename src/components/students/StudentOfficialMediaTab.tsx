@@ -62,6 +62,8 @@ interface LightboxEntry {
   xUrl?: string;
 }
 
+const STUDENT_MEDIA_CATALOG_URL = "/data/studentMediaCatalog.json?v=2";
+
 let cachedMediaCatalog: StudentMediaCatalog | null = null;
 let inflightMediaPromise: Promise<StudentMediaCatalog | null> | null = null;
 
@@ -69,12 +71,22 @@ async function loadStudentMediaCatalog(): Promise<StudentMediaCatalog | null> {
   if (cachedMediaCatalog) return cachedMediaCatalog;
   if (inflightMediaPromise) return inflightMediaPromise;
 
-  inflightMediaPromise = fetch("/data/studentMediaCatalog.json", {
-    cache: "force-cache",
+  inflightMediaPromise = fetch(STUDENT_MEDIA_CATALOG_URL, {
+    cache: "no-cache",
   })
     .then(async (res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = (await res.json()) as StudentMediaCatalog;
+      let json = (await res.json()) as StudentMediaCatalog;
+      // Guard against stale pre-Global CDN/browser cache lacking yonkomaEn
+      if (!Array.isArray(json?.yonkomaEn)) {
+        const retryRes = await fetch(
+          `${STUDENT_MEDIA_CATALOG_URL}&r=${Date.now()}`,
+          { cache: "reload" }
+        );
+        if (retryRes.ok) {
+          json = (await retryRes.json()) as StudentMediaCatalog;
+        }
+      }
       cachedMediaCatalog = json;
       return json;
     })
