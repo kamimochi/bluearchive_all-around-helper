@@ -20,6 +20,13 @@ import {
   writeLocalDbSafe,
 } from "@/lib/cloudStore";
 import { readJsonBody } from "@/lib/serverHttp";
+import {
+  checkAuthBlock,
+  clearAuthFailures,
+  createAuthRateLimitResponse,
+  getClientIp,
+  recordAuthFailure,
+} from "@/lib/authRateLimit";
 import { parseSearchQuery, matchesParsedQuery } from "@/lib/searchQueryParser";
 import { EVENT_STORY_CATALOG } from "@/lib/storyCatalog";
 
@@ -210,15 +217,6 @@ async function loadServerFullDb(): Promise<StoryDatabase> {
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 50;
 const rateLimitMap = new Map<string, number[]>();
-
-function getClientIp(req: NextRequest): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  if (fwd) {
-    const first = fwd.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return req.headers.get("x-real-ip")?.trim() || "local";
-}
 
 function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
   const now = Date.now();
@@ -693,12 +691,28 @@ async function writeDatabase(db: StoryDatabase): Promise<void> {
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const authBlock = checkAuthBlock(clientIp);
+    if (authBlock.blocked) {
+      return createAuthRateLimitResponse(
+        authBlock.retryAfterSec,
+        NOINDEX_HEADERS
+      );
+    }
     if (!(await verifyRequestPasscode(req))) {
+      const failResult = recordAuthFailure(clientIp);
+      if (failResult.blocked) {
+        return createAuthRateLimitResponse(
+          failResult.retryAfterSec,
+          NOINDEX_HEADERS
+        );
+      }
       return NextResponse.json(
         { error: "UNAUTHORIZED", message: "パスコードが正しくありません。" },
         { status: 401, headers: NOINDEX_HEADERS }
       );
     }
+    clearAuthFailures(clientIp);
 
     const action = req.nextUrl.searchParams.get("action");
 

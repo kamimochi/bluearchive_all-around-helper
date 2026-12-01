@@ -2,15 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { verifyRequestPasscode } from "@/lib/cloudStore";
+import {
+  checkAuthBlock,
+  clearAuthFailures,
+  createAuthRateLimitResponse,
+  getClientIp,
+  recordAuthFailure,
+} from "@/lib/authRateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const authBlock = checkAuthBlock(clientIp);
+    if (authBlock.blocked) {
+      return createAuthRateLimitResponse(authBlock.retryAfterSec);
+    }
     if (!(await verifyRequestPasscode(req))) {
+      const failResult = recordAuthFailure(clientIp);
+      if (failResult.blocked) {
+        return createAuthRateLimitResponse(failResult.retryAfterSec);
+      }
       return NextResponse.json(
         { error: "パスコードが正しくありません。" },
         { status: 401 }
       );
     }
+    clearAuthFailures(clientIp);
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     const kind = (formData.get("kind") as string) || "image"; // "bgm" | "se" | "image" | "avatar"

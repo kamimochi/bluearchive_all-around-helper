@@ -13,6 +13,13 @@ import {
   writeCloudMeta,
 } from "@/lib/cloudStore";
 import { gzipJsonResponse, readJsonBody } from "@/lib/serverHttp";
+import {
+  checkAuthBlock,
+  clearAuthFailures,
+  createAuthRateLimitResponse,
+  getClientIp,
+  recordAuthFailure,
+} from "@/lib/authRateLimit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -23,24 +30,56 @@ const NOINDEX_HEADERS = {
 };
 
 export async function GET(req: NextRequest) {
+  const clientIp = getClientIp(req);
+  const authBlock = checkAuthBlock(clientIp);
+  if (authBlock.blocked) {
+    return createAuthRateLimitResponse(
+      authBlock.retryAfterSec,
+      NOINDEX_HEADERS
+    );
+  }
   if (!(await verifyRequestPasscode(req))) {
+    const failResult = recordAuthFailure(clientIp);
+    if (failResult.blocked) {
+      return createAuthRateLimitResponse(
+        failResult.retryAfterSec,
+        NOINDEX_HEADERS
+      );
+    }
     return NextResponse.json(
       { error: "UNAUTHORIZED", message: "パスコードが正しくありません。" },
       { status: 401, headers: NOINDEX_HEADERS }
     );
   }
+  clearAuthFailures(clientIp);
   const status = await getCloudStatus();
   return NextResponse.json(status, { headers: NOINDEX_HEADERS });
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const authBlock = checkAuthBlock(clientIp);
+    if (authBlock.blocked) {
+      return createAuthRateLimitResponse(
+        authBlock.retryAfterSec,
+        NOINDEX_HEADERS
+      );
+    }
     if (!(await verifyRequestPasscode(req))) {
+      const failResult = recordAuthFailure(clientIp);
+      if (failResult.blocked) {
+        return createAuthRateLimitResponse(
+          failResult.retryAfterSec,
+          NOINDEX_HEADERS
+        );
+      }
       return NextResponse.json(
         { ok: false, error: "パスコードが正しくありません。" },
         { status: 401, headers: NOINDEX_HEADERS }
       );
     }
+    clearAuthFailures(clientIp);
     if (!isCloudConfigured()) {
       return NextResponse.json(
         {

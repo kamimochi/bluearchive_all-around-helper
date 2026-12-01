@@ -13,13 +13,14 @@ export interface GithubSessionUser {
   exp: number;
 }
 
-function getSessionSecret(): string {
-  return (
+function getSessionSecret(): string | null {
+  const secret = (
     process.env.BA_AUTH_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.GITHUB_CLIENT_SECRET ||
-    "ba-story-local-dev-secret-key"
-  );
+    ""
+  ).trim();
+  return secret || null;
 }
 
 export function isGithubOAuthConfigured(): boolean {
@@ -56,9 +57,9 @@ export function isAllowedGithubUser(
   return false;
 }
 
-function signPayloadB64(payloadB64: string): string {
+function signPayloadB64(payloadB64: string, secret: string): string {
   return crypto
-    .createHmac("sha256", getSessionSecret())
+    .createHmac("sha256", secret)
     .update(payloadB64)
     .digest("base64url");
 }
@@ -67,6 +68,12 @@ export function createSignedSessionToken(
   user: Omit<GithubSessionUser, "iat" | "exp">,
   maxAgeSec = 30 * 86400
 ): string {
+  const secret = getSessionSecret();
+  if (!secret) {
+    throw new Error(
+      "Session signing secret is not configured (BA_AUTH_SECRET, SUPABASE_SERVICE_ROLE_KEY, or GITHUB_CLIENT_SECRET)."
+    );
+  }
   const nowSec = Math.floor(Date.now() / 1000);
   const fullPayload: GithubSessionUser = {
     ...user,
@@ -76,7 +83,7 @@ export function createSignedSessionToken(
   const payloadB64 = Buffer.from(JSON.stringify(fullPayload), "utf-8").toString(
     "base64url"
   );
-  const sigB64 = signPayloadB64(payloadB64);
+  const sigB64 = signPayloadB64(payloadB64, secret);
   return `${payloadB64}.${sigB64}`;
 }
 
@@ -84,6 +91,9 @@ export function verifySignedSessionToken(
   token: string | undefined | null
 ): GithubSessionUser | null {
   if (!token || typeof token !== "string") return null;
+  const secret = getSessionSecret();
+  if (!secret) return null;
+
   const dotIdx = token.indexOf(".");
   if (dotIdx <= 0) return null;
 
@@ -92,7 +102,7 @@ export function verifySignedSessionToken(
   if (!payloadB64 || !sigB64) return null;
 
   try {
-    const expectedSig = signPayloadB64(payloadB64);
+    const expectedSig = signPayloadB64(payloadB64, secret);
     const sigBuf = Buffer.from(sigB64, "utf-8");
     const expectedBuf = Buffer.from(expectedSig, "utf-8");
     if (sigBuf.length !== expectedBuf.length) return null;

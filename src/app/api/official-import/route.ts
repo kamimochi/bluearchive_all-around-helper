@@ -17,7 +17,15 @@ import {
   isCloudAutoSaveEnabled,
   isCloudConfigured,
   uploadDbToCloud,
+  verifyRequestPasscode,
 } from "@/lib/cloudStore";
+import {
+  checkAuthBlock,
+  clearAuthFailures,
+  createAuthRateLimitResponse,
+  getClientIp,
+  recordAuthFailure,
+} from "@/lib/authRateLimit";
 import { toR2AssetUrl } from "@/lib/r2Assets";
 
 export const runtime = "nodejs";
@@ -301,6 +309,22 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    const authBlock = checkAuthBlock(clientIp);
+    if (authBlock.blocked) {
+      return createAuthRateLimitResponse(authBlock.retryAfterSec);
+    }
+    if (!(await verifyRequestPasscode(req))) {
+      const failResult = recordAuthFailure(clientIp);
+      if (failResult.blocked) {
+        return createAuthRateLimitResponse(failResult.retryAfterSec);
+      }
+      return NextResponse.json(
+        { error: "パスコードが正しくありません。" },
+        { status: 401 }
+      );
+    }
+    clearAuthFailures(clientIp);
     const body = await req.json();
     const t = getTables();
     const currentDb = JSON.parse(fs.readFileSync(STORIES_JSON_PATH, "utf8"));
