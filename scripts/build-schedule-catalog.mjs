@@ -552,6 +552,7 @@ async function main() {
         emittedEventKeys.add(`${ev.schaleId}:orig`);
         if (!isPermanentPool) {
           eventPeriods.push({
+            id: `event-${ev.schaleId}-orig`,
             schaleId: ev.schaleId,
             startAt: ev.openJp,
             endAt: ev.closeJp,
@@ -580,6 +581,7 @@ async function main() {
         });
         emittedEventKeys.add(`${ev.schaleId}:rerun:${Math.floor(ev.rerunOpenJp / 86400)}`);
         eventPeriods.push({
+          id: `event-${ev.schaleId}-rerun`,
           schaleId: ev.schaleId,
           startAt: ev.rerunOpenJp,
           endAt: ev.rerunCloseJp,
@@ -650,6 +652,7 @@ async function main() {
       tag: "復刻",
     });
     eventPeriods.push({
+      id: `event-${matched.schaleId}-rerun`,
       schaleId: matched.schaleId,
       startAt: openAt,
       endAt: closeAt,
@@ -668,7 +671,22 @@ async function main() {
   }
 
   // 1c. Officially teased upcoming events (overview-only announcements prior to full patch notes)
-  const UPCOMING_TEASER_EVENTS = [];
+  const UPCOMING_TEASER_EVENTS = [
+    {
+      id: "event-851-rerun-upcoming",
+      title: "魔法少女ヘヴィキャリバー～エラの野望と正義の資格～（復刻）",
+      subTitle: "復刻開催 / 配布: ラブ / 新規実装: シミコ（マジカル）",
+      startIso: "2026-12-09T11:00:00+09:00",
+      endIso: "2026-12-23T10:59:00+09:00",
+      isRerun: true,
+      eventSchaleId: 851,
+      bannerUrl: "https://schaledb.com/images/stage/event_851.webp",
+      logoUrl: "https://schaledb.com/images/eventlogo/851_Jp.webp",
+      tag: "復刻・予定",
+      notes:
+        "2026年12月9日(水) 11:00〜（メンテナンス後）復刻開催予定。配布生徒: ラブ。新規★3生徒「シミコ（マジカル）」（CV：富田美憂）実装決定（終了日時・詳細は公式続報待ち・暫定2週間表示）。",
+    },
+  ];
   const externalTeasersPath = path.join(ROOT, "public", "data", "upcomingTeasers.json");
   if (fs.existsSync(externalTeasersPath)) {
     try {
@@ -693,8 +711,9 @@ async function main() {
       (it) =>
         it.category === "event" &&
         !it.isPermanentAddition &&
+        Math.abs(it.startAt - startAt) <= 3 * 86400 &&
         (normalizeTitleKey(it.title).includes(normTitle.slice(0, 8)) ||
-          Math.abs(it.startAt - startAt) <= 3 * 86400)
+          (teaser.eventSchaleId && it.eventSchaleId === teaser.eventSchaleId))
     );
     if (!alreadyExists && Number.isFinite(startAt) && Number.isFinite(endAt)) {
       items.push({
@@ -704,8 +723,10 @@ async function main() {
         subTitle: teaser.subTitle,
         startAt,
         endAt,
-        isRerun: false,
+        isRerun: Boolean(teaser.isRerun),
         bannerUrl: teaser.bannerUrl,
+        ...(teaser.logoUrl ? { logoUrl: teaser.logoUrl } : {}),
+        ...(teaser.eventSchaleId ? { eventSchaleId: teaser.eventSchaleId } : {}),
         tag: teaser.tag,
         notes: teaser.notes,
       });
@@ -883,7 +904,7 @@ async function main() {
     }
   }
   const timedEventPeriods = eventPeriods.filter(
-    (ep) => !ep.id.endsWith("-perm") && ep.schaleId
+    (ep) => ep?.id && !ep.id.endsWith("-perm") && ep.schaleId
   );
   const origByEid = new Map();
   const rerunByEid = new Map();
@@ -1002,6 +1023,53 @@ async function main() {
   );
   if (unresolvedNames.size > 0) {
     console.warn("WARNING unresolved banner students:", [...unresolvedNames]);
+  }
+
+  const UPCOMING_TEASER_GACHAS = [
+    {
+      id: "gacha-upcoming-shimiko-magical-202612",
+      title: "シミコ（マジカル） ピックアップ募集（実装予定）",
+      subTitle: "シミコ（マジカル）（CV：富田美憂）",
+      startIso: "2026-12-09T11:00:00+09:00",
+      endIso: "2026-12-23T10:59:00+09:00",
+      isRerun: false,
+      gachaKind: "pickup",
+      eventSchaleId: 851,
+      tag: "実装予定",
+      notes:
+        "復刻イベント「魔法少女ヘヴィキャリバー～エラの野望と正義の資格～」に合わせて新規★3生徒「シミコ（マジカル）」実装決定。正式なピックアップ名称・開催期間・生徒性能は公式続報およびメンテナンス後に反映予定。",
+    },
+  ];
+  for (const tg of UPCOMING_TEASER_GACHAS) {
+    const startAt = Math.floor(Date.parse(tg.startIso) / 1000);
+    const endAt = Math.floor(Date.parse(tg.endIso) / 1000);
+    if (!Number.isFinite(startAt) || !Number.isFinite(endAt)) continue;
+    const alreadyExists = gachaItems.some(
+      (g) =>
+        Math.abs(g.startAt - startAt) <= 3 * 86400 &&
+        (`${g.title} ${g.subTitle || ""} ${(g.students || []).map((s) => s.name).join(" ")}`.includes(
+          "シミコ"
+        ))
+    );
+    if (!alreadyExists) {
+      items.push({
+        id: tg.id,
+        category: "gacha",
+        title: tg.title,
+        subTitle: tg.subTitle,
+        startAt,
+        endAt,
+        isPermanentPool: false,
+        isRerun: Boolean(tg.isRerun),
+        rerunCount: 0,
+        gachaKind: tg.gachaKind,
+        students: [],
+        ...(tg.eventSchaleId ? { eventSchaleId: tg.eventSchaleId } : {}),
+        tag: tg.tag,
+        notes: tg.notes,
+      });
+      console.log(`Added officially teased upcoming gacha: ${tg.title}`);
+    }
   }
 
   // 3. Total Assault & Grand Assault from SchaleDB raids.min.json
@@ -1164,6 +1232,22 @@ async function main() {
       devName: "Hod",
       tag: "屋内",
     },
+    {
+      id: "ga-kaiten-20261216",
+      category: "grand_assault",
+      title: "大決戦「KAITEN FX Mk.0」",
+      subTitle: "第40回 ・ 市街地（2026年12月中旬開催予定・詳細続報待ち）",
+      startIso: "2026-12-16T11:00:00+09:00",
+      endIso: "2026-12-23T03:59:59+09:00",
+      season: 40,
+      terrain: "市街地",
+      bossName: "KAITEN FX Mk.0",
+      attackType: "貫通",
+      devName: "KaitenFxMk0",
+      tag: "S40・市街地・予定",
+      notes:
+        "2026年12月中旬開催予定の公式予告に基づく暫定スケジュール表示。正確な開催日時・防御タイプ・Torment開放詳細は公式続報後に更新予定。",
+    },
   ];
   for (const sup of OFFICIAL_RAID_SUPPLEMENTS) {
     const startAt = Math.floor(Date.parse(sup.startIso) / 1000);
@@ -1181,10 +1265,12 @@ async function main() {
         subTitle: sup.subTitle,
         startAt,
         endAt,
+        ...(sup.season ? { season: sup.season } : {}),
         terrain: sup.terrain,
         bossName: sup.bossName,
         armorType: sup.armorType,
         attackType: sup.attackType,
+        ...(sup.notes ? { notes: sup.notes } : {}),
         bannerUrl: getBossPortraitUrl(sup.devName),
         tag: sup.tag,
       });

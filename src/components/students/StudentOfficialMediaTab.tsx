@@ -62,7 +62,7 @@ interface LightboxEntry {
   xUrl?: string;
 }
 
-const STUDENT_MEDIA_CATALOG_URL = "/data/studentMediaCatalog.json?v=2";
+const STUDENT_MEDIA_CATALOG_URL = "/data/studentMediaCatalog.json?v=3";
 
 let cachedMediaCatalog: StudentMediaCatalog | null = null;
 let inflightMediaPromise: Promise<StudentMediaCatalog | null> | null = null;
