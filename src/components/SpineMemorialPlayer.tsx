@@ -28,6 +28,7 @@ declare global {
   }
 }
 
+const SPINE_PLAYER_VERSION = "4.2.120";
 let spineScriptPromise: Promise<void> | null = null;
 let cachedMemorialScripts: Record<string, { animation: string; script: string }[]> | null = null;
 
@@ -41,23 +42,32 @@ function ensureSpineRuntime(): Promise<void> {
       const link = document.createElement("link");
       link.id = "ba-spine-player-css";
       link.rel = "stylesheet";
-      link.href = "https://unpkg.com/@esotericsoftware/spine-player@4.2.*/dist/spine-player.css";
+      link.href = `https://unpkg.com/@esotericsoftware/spine-player@${SPINE_PLAYER_VERSION}/dist/spine-player.css`;
       document.head.appendChild(link);
     }
 
     const existingScript = document.getElementById("ba-spine-player-js") as HTMLScriptElement | null;
     if (existingScript) {
-      existingScript.addEventListener("load", () => resolve());
-      existingScript.addEventListener("error", () => reject(new Error("Spine runtime load failed")));
+      existingScript.addEventListener("load", () => resolve(), { once: true });
+      existingScript.addEventListener(
+        "error",
+        () => {
+          existingScript.remove();
+          spineScriptPromise = null;
+          reject(new Error("Spine runtime load failed"));
+        },
+        { once: true }
+      );
       return;
     }
 
     const script = document.createElement("script");
     script.id = "ba-spine-player-js";
-    script.src = "https://unpkg.com/@esotericsoftware/spine-player@4.2.*/dist/iife/spine-player.js";
+    script.src = `https://unpkg.com/@esotericsoftware/spine-player@${SPINE_PLAYER_VERSION}/dist/iife/spine-player.js`;
     script.async = true;
     script.onload = () => resolve();
     script.onerror = () => {
+      script.remove();
       spineScriptPromise = null;
       reject(new Error("Spine runtime load failed"));
     };

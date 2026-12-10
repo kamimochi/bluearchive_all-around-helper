@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { SchaleHeader } from "@/components/SchaleHeader";
 import { includesHiragana } from "@/lib/searchQueryParser";
+import { safeGetItem, safeSetItem } from "@/lib/safeStorage";
 import { fetchCachedJson } from "@/lib/clientDataCache";
 import { MomoPreviewPane } from "@/components/momotalk/MomoPreviewPane";
 import { MomoCastPickerModal } from "@/components/momotalk/MomoCastPickerModal";
@@ -159,9 +160,7 @@ export default function MomoTalkStudioPage() {
       updateActiveThread((t) => ({ ...t, advancedMode: false }));
       return;
     }
-    const acked =
-      typeof window !== "undefined" &&
-      window.localStorage.getItem(MOMO_ADVANCED_NOTICE_KEY) === "1";
+    const acked = safeGetItem(MOMO_ADVANCED_NOTICE_KEY) === "1";
     if (!acked) {
       setShowAdvancedNoticeModal(true);
       return;
@@ -174,9 +173,7 @@ export default function MomoTalkStudioPage() {
   };
 
   const confirmEnableAdvancedMode = () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(MOMO_ADVANCED_NOTICE_KEY, "1");
-    }
+    safeSetItem(MOMO_ADVANCED_NOTICE_KEY, "1");
     updateActiveThread((t) => ({
       ...t,
       advancedMode: true,

@@ -93,6 +93,30 @@ function resolveBgmCatalogEntry(
   return byIdTitle || null;
 }
 
+export type AvatarMode = "official" | "sprite";
+export type StoryFontSize = "sm" | "md" | "lg" | "xl";
+export type StoryLineHeight = "normal" | "relaxed";
+export type ReaderTheme = "light" | "dark" | "sepia";
+
+const FONT_SIZE_CLASS: Record<StoryFontSize, string> = {
+  sm: "text-[13.5px]",
+  md: "text-[15.5px]",
+  lg: "text-[17.5px]",
+  xl: "text-[19.5px]",
+};
+
+const NARRATION_FONT_SIZE_CLASS: Record<StoryFontSize, string> = {
+  sm: "text-[13px]",
+  md: "text-[14.5px]",
+  lg: "text-[16.5px]",
+  xl: "text-[18.5px]",
+};
+
+const LINE_HEIGHT_CLASS: Record<StoryLineHeight, string> = {
+  normal: "leading-[1.55]",
+  relaxed: "leading-[1.9]",
+};
+
 interface StoryBlocksProps {
   blocks: StoryBlock[];
   assets?: AssetItem[];
@@ -106,9 +130,10 @@ interface StoryBlocksProps {
   hideBg?: boolean;
   /** 立ち絵アイコンの表示モード（official=公式アイコン / sprite=表情スプライト） */
   avatarMode?: AvatarMode;
+  fontSize?: StoryFontSize;
+  lineHeight?: StoryLineHeight;
+  readerTheme?: ReaderTheme;
 }
-
-export type AvatarMode = "official" | "sprite";
 
 function applySenseiName(text: string, senseiName?: string): string {
   if (!text) return "";
@@ -788,6 +813,9 @@ function ChoiceBranchBlock({
   hideSe,
   hideBg,
   avatarMode,
+  fontSize = "md",
+  lineHeight = "normal",
+  readerTheme = "light",
 }: {
   block: ChoiceBlock;
   assets?: AssetItem[];
@@ -800,6 +828,9 @@ function ChoiceBranchBlock({
   hideSe?: boolean;
   hideBg?: boolean;
   avatarMode?: AvatarMode;
+  fontSize?: StoryFontSize;
+  lineHeight?: StoryLineHeight;
+  readerTheme?: ReaderTheme;
 }) {
   const findInitialOptionIndex = () => {
     if (highlightBlockId) {
@@ -876,6 +907,9 @@ function ChoiceBranchBlock({
             hideSe={hideSe}
             hideBg={hideBg}
             avatarMode={avatarMode}
+            fontSize={fontSize}
+            lineHeight={lineHeight}
+            readerTheme={readerTheme}
           />
         </div>
       )}
@@ -892,6 +926,9 @@ function DialogueBubbleBlock({
   searchQuery,
   senseiName,
   avatarMode,
+  fontSize = "md",
+  lineHeight = "normal",
+  readerTheme = "light",
   onToggleBookmark,
 }: {
   block: DialogueBlock;
@@ -901,9 +938,15 @@ function DialogueBubbleBlock({
   searchQuery?: string;
   senseiName?: string;
   avatarMode?: AvatarMode;
+  fontSize?: StoryFontSize;
+  lineHeight?: StoryLineHeight;
+  readerTheme?: ReaderTheme;
   onToggleBookmark?: () => void;
 }) {
   const formattedText = applySenseiName(block.text, senseiName);
+  const bubbleSizeCls = FONT_SIZE_CLASS[fontSize];
+  const narrationSizeCls = NARRATION_FONT_SIZE_CLASS[fontSize];
+  const leadingCls = LINE_HEIGHT_CLASS[lineHeight];
 
   // 地の文（ナレーション）は名前を表示せず、中央揃えのダークバーで表示
   if (block.speaker === "地の文" || !block.speaker) {
@@ -914,7 +957,13 @@ function DialogueBubbleBlock({
           isHighlighted ? "ring-2 ring-amber-400 rounded-[6px]" : ""
         }`}
       >
-        <div className="w-full rounded-[6px] bg-[#22252a] text-white font-bold text-center px-5 py-2.5 text-[14.5px] leading-relaxed shadow-2xs whitespace-pre-wrap break-words">
+        <div
+          className={`w-full rounded-[6px] font-bold text-center px-5 py-2.5 ${narrationSizeCls} ${leadingCls} shadow-2xs whitespace-pre-wrap break-words ${
+            readerTheme === "sepia"
+              ? "bg-[#4a3c2c] text-[#fbf6e9]"
+              : "bg-[#22252a] text-white"
+          }`}
+        >
           {highlightText(formattedText, searchQuery)}
         </div>
         {onToggleBookmark && (
@@ -954,11 +1003,27 @@ function DialogueBubbleBlock({
 
       <div className="min-w-0">
         <div className="flex items-baseline gap-2 mb-1">
-          <span className="text-[19px] font-bold text-[#111111] tracking-tight leading-snug">
+          <span
+            className={`text-[19px] font-bold tracking-tight leading-snug ${
+              readerTheme === "dark"
+                ? "text-slate-100"
+                : readerTheme === "sepia"
+                  ? "text-[#3b2f21]"
+                  : "text-[#111111]"
+            }`}
+          >
             {highlightText(displaySpeaker || "???", searchQuery)}
           </span>
           {(block.affiliation || (isSensei ? "シャーレ" : "")) && (
-            <span className="text-[15px] font-bold text-[#00188f] leading-snug">
+            <span
+              className={`text-[15px] font-bold leading-snug ${
+                readerTheme === "dark"
+                  ? "text-sky-400"
+                  : readerTheme === "sepia"
+                    ? "text-[#7a4b1d]"
+                    : "text-[#00188f]"
+              }`}
+            >
               {highlightText(block.affiliation || (isSensei ? "シャーレ" : ""), searchQuery)}
             </span>
           )}
@@ -980,8 +1045,14 @@ function DialogueBubbleBlock({
         </div>
 
         <div
-          className={`inline-block max-w-[780px] rounded-[7px] text-white px-3.5 py-2 text-[15.5px] leading-[1.55] shadow-sm whitespace-pre-wrap break-words ${
-            isSensei ? "bg-[#4a8ac6]" : "bg-[#4a5a6a]"
+          className={`inline-block max-w-[780px] rounded-[7px] text-white px-3.5 py-2 ${bubbleSizeCls} ${leadingCls} shadow-sm whitespace-pre-wrap break-words ${
+            isSensei
+              ? readerTheme === "sepia"
+                ? "bg-[#3d73a8]"
+                : "bg-[#4a8ac6]"
+              : readerTheme === "sepia"
+                ? "bg-[#5a4a3a]"
+                : "bg-[#4a5a6a]"
           }`}
         >
           {highlightText(formattedText, searchQuery)}
@@ -1135,6 +1206,9 @@ export function StoryBlocks({
   hideSe = true,
   hideBg = false,
   avatarMode = "official",
+  fontSize = "md",
+  lineHeight = "normal",
+  readerTheme = "light",
 }: StoryBlocksProps) {
   const enableContain = blocks.length > 120 && !highlightBlockId;
 
@@ -1156,6 +1230,9 @@ export function StoryBlocks({
                 searchQuery={searchQuery}
                 senseiName={senseiName}
                 avatarMode={avatarMode}
+                fontSize={fontSize}
+                lineHeight={lineHeight}
+                readerTheme={readerTheme}
                 onToggleBookmark={
                   onToggleBookmarkBlock
                     ? () =>
@@ -1208,6 +1285,9 @@ export function StoryBlocks({
                 hideSe={hideSe}
                 hideBg={hideBg}
                 avatarMode={avatarMode}
+                fontSize={fontSize}
+                lineHeight={lineHeight}
+                readerTheme={readerTheme}
               />
             );
           case "momotalk":

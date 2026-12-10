@@ -94,6 +94,7 @@ const TARGET_STUDENTS = [
   { id: 26017, dev: "CH0322", name: "ラナ" },
   { id: 10154, dev: "CH0339", name: "マナミ" },
   { id: 20064, dev: "CH0340", name: "ウララ" },
+  { id: 10155, dev: "CH0327", name: "シミコ（マジカル）" },
 ];
 
 function loadEnvLocal() {

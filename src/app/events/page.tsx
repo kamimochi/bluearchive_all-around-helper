@@ -13,6 +13,7 @@ import {
   loadStoryDatabaseWithCache,
 } from "@/lib/clientDbCache";
 import { SchaleHeader } from "@/components/SchaleHeader";
+import { safeGetItem } from "@/lib/safeStorage";
 
 const MomoTalkWindowModal = dynamic(
   () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
@@ -200,6 +201,7 @@ export default function EventsPage() {
   const detailRef = useRef<HTMLDivElement | null>(null);
 
   const [passcode, setPasscode] = useState<string>("");
+  const [senseiName, setSenseiName] = useState<string>("先生");
   const [db, setDb] = useState<StoryDatabase | null>(null);
 
   // 左ペイン：検索・ソート・詳細フィルター
@@ -264,11 +266,16 @@ export default function EventsPage() {
       setCustomSchedules(loadCustomSchedules());
     }
 
+    const savedSensei = safeGetItem("ba_story_sensei_name");
+    if (savedSensei) {
+      setSenseiName(savedSensei);
+    }
+
     const cached = getCachedDb();
     if (cached.passcode) {
       setPasscode(cached.passcode);
-    } else if (typeof window !== "undefined") {
-      const savedPass = (localStorage.getItem("ba_story_passcode") || "").trim();
+    } else {
+      const savedPass = (safeGetItem("ba_story_passcode") || "").trim();
       if (savedPass) setPasscode(savedPass);
     }
     if (cached.db) {
@@ -1689,11 +1696,7 @@ export default function EventsPage() {
         <MomoTalkWindowModal
           episodes={db.episodes}
           characters={db.characters}
-          senseiName={
-            typeof window !== "undefined"
-              ? localStorage.getItem("ba_story_sensei_name") || "先生"
-              : "先生"
-          }
+          senseiName={senseiName}
           onClose={() => setShowMomoTalkWindow(false)}
           onSelectEpisodeToRead={(epId) => {
             setShowMomoTalkWindow(false);

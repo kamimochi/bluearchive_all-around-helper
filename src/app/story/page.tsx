@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -16,17 +16,12 @@ import {
 } from "@/lib/storyCatalog";
 import { SchaleHeader } from "@/components/SchaleHeader";
 
-const StoryBlocks = dynamic(
-  () => import("@/components/StoryBlocks").then((m) => m.StoryBlocks),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="py-10 text-center text-xs font-bold text-slate-400">
-        ストーリー本文を読み込み中...
-      </div>
-    ),
-  }
-);
+import {
+  StoryBlocks,
+  type ReaderTheme,
+  type StoryFontSize,
+  type StoryLineHeight,
+} from "@/components/StoryBlocks";
 const MomoTalkWindowModal = dynamic(
   () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
   { ssr: false }
@@ -45,6 +40,7 @@ import {
   hasEpisodeBlocksLoaded,
   searchStoriesServer,
 } from "@/lib/clientDbCache";
+import { safeGetItem, safeSetItem } from "@/lib/safeStorage";
 import {
   Home,
   BookOpen,
@@ -67,6 +63,10 @@ import {
   Image as ImageIcon,
   Folder,
   Settings,
+  CheckCircle2,
+  Sun,
+  Moon,
+  BookMarked,
 } from "lucide-react";
 
 interface LineBookmark {
@@ -117,16 +117,23 @@ export default function HomePage() {
   const [showSearchModal, setShowSearchModal] = useState<boolean>(false);
   const [highlightBlockId, setHighlightBlockId] = useState<string | null>(null);
 
-  // お気に入りエピソード ＆ 行しおり（LocalStorage永続化）
+  // お気に入りエピソード ＆ 行しおり ＆ 既読管理（LocalStorage永続化）
   const [favoriteEpIds, setFavoriteEpIds] = useState<string[]>([]);
   const [lineBookmarks, setLineBookmarks] = useState<LineBookmark[]>([]);
+  const [readEpIds, setReadEpIds] = useState<string[]>([]);
+  const readEpIdSet = useMemo(() => new Set(readEpIds), [readEpIds]);
+  const [unreadOnly, setUnreadOnly] = useState<boolean>(false);
   const [showBookmarksPopover, setShowBookmarksPopover] = useState<boolean>(false);
 
-  // 先生名（ユーザー変数）＆ SE非表示設定（デフォルトON＝非表示）
+  // 先生名（ユーザー変数）・表示テーマ・文字サイズ・行間・SE/背景設定
   const [senseiName, setSenseiName] = useState<string>("先生");
   const [hideSe, setHideSe] = useState<boolean>(true);
   const [hideBg, setHideBg] = useState<boolean>(false);
+  const [readerTheme, setReaderTheme] = useState<ReaderTheme>("light");
+  const [fontSize, setFontSize] = useState<StoryFontSize>("md");
+  const [lineHeight, setLineHeight] = useState<StoryLineHeight>("normal");
   const [showSettingsPopover, setShowSettingsPopover] = useState<boolean>(false);
+  const episodeEndSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // イベントストーリーのサブフォルダ（後日談・ミニゲームストーリー）開閉
   const [openEventFolders, setOpenEventFolders] = useState<Record<string, boolean>>({});
@@ -139,20 +146,45 @@ export default function HomePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const savedPass = (localStorage.getItem("ba_story_passcode") || "").trim();
-    const savedFavs = localStorage.getItem("ba_story_favorites");
-    const savedBookmarks = localStorage.getItem("ba_story_line_bookmarks");
-    const savedSensei = localStorage.getItem("ba_story_sensei_name");
-    const savedHideSe = localStorage.getItem("ba_story_hide_se");
+    const savedPass = (safeGetItem("ba_story_passcode") || "").trim();
+    const savedFavs = safeGetItem("ba_story_favorites");
+    const savedBookmarks = safeGetItem("ba_story_line_bookmarks");
+    const savedSensei = safeGetItem("ba_story_sensei_name");
+    const savedHideSe = safeGetItem("ba_story_hide_se");
     if (savedSensei !== null) {
       setSenseiName(savedSensei);
     }
     if (savedHideSe !== null) {
       setHideSe(savedHideSe !== "false");
     }
-    const savedHideBg = localStorage.getItem("ba_story_hide_bg");
+    const savedHideBg = safeGetItem("ba_story_hide_bg");
     if (savedHideBg !== null) {
       setHideBg(savedHideBg === "true");
+    }
+    const savedTheme = safeGetItem("ba_theme");
+    if (savedTheme === "dark" || savedTheme === "sepia" || savedTheme === "light") {
+      setReaderTheme(savedTheme);
+    }
+    const savedFont = safeGetItem("ba_story_font_size");
+    if (savedFont === "sm" || savedFont === "md" || savedFont === "lg" || savedFont === "xl") {
+      setFontSize(savedFont);
+    }
+    const savedLineH = safeGetItem("ba_story_line_height");
+    if (savedLineH === "normal" || savedLineH === "relaxed") {
+      setLineHeight(savedLineH);
+    }
+    const savedReads = safeGetItem("ba_story_read_eps");
+    if (savedReads) {
+      try {
+        const parsed = JSON.parse(savedReads);
+        if (Array.isArray(parsed)) setReadEpIds(parsed);
+      } catch {
+        // ignore
+      }
+    }
+    const urlQ = params.get("q");
+    if (urlQ) {
+      setSearchQuery(urlQ);
     }
     if (savedFavs) {
       try {
@@ -271,12 +303,42 @@ export default function HomePage() {
     }
   };
 
+  const applyTheme = useCallback((nextTheme: ReaderTheme) => {
+    setReaderTheme(nextTheme);
+    safeSetItem("ba_theme", nextTheme);
+    if (typeof document !== "undefined") {
+      const root = document.documentElement;
+      root.classList.remove("dark", "theme-sepia");
+      if (nextTheme === "dark") root.classList.add("dark");
+      else if (nextTheme === "sepia") root.classList.add("theme-sepia");
+    }
+  }, []);
+
+  const markEpisodeRead = useCallback((epId: string) => {
+    setReadEpIds((prev) => {
+      if (prev.includes(epId)) return prev;
+      const next = [...prev, epId];
+      safeSetItem("ba_story_read_eps", JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const toggleReadEpisode = useCallback((epId: string) => {
+    setReadEpIds((prev) => {
+      const next = prev.includes(epId)
+        ? prev.filter((id) => id !== epId)
+        : [...prev, epId];
+      safeSetItem("ba_story_read_eps", JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const toggleFavoriteEpisode = (epId: string) => {
     setFavoriteEpIds((prev) => {
       const next = prev.includes(epId)
         ? prev.filter((id) => id !== epId)
         : [...prev, epId];
-      localStorage.setItem("ba_story_favorites", JSON.stringify(next));
+      safeSetItem("ba_story_favorites", JSON.stringify(next));
       return next;
     });
   };
@@ -301,7 +363,7 @@ export default function HomePage() {
             },
             ...prev,
           ];
-      localStorage.setItem("ba_story_line_bookmarks", JSON.stringify(next));
+      safeSetItem("ba_story_line_bookmarks", JSON.stringify(next));
       return next;
     });
   };
@@ -597,22 +659,42 @@ export default function HomePage() {
   }, [hasDb, currentEpisode?.id, episodeReloadNonce]);
 
   useEffect(() => {
-    if (!currentEpisode || typeof window === "undefined") return;
-    try {
-      localStorage.setItem(
-        "ba_last_read_ep",
-        JSON.stringify({
-          id: currentEpisode.id,
-          title: currentEpisode.title,
-          episodeNumber: currentEpisode.episodeNumber,
-          volume: currentEpisode.volume,
-          category: currentEpisode.category,
-        })
-      );
-    } catch {
-      // ignore
-    }
+    if (!currentEpisode) return;
+    safeSetItem(
+      "ba_last_read_ep",
+      JSON.stringify({
+        id: currentEpisode.id,
+        title: currentEpisode.title,
+        episodeNumber: currentEpisode.episodeNumber,
+        volume: currentEpisode.volume,
+        category: currentEpisode.category,
+      })
+    );
   }, [currentEpisode]);
+
+  useEffect(() => {
+    if (
+      !currentEpisode ||
+      loadingEpisodeId === currentEpisode.id ||
+      !hasEpisodeBlocksLoaded(currentEpisode.id)
+    ) {
+      return;
+    }
+    const el = episodeEndSentinelRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const epId = currentEpisode.id;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          markEpisodeRead(epId);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [currentEpisode, loadingEpisodeId, markEpisodeRead]);
 
   const currentEpIndex = useMemo(() => {
     return categoryEpisodes.findIndex((ep) => ep.id === currentEpisode?.id);
@@ -952,7 +1034,7 @@ export default function HomePage() {
                           onChange={(e) => {
                             const val = e.target.value;
                             setSenseiName(val);
-                            localStorage.setItem("ba_story_sensei_name", val);
+                            safeSetItem("ba_story_sensei_name", val);
                           }}
                           placeholder="先生"
                           className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-sky-500"
@@ -968,7 +1050,7 @@ export default function HomePage() {
                           onClick={() => {
                             const next = !hideSe;
                             setHideSe(next);
-                            localStorage.setItem("ba_story_hide_se", String(next));
+                            safeSetItem("ba_story_hide_se", String(next));
                           }}
                           className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
                             hideSe
@@ -989,7 +1071,7 @@ export default function HomePage() {
                           onClick={() => {
                             const next = !hideBg;
                             setHideBg(next);
-                            localStorage.setItem("ba_story_hide_bg", String(next));
+                            safeSetItem("ba_story_hide_bg", String(next));
                           }}
                           className={`px-2.5 py-2 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
                             hideBg
@@ -1001,6 +1083,91 @@ export default function HomePage() {
                           <ImageIcon className="w-3.5 h-3.5" />
                           背景 {hideBg ? "OFF" : "ON"}
                         </button>
+                      </div>
+
+                      <div>
+                        <div className="font-bold text-slate-600 mb-1.5">表示テーマ</div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { key: "light", label: "ライト", icon: Sun },
+                              { key: "dark", label: "ダーク", icon: Moon },
+                              { key: "sepia", label: "セピア", icon: BookMarked },
+                            ] as const
+                          ).map(({ key, label, icon: Icon }) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => applyTheme(key)}
+                              className={`px-2 py-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                                readerTheme === key
+                                  ? "bg-sky-50 border-[#00aeef] text-[#0284c7]"
+                                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                              }`}
+                            >
+                              <Icon className="w-3 h-3" />
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="font-bold text-slate-600 mb-1.5">文字サイズ</div>
+                        <div className="grid grid-cols-4 gap-1">
+                          {(
+                            [
+                              { key: "sm", label: "小" },
+                              { key: "md", label: "標準" },
+                              { key: "lg", label: "大" },
+                              { key: "xl", label: "特大" },
+                            ] as const
+                          ).map(({ key, label }) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => {
+                                setFontSize(key);
+                                safeSetItem("ba_story_font_size", key);
+                              }}
+                              className={`py-1.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                                fontSize === key
+                                  ? "bg-sky-50 border-[#00aeef] text-[#0284c7]"
+                                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="font-bold text-slate-600 mb-1.5">行間</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { key: "normal", label: "標準" },
+                              { key: "relaxed", label: "広め" },
+                            ] as const
+                          ).map(({ key, label }) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => {
+                                setLineHeight(key);
+                                safeSetItem("ba_story_line_height", key);
+                              }}
+                              className={`py-1.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                                lineHeight === key
+                                  ? "bg-sky-50 border-[#00aeef] text-[#0284c7]"
+                                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1051,6 +1218,25 @@ export default function HomePage() {
                   </button>
                 );
               })}
+            </div>
+
+            {/* 既読状況バー & 未読のみフィルタ */}
+            <div className="px-3 py-1.5 bg-white border-b border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-slate-500 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                既読 {readEpIds.length} / {db.episodes.length}話
+              </span>
+              <button
+                type="button"
+                onClick={() => setUnreadOnly((v) => !v)}
+                className={`px-2 py-0.5 rounded-md border font-bold transition-colors cursor-pointer ${
+                  unreadOnly
+                    ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                    : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {unreadOnly ? "未読のみ表示中" : "未読のみ"}
+              </button>
             </div>
 
             {/* 絞り込み検索バー（絆ストーリー・ミニ・グループ・イベント等で素早く検索可能） */}
@@ -1209,11 +1395,14 @@ export default function HomePage() {
                                             {isChOpen && (
                                               <div className="bg-white border-t border-slate-100 divide-y divide-slate-50">
                                                 {chEpisodes.length > 0 ? (
-                                                  chEpisodes.map((ep) => {
+                                                  chEpisodes
+                                                    .filter((ep) => !unreadOnly || !readEpIdSet.has(ep.id) || ep.id === currentEpisode?.id)
+                                                    .map((ep) => {
                                                     const active =
                                                       ep.id === currentEpisode?.id;
                                                     const isFav =
                                                       favoriteEpIds.includes(ep.id);
+                                                    const isRead = readEpIdSet.has(ep.id);
                                                     return (
                                                       <button
                                                         key={ep.id}
@@ -1235,9 +1424,14 @@ export default function HomePage() {
                                                           </span>
                                                           <span>{ep.title}</span>
                                                         </div>
-                                                        {isFav && (
-                                                          <Star className="w-3 h-3 text-amber-400 fill-current flex-shrink-0" />
-                                                        )}
+                                                        <div className="flex items-center gap-1 flex-shrink-0">
+                                                          {isRead && (
+                                                            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                                                          )}
+                                                          {isFav && (
+                                                            <Star className="w-3 h-3 text-amber-400 fill-current" />
+                                                          )}
+                                                        </div>
                                                       </button>
                                                     );
                                                   })
@@ -1361,9 +1555,12 @@ export default function HomePage() {
 
                           {isOpen && (
                             <div className="bg-slate-50/60 border-t border-slate-100 divide-y divide-slate-100">
-                              {group.episodes.map((ep) => {
+                              {group.episodes
+                                .filter((ep) => !unreadOnly || !readEpIdSet.has(ep.id) || ep.id === currentEpisode?.id)
+                                .map((ep) => {
                                 const active = ep.id === currentEpisode?.id;
                                 const isFav = favoriteEpIds.includes(ep.id);
+                                const isRead = readEpIdSet.has(ep.id);
                                 return (
                                   <button
                                     key={ep.id}
@@ -1387,9 +1584,14 @@ export default function HomePage() {
                                         {ep.title}
                                       </div>
                                     </div>
-                                    {isFav && (
-                                      <Star className="w-3 h-3 text-amber-400 fill-current flex-shrink-0" />
-                                    )}
+                                    <div className="flex items-center gap-1 flex-shrink-0">
+                                      {isRead && (
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                                      )}
+                                      {isFav && (
+                                        <Star className="w-3 h-3 text-amber-400 fill-current" />
+                                      )}
+                                    </div>
                                   </button>
                                 );
                               })}
@@ -1463,8 +1665,11 @@ export default function HomePage() {
                           {isOpen && (
                             <div className="bg-slate-50/60 border-t border-slate-100 divide-y divide-slate-100">
                               {volEps.length > 0 ? (
-                                volEps.map((ep) => {
+                                volEps
+                                  .filter((ep) => !unreadOnly || !readEpIdSet.has(ep.id) || ep.id === currentEpisode?.id)
+                                  .map((ep) => {
                                   const active = ep.id === currentEpisode?.id;
+                                  const isRead = readEpIdSet.has(ep.id);
                                   return (
                                     <button
                                       key={ep.id}
@@ -1474,7 +1679,7 @@ export default function HomePage() {
                                         setHighlightBlockId(null);
                                         setMobileSidebarOpen(false);
                                       }}
-                                      className={`w-full text-left pl-6 pr-3 py-2 text-xs transition-colors flex items-center justify-between ${
+                                      className={`w-full text-left pl-6 pr-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 ${
                                         active
                                           ? "bg-sky-50 border-l-4 border-[#428bca] font-bold text-slate-900"
                                           : "hover:bg-white text-slate-700"
@@ -1486,6 +1691,9 @@ export default function HomePage() {
                                         </span>
                                         {ep.title}
                                       </span>
+                                      {isRead && (
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-500 flex-shrink-0" />
+                                      )}
                                     </button>
                                   );
                                 })
@@ -1553,8 +1761,12 @@ export default function HomePage() {
                     const totalCount = eventCounts[ev.eventId];
 
                     const renderEpButton = (ep: StoryEpisode, indentClass: string) => {
+                      if (unreadOnly && readEpIdSet.has(ep.id) && ep.id !== currentEpisode?.id) {
+                        return null;
+                      }
                       const active = ep.id === currentEpisode?.id;
                       const isFav = favoriteEpIds.includes(ep.id);
+                      const isRead = readEpIdSet.has(ep.id);
                       return (
                         <button
                           key={ep.id}
@@ -1576,9 +1788,14 @@ export default function HomePage() {
                             </span>
                             {ep.title}
                           </span>
-                          {isFav && (
-                            <Star className="w-3 h-3 text-amber-400 fill-current flex-shrink-0" />
-                          )}
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            {isRead && (
+                              <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                            )}
+                            {isFav && (
+                              <Star className="w-3 h-3 text-amber-400 fill-current" />
+                            )}
+                          </div>
                         </button>
                       );
                     };
@@ -1920,6 +2137,22 @@ export default function HomePage() {
                   )}
                   <button
                     type="button"
+                    onClick={() => toggleReadEpisode(currentEpisode.id)}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${
+                      readEpIdSet.has(currentEpisode.id)
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                        : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 ${
+                        readEpIdSet.has(currentEpisode.id) ? "text-emerald-600" : ""
+                      }`}
+                    />
+                    {readEpIdSet.has(currentEpisode.id) ? "既読済み" : "既読にする"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => toggleFavoriteEpisode(currentEpisode.id)}
                     className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 transition-colors ${
                       favoriteEpIds.includes(currentEpisode.id)
@@ -1963,23 +2196,29 @@ export default function HomePage() {
                     </span>
                   </div>
                 ) : (
-                  <StoryBlocks
-                    blocks={currentEpisode.blocks}
-                    assets={db.assets}
-                    characters={db.characters}
-                    highlightBlockId={highlightBlockId}
-                    searchQuery={searchQuery}
-                    bookmarkedBlockIds={currentEpBookmarkedIds}
-                    onToggleBookmarkBlock={toggleBookmarkBlock}
-                    senseiName={senseiName}
-                    hideSe={hideSe}
-                    hideBg={hideBg}
-                  />
+                  <>
+                    <StoryBlocks
+                      blocks={currentEpisode.blocks}
+                      assets={db.assets}
+                      characters={db.characters}
+                      highlightBlockId={highlightBlockId}
+                      searchQuery={searchQuery}
+                      bookmarkedBlockIds={currentEpBookmarkedIds}
+                      onToggleBookmarkBlock={toggleBookmarkBlock}
+                      senseiName={senseiName}
+                      hideSe={hideSe}
+                      hideBg={hideBg}
+                      fontSize={fontSize}
+                      lineHeight={lineHeight}
+                      readerTheme={readerTheme}
+                    />
+                    <div ref={episodeEndSentinelRef} className="h-2" />
+                  </>
                 )}
               </div>
 
               {/* 前後のエピソード移動フッター */}
-              <div className="flex items-center justify-between pt-2 pb-10">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-10">
                 {currentEpIndex > 0 ? (
                   <button
                     type="button"
@@ -1999,10 +2238,24 @@ export default function HomePage() {
                   <div />
                 )}
 
+                <button
+                  type="button"
+                  onClick={() => toggleReadEpisode(currentEpisode.id)}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    readEpIdSet.has(currentEpisode.id)
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-600"
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {readEpIdSet.has(currentEpisode.id) ? "既読済み" : "既読にする"}
+                </button>
+
                 {currentEpIndex >= 0 && currentEpIndex < categoryEpisodes.length - 1 ? (
                   <button
                     type="button"
                     onClick={() => {
+                      markEpisodeRead(currentEpisode.id);
                       selectEpisodeAndSyncTree(categoryEpisodes[currentEpIndex + 1]);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}

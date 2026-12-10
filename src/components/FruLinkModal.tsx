@@ -1,16 +1,16 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Heart,
   Image as ImageIcon,
   Repeat2,
   Search,
+  Loader2,
   X,
   MessageSquare,
 } from "lucide-react";
-import fruLinkRaw from "@/lib/fruLinkCatalog.json";
 import { includesHiragana } from "@/lib/searchQueryParser";
 
 interface FruLinkProfile {
@@ -67,7 +67,31 @@ const ARC_BADGE: Record<FruLinkPost["arc"], { label: string; cls: string }> = {
   ch3: { label: "3章", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
 };
 
-const catalog = fruLinkRaw as FruLinkCatalog;
+const EMPTY_FRULINK_CATALOG: FruLinkCatalog = {
+  title: "",
+  instanceName: "FruLink",
+  adminHandle: "",
+  profiles: {},
+  posts: [],
+};
+let cachedFruLinkCatalog: FruLinkCatalog | null = null;
+let loadingFruLinkPromise: Promise<FruLinkCatalog> | null = null;
+
+function loadFruLinkCatalog(): Promise<FruLinkCatalog> {
+  if (cachedFruLinkCatalog) return Promise.resolve(cachedFruLinkCatalog);
+  if (!loadingFruLinkPromise) {
+    loadingFruLinkPromise = import("@/lib/fruLinkCatalog.json")
+      .then((mod) => {
+        cachedFruLinkCatalog = (mod.default ?? mod) as FruLinkCatalog;
+        return cachedFruLinkCatalog;
+      })
+      .catch((err) => {
+        loadingFruLinkPromise = null;
+        throw err;
+      });
+  }
+  return loadingFruLinkPromise;
+}
 
 export function FruLinkModal({
   open,
@@ -76,9 +100,45 @@ export function FruLinkModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const [catalog, setCatalog] = useState<FruLinkCatalog>(
+    () => cachedFruLinkCatalog ?? EMPTY_FRULINK_CATALOG
+  );
+  const [loadingCatalog, setLoadingCatalog] = useState<boolean>(
+    () => !cachedFruLinkCatalog
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [arcFilter, setArcFilter] = useState<ArcFilter>("all");
   const [query, setQuery] = useState<string>("");
   const [zoomImg, setZoomImg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    if (cachedFruLinkCatalog) {
+      setCatalog(cachedFruLinkCatalog);
+      setLoadingCatalog(false);
+      setLoadError(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingCatalog(true);
+    setLoadError(null);
+    loadFruLinkCatalog()
+      .then((loaded) => {
+        if (!cancelled) {
+          setCatalog(loaded);
+          setLoadingCatalog(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError("フルリンクデータの読み込みに失敗しました。");
+          setLoadingCatalog(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   const threads = useMemo<FruLinkThread[]>(() => {
     const byId = new Map<number, FruLinkPost>();
@@ -116,7 +176,7 @@ export function FruLinkModal({
       root,
       replies: (replyBuckets.get(root.id) || []).sort((a, b) => a.id - b.id),
     }));
-  }, []);
+  }, [catalog]);
 
   const filteredThreads = useMemo(() => {
     const q = query.trim();
@@ -137,7 +197,7 @@ export function FruLinkModal({
         );
       });
     });
-  }, [threads, arcFilter, query]);
+  }, [threads, catalog, arcFilter, query]);
 
   if (!open) return null;
 
@@ -346,7 +406,16 @@ export function FruLinkModal({
 
         {/* タイムライン一覧 */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
-          {filteredThreads.length === 0 ? (
+          {loadingCatalog ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-10 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+              <Loader2 className="w-5 h-5 animate-spin text-[#0284c7]" />
+              <span>フルリンクのアーカイブを読み込み中...</span>
+            </div>
+          ) : loadError ? (
+            <div className="bg-white rounded-xl border border-rose-200 p-8 text-center text-xs text-rose-600">
+              {loadError}
+            </div>
+          ) : filteredThreads.length === 0 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">
               該当するフルリンクの投稿が見つかりませんでした。
             </div>

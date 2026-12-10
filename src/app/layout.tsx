@@ -61,7 +61,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{document.documentElement.classList.remove("dark");localStorage.removeItem("ba_theme")}catch(e){}`,
+            __html: `try{var t=localStorage.getItem("ba_theme");var d=document.documentElement;d.classList.remove("dark","theme-sepia");if(t==="dark"){d.classList.add("dark")}else if(t==="sepia"){d.classList.add("theme-sepia")}}catch(e){}`,
           }}
         />
       </head>

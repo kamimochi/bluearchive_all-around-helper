@@ -1,6 +1,6 @@
 import studentsCatalogRaw from "@/lib/studentsMiniCatalog.json";
 import { toR2AssetUrl } from "@/lib/r2Assets";
-import { fetchCachedJson } from "@/lib/clientDataCache";
+import { fetchCachedJson, withDataVersion } from "@/lib/clientDataCache";
 import type {
   GachaKind,
   ScheduleCatalogData,
@@ -23,7 +23,7 @@ export async function fetchScheduleCatalog(
   if (cachedScheduleCatalog) return cachedScheduleCatalog;
   if (!scheduleCatalogPromise) {
     const fetcher = forceRefresh
-      ? fetch("/data/scheduleCatalog.json", { cache: "no-cache" }).then((r) =>
+      ? fetch(withDataVersion("/data/scheduleCatalog.json"), { cache: "no-cache" }).then((r) =>
           r.ok ? (r.json() as Promise<ScheduleCatalogData>) : null
         )
       : fetchCachedJson<ScheduleCatalogData>("/data/scheduleCatalog.json");

@@ -151,3 +151,31 @@ export function verifyGithubSessionFromHeaders(headers: {
   const token = parseCookieHeader(headers.get("cookie"), SESSION_COOKIE_NAME);
   return verifySignedSessionToken(token);
 }
+
+/** OAuth コールバック先を同一オリジン配下の相対パスに厳密制限する */
+export function sanitizeReturnTo(
+  raw: string | null | undefined,
+  requestOrigin: string,
+  fallback = "/story"
+): string {
+  if (!raw || typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\x00-\x1f\x7f]/.test(trimmed)
+  ) {
+    return fallback;
+  }
+  try {
+    const base = new URL(requestOrigin);
+    const resolved = new URL(trimmed, base.origin);
+    if (resolved.origin !== base.origin || !resolved.pathname.startsWith("/")) {
+      return fallback;
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
+}

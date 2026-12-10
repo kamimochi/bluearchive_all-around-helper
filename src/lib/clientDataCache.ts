@@ -1,4 +1,13 @@
 const jsonPromiseCache = new Map<string, Promise<unknown>>();
+const DATA_VERSION = (process.env.NEXT_PUBLIC_DATA_VERSION || "").trim();
+
+export function withDataVersion(url: string): string {
+  if (!DATA_VERSION || !url.startsWith("/data/")) return url;
+  if (/[?&]v=/.test(url)) return url;
+  return url.includes("?")
+    ? `${url}&v=${encodeURIComponent(DATA_VERSION)}`
+    : `${url}?v=${encodeURIComponent(DATA_VERSION)}`;
+}
 
 /**
  * Shared in-memory cache for static public JSON endpoints (`/data/*.json`).
@@ -6,23 +15,24 @@ const jsonPromiseCache = new Map<string, Promise<unknown>>();
  * Failed responses are evicted from cache so callers can recover cleanly on retry.
  */
 export function fetchCachedJson<T>(url: string): Promise<T | null> {
-  const existing = jsonPromiseCache.get(url);
+  const versionedUrl = withDataVersion(url);
+  const existing = jsonPromiseCache.get(versionedUrl);
   if (existing) {
     return existing as Promise<T | null>;
   }
-  const promise = fetch(url)
+  const promise = fetch(versionedUrl)
     .then(async (res) => {
       if (!res.ok) {
-        jsonPromiseCache.delete(url);
+        jsonPromiseCache.delete(versionedUrl);
         return null;
       }
       return (await res.json()) as T;
     })
     .catch(() => {
-      jsonPromiseCache.delete(url);
+      jsonPromiseCache.delete(versionedUrl);
       return null;
     });
-  jsonPromiseCache.set(url, promise);
+  jsonPromiseCache.set(versionedUrl, promise);
   return promise;
 }
 
@@ -31,17 +41,18 @@ export function fetchCachedJson<T>(url: string): Promise<T | null> {
  * evicting the failed entry from cache so subsequent attempts can retry.
  */
 export function fetchCachedJsonStrict<T>(url: string): Promise<T> {
-  const existing = jsonPromiseCache.get(url);
+  const versionedUrl = withDataVersion(url);
+  const existing = jsonPromiseCache.get(versionedUrl);
   if (existing) {
     return (existing as Promise<T>).then((val) => {
       if (val === null) {
-        jsonPromiseCache.delete(url);
+        jsonPromiseCache.delete(versionedUrl);
         return fetchCachedJsonStrict<T>(url);
       }
       return val;
     });
   }
-  const promise = fetch(url)
+  const promise = fetch(versionedUrl)
     .then(async (res) => {
       if (!res.ok) {
         throw new Error(`${url} HTTP ${res.status}`);
@@ -49,9 +60,9 @@ export function fetchCachedJsonStrict<T>(url: string): Promise<T> {
       return (await res.json()) as T;
     })
     .catch((err) => {
-      jsonPromiseCache.delete(url);
+      jsonPromiseCache.delete(versionedUrl);
       throw err;
     });
-  jsonPromiseCache.set(url, promise);
+  jsonPromiseCache.set(versionedUrl, promise);
   return promise;
 }

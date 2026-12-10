@@ -29,7 +29,61 @@ import {
   type ExpressionOverridesMap,
 } from "@/lib/expressionLabels";
 import { SchaleHeader } from "@/components/SchaleHeader";
-import { StudentOfficialMediaTab } from "@/components/students/StudentOfficialMediaTab";
+import { safeGetItem } from "@/lib/safeStorage";
+import {
+  getStudentCollectionSourceUrl,
+  getStudentCollectionR2Url,
+  COLLECTION_CACHE_BUSTER,
+  BULLET_BG_HEX,
+  ARMOR_BG_HEX,
+  EQUIP_ICON_CODE,
+  getSchoolIconUrl,
+  getRoleIconUrl,
+  getEquipmentInvenIconUrl,
+  getAdaptResultIconUrl,
+  OOPART_CATALOG,
+  getOopartIconUrl,
+  type SkillInfo,
+  type StudentCatalogItem,
+  type VoiceEntry,
+  type StudentVoicesMap,
+} from "@/components/students/types";
+
+const StudentOfficialMediaTab = dynamic(
+  () =>
+    import("@/components/students/StudentOfficialMediaTab").then(
+      (m) => m.StudentOfficialMediaTab
+    ),
+  { ssr: false }
+);
+const StudentProfileTab = dynamic(
+  () =>
+    import("@/components/students/StudentProfileTab").then(
+      (m) => m.StudentProfileTab
+    ),
+  { ssr: false }
+);
+const StudentVoiceTab = dynamic(
+  () =>
+    import("@/components/students/StudentVoiceTab").then(
+      (m) => m.StudentVoiceTab
+    ),
+  { ssr: false }
+);
+const StudentFilterModal = dynamic(
+  () =>
+    import("@/components/students/StudentFilterModal").then(
+      (m) => m.StudentFilterModal
+    ),
+  { ssr: false }
+);
+const StudentTheaterModal = dynamic(
+  () =>
+    import("@/components/students/StudentTheaterModal").then(
+      (m) => m.StudentTheaterModal
+    ),
+  { ssr: false }
+);
 
 const SpineMemorialPlayer = dynamic(
   () => import("@/components/SpineMemorialPlayer").then((m) => m.SpineMemorialPlayer),
@@ -111,21 +165,6 @@ import {
   getBuildPreset,
 } from "@/lib/studentStatCalc";
 
-// R2 serves cache-Control immutable on collection portraits; bump query for refreshed portraits
-const COLLECTION_CACHE_BUSTER: Record<number, string> = {
-  10154: "?v=2",
-  20064: "?v=2",
-};
-
-function getStudentCollectionSourceUrl(studentId: number): string {
-  return `https://schaledb.com/images/student/collection/${studentId}.webp`;
-}
-
-function getStudentCollectionR2Url(studentId: number): string {
-  const suffix = COLLECTION_CACHE_BUSTER[studentId] || "";
-  return `${toR2AssetUrl(getStudentCollectionSourceUrl(studentId))}${suffix}`;
-}
-
 function getStudentCollectionThumbUrl(studentId: number): string {
   const suffix = COLLECTION_CACHE_BUSTER[studentId] || "";
   return `${getFastThumbUrl(getStudentCollectionSourceUrl(studentId), 160, 75)}${suffix}`;
@@ -135,177 +174,6 @@ function getStudentCollectionThumbUrl(studentId: number): string {
 const ROSTER_PORTRAIT_CLASS: Record<number, string> = {
   10144: "object-[50%_78%] group-hover:scale-105",
 };
-
-interface SkillInfo {
-  name: string;
-  desc: string;
-  parameters: string[][];
-  cost: number[] | null;
-  icon: string;
-  buffs?: SkillBuffEffect[];
-}
-
-interface StudentCatalogItem {
-  id: number;
-  defaultOrder: number;
-  pathName: string;
-  devName: string;
-  name: string;
-  rawName: string;
-  baseName: string;
-  familyName: string;
-  personalName: string;
-  familyNameRuby: string;
-  personalNameRuby: string;
-  fullName: string;
-  fullRuby: string;
-  searchTags: string[];
-
-  schoolCode: string;
-  school: string;
-  schoolLong: string;
-  clubCode: string;
-  club: string;
-
-  starGrade: number;
-  isLimitedCode: number;
-  availability: string;
-
-  squadTypeCode: string;
-  squadType: string;
-  tacticRoleCode: string;
-  tacticRole: string;
-  position: string;
-  bulletTypeCode: string;
-  bulletType: string;
-  armorTypeCode: string;
-  armorType: string;
-  weaponType: string;
-  weaponImg: string;
-  cover: boolean;
-
-  streetAdaptation: number;
-  outdoorAdaptation: number;
-  indoorAdaptation: number;
-  streetGrade: string;
-  outdoorGrade: string;
-  indoorGrade: string;
-
-  equipmentCodes: string[];
-  equipment: string[];
-  collectionBG: string;
-  wikiBgFile: string | null;
-
-  schoolYear: string;
-  characterAge: string;
-  ageNum: number | null;
-  birthday: string;
-  birthdayShort: string;
-  birthdaySortVal: number;
-  heightMetric: string;
-  heightCm: number | null;
-  hobby: string;
-  cv: string;
-  illustrator: string;
-  designer: string;
-  gachaQuote: string;
-  profileIntroduction: string;
-
-  stats: {
-    attack1: number;
-    attack100: number;
-    hp1: number;
-    hp100: number;
-    defense1: number;
-    defense100: number;
-    heal1: number;
-    heal100: number;
-    defensePenetration1?: number;
-    defensePenetration100?: number;
-    dodge: number;
-    accuracy: number;
-    critical: number;
-    criticalDamage: number;
-    stability: number;
-    range: number;
-    ammoCount: number;
-    ammoCost: number;
-    regenCost: number;
-  };
-
-  skills: {
-    ex: SkillInfo | null;
-    normal: SkillInfo | null;
-    gearNormal: SkillInfo | null;
-    passive: SkillInfo | null;
-    weaponPassive: SkillInfo | null;
-    sub: SkillInfo | null;
-  };
-
-  weapon: {
-    name: string;
-    desc: string;
-    adaptationType: string;
-    adaptationValue: number;
-    attack1: number;
-    attack100: number;
-    hp1: number;
-    hp100: number;
-    heal1: number;
-    heal100: number;
-    statLevelUpType?: string;
-  } | null;
-
-  hasGear: boolean;
-  gear: {
-    name: string;
-    desc: string;
-    statTypes: string[];
-    statValues: number[];
-    rawStatTypes?: string[];
-    rawStatValues?: number[];
-  } | null;
-
-  favorAlts?: number[];
-  favorStatType?: string[];
-  favorStatValue?: number[][];
-
-  altCount: number;
-  altIds: number[];
-  spineHomeId: string | null;
-  spritePrefix: string;
-  spriteSep: string;
-  expressions: string[];
-  memoryLobbyBGM: {
-    trackNo: number;
-    title: string;
-    artist: string;
-    src: string;
-  } | null;
-  bondStudentId: number;
-  bondEpisodes: {
-    id: string;
-    title: string;
-    episodeNumber: string;
-  }[];
-  appearingEvents: {
-    schaleId: number;
-    name: string;
-    storyEventId: number | null;
-  }[];
-  hardStages?: string[];
-  shops?: string[];
-  ooparts?: number[];
-  __isIndexOnly?: boolean;
-}
-
-interface VoiceEntry {
-  Group: string;
-  AudioClip: string;
-  Transcription?: string;
-}
-
-type StudentVoicesMap = Record<string, Record<string, VoiceEntry[]>>;
 
 // Tuple layout matching scripts/lib/studentsIndexBuilder.mjs
 type StudentIndexTuple = [
@@ -540,58 +408,12 @@ let cachedVoicesPromise: Promise<StudentVoicesMap> | null = null;
 function fetchVoicesCatalog(): Promise<StudentVoicesMap> {
   if (cachedVoicesPromise) return cachedVoicesPromise;
   const originUrl = "https://schaledb.com/data/jp/voice.min.json";
-  cachedVoicesPromise = fetch(`${toR2AssetUrl(originUrl)}?v=2`)
+  cachedVoicesPromise = fetch(`${toR2AssetUrl(originUrl)}?v=3`)
     .then((r) => (r.ok ? r : fetch(toR2MirrorApiUrl(originUrl))))
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}));
   return cachedVoicesPromise;
 }
-
-// Official In-Game Colors & Icon Mappings
-const BULLET_BG_HEX: Record<string, string> = {
-  爆発: "bg-[#b91c1c]",
-  貫通: "bg-[#c27803]",
-  神秘: "bg-[#1e5e94]",
-  振動: "bg-[#8638a8]",
-  分解: "bg-[#0f766e]",
-};
-
-const ARMOR_BG_HEX: Record<string, string> = {
-  軽装備: "bg-[#b91c1c]",
-  重装甲: "bg-[#c27803]",
-  特殊装甲: "bg-[#1e5e94]",
-  弾力装甲: "bg-[#8638a8]",
-  複合装甲: "bg-[#0f766e]",
-};
-
-const ROLE_ICON_CODE: Record<string, string> = {
-  タンク: "Tanker",
-  アタッカー: "DamageDealer",
-  ヒーラー: "Healer",
-  サポーター: "Supporter",
-  "T.S": "Vehicle",
-};
-
-const EQUIP_ICON_CODE: Record<string, string> = {
-  帽子: "Hat",
-  グローブ: "Gloves",
-  シューズ: "Shoes",
-  バッグ: "Bag",
-  バッジ: "Badge",
-  ヘアピン: "Hairpin",
-  お守り: "Charm",
-  腕時計: "Watch",
-  ネックレス: "Necklace",
-};
-
-const GRADE_TO_INDEX: Record<string, number> = {
-  D: 0,
-  C: 1,
-  B: 2,
-  A: 3,
-  S: 4,
-  SS: 5,
-};
 
 const INDEX_TO_GRADE: Record<number, string> = {
   0: "D",
@@ -602,39 +424,11 @@ const INDEX_TO_GRADE: Record<number, string> = {
   5: "SS",
 };
 
-const AVAILABILITY_FILTER_LABELS: { value: string; label: string }[] = [
-  { value: "恒常", label: "通常募集" },
-  { value: "限定", label: "限定募集" },
-  { value: "イベント配布", label: "イベント報酬" },
-  { value: "フェス限定", label: "周年記念募集" },
-  { value: "アーカイブ募集", label: "アーカイブ募集" },
-];
-
-function getSchoolIconUrl(schoolCode: string): string {
-  const normalized = ["Sakugawa", "Other", ""].includes(schoolCode) ? "ETC" : schoolCode;
-  return toR2AssetUrl(`https://schaledb.com/images/schoolicon/${normalized}.png`);
-}
-
-function getRoleIconUrl(roleLabelOrCode: string): string {
-  const code = ROLE_ICON_CODE[roleLabelOrCode] || roleLabelOrCode || "DamageDealer";
-  return toR2AssetUrl(`https://schaledb.com/images/ui/Role_${code}.png`);
-}
-
-function getEquipmentInvenIconUrl(eqNameOrCode: string): string {
-  const code = EQUIP_ICON_CODE[eqNameOrCode] || eqNameOrCode || "Hat";
-  return toR2AssetUrl(`https://schaledb.com/images/ui/Icon_Inven_${code}.png`);
-}
-
 function getEquipmentTierIconUrl(eqNameOrCode: string, tier = 9): string {
   const code = (EQUIP_ICON_CODE[eqNameOrCode] || eqNameOrCode || "hat").toLowerCase();
   return toR2AssetUrl(
     `https://schaledb.com/images/equipment/icon/equipment_icon_${code}_tier${tier}.webp`
   );
-}
-
-function getAdaptResultIconUrl(gradeOrVal: string | number): string {
-  const idx = typeof gradeOrVal === "number" ? Math.min(Math.max(gradeOrVal, 0), 5) : GRADE_TO_INDEX[gradeOrVal] ?? 0;
-  return toR2AssetUrl(`https://schaledb.com/images/ui/Adaptresult${idx}.png`);
 }
 
 function getStatIconUrl(statCode: string): string {
@@ -643,34 +437,7 @@ function getStatIconUrl(statCode: string): string {
   );
 }
 
-const OOPART_CATALOG: { id: number; name: string; icon: string }[] = [
-  { id: 100, name: "ネブラディスク", icon: "item_icon_material_nebra_3" },
-  { id: 110, name: "ファイストス円盤", icon: "item_icon_material_phaistos_3" },
-  { id: 120, name: "ヴォルフスエック鋼鉄", icon: "item_icon_material_wolfsegg_3" },
-  { id: 130, name: "ニムルドレンズ", icon: "item_icon_material_nimrud_3" },
-  { id: 140, name: "マンドレイク", icon: "item_icon_material_mandragora_3" },
-  { id: 150, name: "レヒニッツ写本", icon: "item_icon_material_rohonc_3" },
-  { id: 160, name: "エーテル", icon: "item_icon_material_ether_3" },
-  { id: 170, name: "アンティキティラ装置", icon: "item_icon_material_antikythera_3" },
-  { id: 180, name: "ヴォイニッチ手稿", icon: "item_icon_material_voynich_3" },
-  { id: 190, name: "水晶埴輪", icon: "item_icon_material_crystalhaniwa_3" },
-  { id: 200, name: "トーテムポール", icon: "item_icon_material_totempole_3" },
-  { id: 210, name: "古代の電池", icon: "item_icon_material_baghdad_3" },
-  { id: 220, name: "黄金の布", icon: "item_icon_material_goldenfleece_3" },
-  { id: 230, name: "髪伸び人形", icon: "item_icon_material_kikuko_3" },
-  { id: 240, name: "円盤型ペンダント", icon: "item_icon_material_discocolgante_3" },
-  { id: 250, name: "古代文明のメダル", icon: "item_icon_material_atlantismedal_3" },
-  { id: 260, name: "中空十二面体", icon: "item_icon_material_romandice_3" },
-  { id: 270, name: "黄金シャトル", icon: "item_icon_material_quimbaya_3" },
-  { id: 280, name: "古代ロケット", icon: "item_icon_material_rocket_3" },
-  { id: 290, name: "ミステリーストーン", icon: "item_icon_material_winnistone_3" },
-];
-
 const OOPART_NAME_BY_ID = new Map(OOPART_CATALOG.map((o) => [o.id, o.name]));
-
-function getOopartIconUrl(icon: string): string {
-  return toR2AssetUrl(`https://schaledb.com/images/item/icon/${icon}.webp`);
-}
 
 const LV90_SCALE = calcLevelScale(90);
 
@@ -709,39 +476,7 @@ function renderSkillDesc(skill: SkillInfo, level: number): string {
   return text;
 }
 
-function formatVoiceGroupLabel(group: string): string {
-  const map: Record<string, string> = {
-    UITitleIdle1: "タイトルコール",
-    CharacterGetIdle1: "生徒獲得（ガチャ）",
-    WeaponGetIdle1: "固有武器獲得",
-    UILobbyEnter1: "ロビーログイン 1",
-    UILobbyEnter2: "ロビーログイン 2",
-    UILobbyIdle1: "ロビートーク 1",
-    UILobbyIdle2: "ロビートーク 2",
-    UILobbyIdle3: "ロビートーク 3",
-    UILobbyIdle4: "ロビートーク 4",
-    UILobbyIdle5: "ロビートーク 5",
-    UILobbyUserBDay: "先生の誕生日",
-    UILobbyStudentBDay: "生徒の誕生日",
-    UILobbyNewYear: "新年",
-    UILobbyXmas: "クリスマス",
-    UILobbyHalloween: "ハロウィン",
-    CafeIdle1: "カフェ 1",
-    CafeIdle2: "カフェ 2",
-    CafeIdle3: "カフェ 3",
-    CafeIdle4: "カフェ 4",
-    CafeIdle5: "カフェ 5",
-    Growup1: "レベルアップ 1",
-    Growup2: "レベルアップ 2",
-    Growup3: "レベルアップ 3",
-    Growup4: "レベルアップ 4",
-    RelationshipUp1: "絆ランクアップ 1",
-    RelationshipUp2: "絆ランクアップ 2",
-    RelationshipUp3: "絆ランクアップ 3",
-    RelationshipUp4: "絆ランクアップ 4",
-  };
-  return map[group] || group;
-}
+
 
 export default function StudentsPage() {
   const router = useRouter();
@@ -970,8 +705,8 @@ export default function StudentsPage() {
     const cached = getCachedDb();
     if (cached.passcode) {
       setPasscode(cached.passcode);
-    } else if (typeof window !== "undefined") {
-      const savedPass = (localStorage.getItem("ba_story_passcode") || "").trim();
+    } else {
+      const savedPass = (safeGetItem("ba_story_passcode") || "").trim();
       if (savedPass) setPasscode(savedPass);
     }
     if (cached.db) setDb(cached.db);
@@ -3937,357 +3672,28 @@ export default function StudentsPage() {
 
             {/* TAB 3: Profile, Bio, Alt Costumes & Related Stories/Events */}
             {activeTab === "profile" && (
-              <div className="p-4 sm:p-6 space-y-6">
-                {/* Profile Attributes Grid (Clickable Blue Links for School, Club, Year, Age, Birthday, Height, CV, Illustrator) */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {/* 1. フルネーム */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">フルネーム</span>
-                    <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                      {selectedStudent.fullName} ({selectedStudent.fullRuby || "-"})
-                    </span>
-                  </div>
-
-                  {/* 2. 学園 / 部活 (Clickable Blue Links) */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">学園 / 部活</span>
-                    <div className="flex flex-wrap items-center gap-1 text-xs sm:text-sm font-black mt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleFilterToken(`学園:${selectedStudent.school}`)}
-                        className={`cursor-pointer hover:underline ${
-                          isFilterTokenActive(`学園:${selectedStudent.school}`)
-                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                            : "text-sky-600"
-                        }`}
-                        title={`クリックで「学園:${selectedStudent.school}」を絞り込み（再クリックで解除）`}
-                      >
-                        {selectedStudent.school}
-                      </button>
-                      <span className="text-slate-400">/</span>
-                      <button
-                        type="button"
-                        onClick={() => toggleFilterToken(`部活:${selectedStudent.club}`)}
-                        className={`cursor-pointer hover:underline ${
-                          isFilterTokenActive(`部活:${selectedStudent.club}`)
-                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                            : "text-sky-600"
-                        }`}
-                        title={`クリックで「部活:${selectedStudent.club}」を絞り込み（再クリックで解除）`}
-                      >
-                        {selectedStudent.club}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 3. 学年 / 年齢 (Clickable Blue Links) */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">学年 / 年齢</span>
-                    <div className="flex flex-wrap items-center gap-1 text-xs sm:text-sm font-black mt-0.5">
-                      {selectedStudent.schoolYear && selectedStudent.schoolYear !== "不明" && selectedStudent.schoolYear !== "-" ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleFilterToken(`学年:${selectedStudent.schoolYear}`)}
-                          className={`cursor-pointer hover:underline ${
-                            isFilterTokenActive(`学年:${selectedStudent.schoolYear}`)
-                              ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                              : "text-sky-600"
-                          }`}
-                          title={`クリックで「学年:${selectedStudent.schoolYear}」を絞り込み（再クリックで解除）`}
-                        >
-                          {selectedStudent.schoolYear}
-                        </button>
-                      ) : (
-                        <span className="text-slate-800">{selectedStudent.schoolYear}</span>
-                      )}
-                      <span className="text-slate-400">/</span>
-                      {selectedStudent.ageNum !== null ? (
-                        <button
-                          type="button"
-                          onClick={() => toggleFilterToken(`年齢:${selectedStudent.ageNum}`)}
-                          className={`cursor-pointer hover:underline ${
-                            isFilterTokenActive(`年齢:${selectedStudent.ageNum}`)
-                              ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                              : "text-sky-600"
-                          }`}
-                          title={`クリックで「年齢:${selectedStudent.ageNum}」を絞り込み（再クリックで解除）`}
-                        >
-                          {selectedStudent.characterAge}
-                        </button>
-                      ) : (
-                        <span className="text-slate-800">{selectedStudent.characterAge}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 4. 誕生日 (Clickable Blue Link) */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">誕生日</span>
-                    {selectedStudent.birthday && selectedStudent.birthday !== "不明" && selectedStudent.birthday !== "-" ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleFilterToken(`誕生日:${selectedStudent.birthday}`)}
-                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
-                          isFilterTokenActive(`誕生日:${selectedStudent.birthday}`)
-                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                            : "text-sky-600"
-                        }`}
-                        title={`クリックで「誕生日:${selectedStudent.birthday}」を絞り込み（再クリックで解除）`}
-                      >
-                        {selectedStudent.birthday}
-                      </button>
-                    ) : (
-                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                        {selectedStudent.birthday}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 5. 身長 (Clickable Blue Link) */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">身長</span>
-                    {selectedStudent.heightCm !== null ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleFilterToken(`身長:${selectedStudent.heightCm}`)}
-                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
-                          isFilterTokenActive(`身長:${selectedStudent.heightCm}`)
-                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                            : "text-sky-600"
-                        }`}
-                        title={`クリックで「身長:${selectedStudent.heightCm}」を絞り込み（再クリックで解除）`}
-                      >
-                        {selectedStudent.heightMetric}
-                      </button>
-                    ) : (
-                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                        {selectedStudent.heightMetric}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 6. CV (声優) (Clickable Blue Link) */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">CV (声優)</span>
-                    {selectedStudent.cv && selectedStudent.cv !== "不明" ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleFilterToken(`cv:${selectedStudent.cv}`)}
-                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
-                          isFilterTokenActive(`cv:${selectedStudent.cv}`)
-                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                            : "text-sky-600"
-                        }`}
-                        title={`クリックで「cv:${selectedStudent.cv}」を絞り込み（再クリックで解除）`}
-                      >
-                        {selectedStudent.cv}
-                      </button>
-                    ) : (
-                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                        {selectedStudent.cv}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 7. イラストレーター (Clickable Blue Link) */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">イラストレーター</span>
-                    {selectedStudent.illustrator && selectedStudent.illustrator !== "不明" ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleFilterToken(`絵師:${selectedStudent.illustrator}`)}
-                        className={`text-xs sm:text-sm font-black text-left mt-0.5 cursor-pointer hover:underline ${
-                          isFilterTokenActive(`絵師:${selectedStudent.illustrator}`)
-                            ? "text-sky-700 underline decoration-2 decoration-sky-400"
-                            : "text-sky-600"
-                        }`}
-                        title={`クリックで「絵師:${selectedStudent.illustrator}」を絞り込み（再クリックで解除）`}
-                      >
-                        {selectedStudent.illustrator}
-                      </button>
-                    ) : (
-                      <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                        {selectedStudent.illustrator}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 8. 趣味 */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
-                    <span className="text-[11px] font-bold text-slate-400">趣味</span>
-                    <span className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
-                      {selectedStudent.hobby}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Gacha Quote & Profile Introduction */}
-                <div className="space-y-3">
-                  {selectedStudent.gachaQuote && (
-                    <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200/70 text-xs sm:text-sm text-sky-950 italic font-medium whitespace-pre-wrap">
-                      「{selectedStudent.gachaQuote}」
-                    </div>
-                  )}
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                    <h4 className="text-xs font-black text-slate-500">生徒紹介文</h4>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                      {selectedStudent.profileIntroduction}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Bond Story Episodes Direct Links */}
-                <div className="space-y-2.5">
-                  <h4 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
-                    <Heart className="w-4 h-4 text-pink-500" />
-                    絆ストーリー（モモトークエピソード）
-                  </h4>
-                  {selectedStudent.bondEpisodes.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {selectedStudent.bondEpisodes.map((ep) => (
-                        <Link
-                          key={ep.id}
-                          href={`/story?ep=${encodeURIComponent(ep.id)}`}
-                          className="flex items-center justify-between p-3 rounded-xl bg-white hover:bg-pink-50/60 border border-slate-200 hover:border-pink-300 transition group"
-                        >
-                          <div>
-                            <div className="text-[10px] font-bold text-pink-600">{ep.episodeNumber}</div>
-                            <div className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-pink-700">
-                              {ep.title}
-                            </div>
-                          </div>
-                          <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-pink-600 shrink-0" />
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-400">絆ストーリーデータがありません。</p>
-                  )}
-                </div>
-
-                {/* Appearing Events Links */}
-                <div className="space-y-2.5">
-                  <h4 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-sky-500" />
-                    登場・関連イベント ({selectedStudent.appearingEvents.length}件)
-                  </h4>
-                  {selectedStudent.appearingEvents.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {selectedStudent.appearingEvents.map((ev) => (
-                        <Link
-                          key={ev.schaleId}
-                          href={
-                            ev.storyEventId
-                              ? `/story?eventId=${ev.storyEventId}`
-                              : `/events?eventId=${ev.schaleId}`
-                          }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 text-xs font-bold text-slate-700 hover:text-sky-700 transition"
-                        >
-                          <span>{ev.name}</span>
-                          <ExternalLink className="w-3 h-3 opacity-60" />
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-400">関連イベントの記録はありません。</p>
-                  )}
-                </div>
-              </div>
+              <StudentProfileTab
+                student={selectedStudent}
+                toggleFilterToken={toggleFilterToken}
+                isFilterTokenActive={isFilterTokenActive}
+              />
             )}
 
             {/* TAB 4: Voice Player with Japanese Subtitles */}
             {activeTab === "voice" && (
-              <div className="p-4 sm:p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { id: "Lobby", label: "ロビー・季節" },
-                      { id: "Normal", label: "通常・カフェ・育成・絆" },
-                      { id: "Battle", label: "戦闘・戦術" },
-                      { id: "Event", label: "イベント・特別" },
-                    ].map((vc) => {
-                      const count = (currentVoices[vc.id] || []).length;
-                      const active = voiceCategory === vc.id;
-                      return (
-                        <button
-                          key={vc.id}
-                          type="button"
-                          onClick={() => setVoiceCategory(vc.id as any)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                            active
-                              ? "bg-sky-600 text-white border-sky-600 shadow-xs"
-                              : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {vc.label} ({count})
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVisualMode("spine");
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-pink-600 hover:underline cursor-pointer"
-                  >
-                    <Film className="w-3.5 h-3.5" />
-                    メモロビボイスは上部の「メモロビ」で再生可能
-                  </button>
-                </div>
-
-                {loadingVoices ? (
-                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
-                    <div className="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-xs font-bold">ボイスデータを取得中...</span>
-                  </div>
-                ) : activeVoiceList.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-2.5 max-h-[520px] overflow-y-auto pr-1 scrollbar-thin">
-                    {activeVoiceList.map((v, idx) => {
-                      const isPlaying = playingVoiceClip === v.AudioClip;
-                      return (
-                        <div
-                          key={`${v.Group}-${idx}`}
-                          className={`p-3.5 rounded-xl border transition flex items-start gap-3 ${
-                            isPlaying
-                              ? "bg-sky-50/90 border-sky-400 shadow-xs"
-                              : "bg-white border-slate-200/80 hover:border-sky-200"
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => handlePlayVoice(v.AudioClip)}
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition cursor-pointer ${
-                              isPlaying
-                                ? "bg-sky-600 text-white shadow-sm"
-                                : "bg-slate-100 text-slate-700 hover:bg-sky-500 hover:text-white"
-                            }`}
-                          >
-                            {isPlaying ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-                          </button>
-                          <div className="flex-1 min-w-0 space-y-1">
-                            <div className="text-xs font-black text-sky-700">
-                              {formatVoiceGroupLabel(v.Group)}
-                            </div>
-                            {v.Transcription ? (
-                              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                                {v.Transcription}
-                              </p>
-                            ) : (
-                              <p className="text-xs text-slate-400 italic">（字幕テキストなし）</p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="py-12 text-center text-xs text-slate-400">
-                    このカテゴリのボイスはありません。
-                  </div>
-                )}
-              </div>
+              <StudentVoiceTab
+                currentVoices={currentVoices}
+                voiceCategory={voiceCategory}
+                onChangeCategory={setVoiceCategory}
+                onOpenSpine={() => {
+                  setVisualMode("spine");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                loadingVoices={loadingVoices}
+                activeVoiceList={activeVoiceList}
+                playingVoiceClip={playingVoiceClip}
+                onPlayVoice={handlePlayVoice}
+              />
             )}
 
             {/* TAB 5: Official Media Cards, Banners, Comics & Fankit */}
@@ -4357,1140 +3763,108 @@ export default function StudentsPage() {
 
       {/* Full-Screen Responsive 3-Column Filter Modal (All Filters + 52 Clubs in 1 Screen) */}
       {showFilterDrawer && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
-          onClick={() => setShowFilterDrawer(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="生徒詳細絞り込みフィルター"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[1260px] max-h-[92vh] bg-white rounded-2xl shadow-2xl border border-sky-200 flex flex-col overflow-hidden"
-          >
-            {/* Modal Header + 3-Tab Switcher */}
-            <div className="border-b border-sky-100 bg-sky-50/80 shrink-0">
-              <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-[#163a63]">
-                    <SlidersHorizontal className="w-4 h-4 text-[#00aeef]" />
-                    詳細絞り込みフィルター
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-white border border-sky-200 text-xs font-black text-[#0284c7]">
-                    該当 {filteredStudents.length} / {STUDENTS_CATALOG.length} 人
-                  </span>
-                  {activeFilterCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#2b6cb0] text-white text-[10px] font-black">
-                      選択中 {activeFilterCount}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {activeFilterCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 text-xs font-black transition cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      リセット
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowFilterDrawer(false)}
-                    className="inline-flex items-center gap-1 px-3.5 py-1 rounded-xl bg-[#00aeef] hover:bg-[#0284c7] text-white text-xs font-black shadow-2xs transition cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    完了して閉じる
-                  </button>
-                </div>
-              </div>
-
-              {/* Modal Section Tabs */}
-              <div className="px-4 pb-2 flex flex-wrap items-center gap-1.5">
-                {[
-                  {
-                    key: "basic" as const,
-                    label: "基本・学園・部活",
-                    count: basicFilterCount,
-                  },
-                  {
-                    key: "skills" as const,
-                    label: "EX / NS / PS / SS 性能絞込",
-                    count: skillFilterCount,
-                  },
-                  {
-                    key: "weapon" as const,
-                    label: "固有武器 (★2/★3)・戦地変化",
-                    count: weaponFilterCount,
-                  },
-                ].map((tb) => {
-                  const active = filterModalTab === tb.key;
-                  return (
-                    <button
-                      key={tb.key}
-                      type="button"
-                      onClick={() => setFilterModalTab(tb.key)}
-                      className={`px-3 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition cursor-pointer ${
-                        active
-                          ? "bg-[#163a63] text-white shadow-2xs"
-                          : "bg-white text-slate-700 border border-sky-200 hover:bg-sky-100/70"
-                      }`}
-                    >
-                      <span>{tb.label}</span>
-                      {tb.count > 0 && (
-                        <span
-                          className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                            active
-                              ? "bg-[#00aeef] text-white"
-                              : "bg-sky-100 text-[#0284c7]"
-                          }`}
-                        >
-                          {tb.count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {!isFullCatalogLoaded && (filterModalTab === "skills" || filterModalTab === "weapon") && (
-                  <span className="text-[11px] font-bold text-amber-600 ml-2">
-                    ※ スキル・固有詳細データ読込中...
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {filterModalTab === "basic" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 p-3.5 sm:p-4 overflow-y-auto text-xs">
-              {/* Column 1 (4 cols): Role / Star / Availability / Bullet / Armor / Position / Weapon */}
-              <div className="lg:col-span-4 space-y-2.5">
-                {/* 役割 & ポジション */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <div className="text-[11px] font-black text-slate-700">役割</div>
-                    <div className="flex flex-wrap gap-1">
-                      {(["STRIKER", "SPECIAL"] as const).map((sq) => {
-                        const active = selectedSquadTypes.includes(sq);
-                        return (
-                          <button
-                            key={sq}
-                            type="button"
-                            onClick={() => toggleItem(selectedSquadTypes, sq, setSelectedSquadTypes)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-black italic tracking-wide transition cursor-pointer shadow-2xs ${
-                              active
-                                ? sq === "STRIKER"
-                                  ? "bg-[#d92626] text-white ring-2 ring-rose-300"
-                                  : "bg-[#0073e6] text-white ring-2 ring-sky-300"
-                                : sq === "STRIKER"
-                                ? "bg-[#eef2f6] hover:bg-slate-200 text-[#d92626]"
-                                : "bg-[#eef2f6] hover:bg-slate-200 text-[#0073e6]"
-                            }`}
-                          >
-                            {sq}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-[11px] font-black text-slate-700">ポジション</div>
-                    <div className="flex flex-wrap gap-1">
-                      {(["FRONT", "MIDDLE", "BACK"] as const).map((pos) => {
-                        const active = selectedPositions.includes(pos);
-                        return (
-                          <button
-                            key={pos}
-                            type="button"
-                            onClick={() => toggleItem(selectedPositions, pos, setSelectedPositions)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-black tracking-wide transition cursor-pointer shadow-2xs ${
-                              active
-                                ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                                : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                            }`}
-                          >
-                            {pos}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* クラス (タンク / アタッカー / ヒーラー / サポーター / T.S) */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">クラス</div>
-                  <div className="flex flex-wrap gap-1">
-                    {(["タンク", "アタッカー", "ヒーラー", "サポーター", "T.S"] as const).map((role) => {
-                      const active = selectedRoles.includes(role);
-                      return (
-                        <button
-                          key={role}
-                          type="button"
-                          onClick={() => toggleItem(selectedRoles, role, setSelectedRoles)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          <img
-                            src={getRoleIconUrl(role)}
-                            alt=""
-                            className={`w-3.5 h-3.5 object-contain ${active ? "" : "brightness-0"}`}
-                          />
-                          <span>{role}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* レア度 / 入手方法 */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">レア度 / 入手方法</div>
-                  <div className="flex flex-wrap gap-1">
-                    {[1, 2, 3].map((star) => {
-                      const active = selectedStars.includes(star);
-                      return (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => toggleItem(selectedStars, star, setSelectedStars)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-black tracking-tight transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-amber-300 ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          {"★".repeat(star)}
-                        </button>
-                      );
-                    })}
-                    {AVAILABILITY_FILTER_LABELS.map((av) => {
-                      const active = selectedAvailabilities.includes(av.value);
-                      return (
-                        <button
-                          key={av.value}
-                          type="button"
-                          onClick={() => toggleItem(selectedAvailabilities, av.value, setSelectedAvailabilities)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          {av.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 攻撃タイプ */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">攻撃タイプ</div>
-                  <div className="flex flex-wrap gap-1">
-                    {(["爆発", "貫通", "神秘", "振動"] as const).map((b) => {
-                      const active = selectedBulletTypes.includes(b);
-                      return (
-                        <button
-                          key={b}
-                          type="button"
-                          onClick={() => toggleItem(selectedBulletTypes, b, setSelectedBulletTypes)}
-                          className={`inline-flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          <span
-                            className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                              BULLET_BG_HEX[b] || "bg-slate-700"
-                            }`}
-                          >
-                            <img
-                              src={toR2AssetUrl("https://schaledb.com/images/ui/Type_Attack.png")}
-                              alt=""
-                              className="w-3 h-3 object-contain"
-                            />
-                          </span>
-                          <span>{b}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 防御タイプ */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">防御タイプ</div>
-                  <div className="flex flex-wrap gap-1">
-                    {(["軽装備", "重装甲", "複合装甲", "特殊装甲", "弾力装甲"] as const).map((ar) => {
-                      const active = selectedArmorTypes.includes(ar);
-                      return (
-                        <button
-                          key={ar}
-                          type="button"
-                          onClick={() => toggleItem(selectedArmorTypes, ar, setSelectedArmorTypes)}
-                          className={`inline-flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          <span
-                            className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                              ARMOR_BG_HEX[ar] || "bg-slate-700"
-                            }`}
-                          >
-                            <img
-                              src={toR2AssetUrl("https://schaledb.com/images/ui/Type_Defense.png")}
-                              alt=""
-                              className="w-3 h-3 object-contain"
-                            />
-                          </span>
-                          <span>{ar}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 銃器 (武器種) */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">銃器 (武器種)</div>
-                  <div className="flex flex-wrap gap-1">
-                    {allWeaponTypes.map((wt) => {
-                      const active = selectedWeaponTypes.includes(wt);
-                      return (
-                        <button
-                          key={wt}
-                          type="button"
-                          onClick={() => toggleItem(selectedWeaponTypes, wt, setSelectedWeaponTypes)}
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-black italic transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          {wt}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Column 2 (3 cols): Equipment / Terrain / Alts / School */}
-              <div className="lg:col-span-3 space-y-2.5 lg:border-x lg:border-slate-100 lg:px-3">
-                {/* 装備 / 愛用品 / 遮蔽物 */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">装備 / 愛用品 / 遮蔽物</div>
-                  <div className="flex flex-wrap gap-1">
-                    {allEquipmentTypes.map((eq) => {
-                      const active = selectedEquipments.includes(eq);
-                      return (
-                        <button
-                          key={eq}
-                          type="button"
-                          onClick={() => toggleItem(selectedEquipments, eq, setSelectedEquipments)}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          <img
-                            src={getEquipmentInvenIconUrl(eq)}
-                            alt=""
-                            className={`w-3.5 h-3.5 object-contain ${active ? "" : "brightness-0 opacity-85"}`}
-                          />
-                          <span>{eq}</span>
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => setFilterGear((v) => (v === "yes" ? "all" : "yes"))}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                        filterGear === "yes"
-                          ? "bg-pink-600 text-white ring-2 ring-pink-300"
-                          : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                      }`}
-                    >
-                      <span>愛用品あり</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterCover((v) => (v === "yes" ? "all" : "yes"))}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                        filterCover === "yes"
-                          ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                          : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                      }`}
-                    >
-                      <img
-                        src={toR2AssetUrl("https://schaledb.com/images/ui/Combat_Icon_Cover_Ally.png")}
-                        alt=""
-                        className="w-3.5 h-3.5 object-contain"
-                      />
-                      <span>遮蔽物</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 戦地適性 */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">戦地適性</div>
-                  <div className="space-y-1">
-                    {[
-                      {
-                        key: "Street",
-                        label: "市街地",
-                        icon: toR2AssetUrl("https://schaledb.com/images/ui/Terrain_Street.png"),
-                        state: selectedStreetGrades,
-                        setter: setSelectedStreetGrades,
-                      },
-                      {
-                        key: "Outdoor",
-                        label: "屋外",
-                        icon: toR2AssetUrl("https://schaledb.com/images/ui/Terrain_Outdoor.png"),
-                        state: selectedOutdoorGrades,
-                        setter: setSelectedOutdoorGrades,
-                      },
-                      {
-                        key: "Indoor",
-                        label: "屋内",
-                        icon: toR2AssetUrl("https://schaledb.com/images/ui/Terrain_Indoor.png"),
-                        state: selectedIndoorGrades,
-                        setter: setSelectedIndoorGrades,
-                      },
-                    ].map((ter) => (
-                      <div key={ter.key} className="flex flex-wrap items-center gap-1">
-                        <span
-                          className="inline-flex items-center gap-1 w-14 shrink-0 text-[11px] font-bold text-slate-800"
-                          title={ter.label}
-                        >
-                          <img src={ter.icon} alt="" className="w-4 h-4 object-contain brightness-0 opacity-85" />
-                          <span>{ter.label}</span>
-                        </span>
-                        {(["D", "C", "B", "A", "S"] as const).map((g) => {
-                          const active = ter.state.includes(g);
-                          return (
-                            <button
-                              key={g}
-                              type="button"
-                              onClick={() => toggleItem(ter.state, g, ter.setter)}
-                              className={`inline-flex items-center gap-0.5 pl-1 pr-1.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                                active
-                                  ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                                  : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                              }`}
-                            >
-                              <img
-                                src={getAdaptResultIconUrl(g)}
-                                alt={g}
-                                className="w-3.5 h-3.5 object-contain"
-                              />
-                              <span>{g}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 衣装違いの数 */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-1 flex-wrap">
-                    <span className="text-[11px] font-black text-slate-700">衣装違いの数</span>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <label className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 cursor-pointer hover:text-slate-900">
-                        <input
-                          type="checkbox"
-                          checked={hideCostumeAlts}
-                          onChange={(e) => setHideCostumeAlts(e.target.checked)}
-                          className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                        />
-                        <span>衣装違い非表示</span>
-                      </label>
-                      <label className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-600 cursor-pointer hover:text-slate-900">
-                        <input
-                          type="checkbox"
-                          checked={groupByBaseStudent}
-                          onChange={(e) => setGroupByBaseStudent(e.target.checked)}
-                          className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                        />
-                        <span>同一生徒をまとめる</span>
-                      </label>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {[
-                      { key: "0", label: "0着" },
-                      { key: "1", label: "1着" },
-                      { key: "2", label: "2着" },
-                      { key: "3+", label: "3着以上" },
-                    ].map((item) => {
-                      const active = selectedAltCounts.includes(item.key);
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => toggleItem(selectedAltCounts, item.key, setSelectedAltCounts)}
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 学園 */}
-                <div className="space-y-1">
-                  <div className="text-[11px] font-black text-slate-700">学園</div>
-                  <div className="flex flex-wrap gap-1">
-                    {allSchoolEntries.map(({ school, schoolCode }) => {
-                      const active = selectedSchools.includes(school);
-                      return (
-                        <button
-                          key={school}
-                          type="button"
-                          onClick={() => toggleItem(selectedSchools, school, setSelectedSchools)}
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                            active
-                              ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300"
-                              : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                          }`}
-                        >
-                          <img
-                            src={getSchoolIconUrl(schoolCode)}
-                            alt=""
-                            className={`w-3.5 h-3.5 object-contain ${active ? "" : "brightness-0 opacity-85"}`}
-                          />
-                          <span>{school}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Column 3 (5 cols): All Clubs visible together on the same screen */}
-              <div className="lg:col-span-5 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-black text-slate-700">
-                      部活 ({allClubs.length})
-                    </span>
-                    {schoolClubSet.size > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">
-                        選択学園を先頭表示
-                      </span>
-                    )}
-                    {selectedClubs.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedClubs([])}
-                        className="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer"
-                      >
-                        クリア ({selectedClubs.length})
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative w-40 sm:w-44">
-                    <Search className="w-3 h-3 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={clubFilterQuery}
-                      onChange={(e) => setClubFilterQuery(e.target.value)}
-                      placeholder="部活名で絞込..."
-                      className="w-full pl-6 pr-5 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-[11px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#00aeef]"
-                    />
-                    {clubFilterQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setClubFilterQuery("")}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1 p-2 bg-slate-50/80 rounded-xl border border-slate-200/80">
-                  {displayedClubs.map((cl) => {
-                    const active = selectedClubs.includes(cl);
-                    const isSchoolMatch = schoolClubSet.has(cl);
-                    return (
-                      <button
-                        key={cl}
-                        type="button"
-                        onClick={() => toggleItem(selectedClubs, cl, setSelectedClubs)}
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                          active
-                            ? "bg-[#2b6cb0] text-white ring-2 ring-sky-300 shadow-2xs"
-                            : isSchoolMatch
-                            ? "bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300"
-                            : "bg-white hover:bg-slate-200 text-slate-800 border border-slate-200/70"
-                        }`}
-                      >
-                        {cl}
-                      </button>
-                    );
-                  })}
-                  {displayedClubs.length === 0 && (
-                    <span className="text-[11px] text-slate-400 py-2">
-                      該当する部活がありません
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Full-width row: 使用するオーパーツ (20種) */}
-              <div className="lg:col-span-12 border-t border-slate-100 pt-2.5 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-black text-slate-700">
-                      使用するオーパーツ ({OOPART_CATALOG.length}種)
-                    </span>
-                    <div className="inline-flex items-center rounded-full bg-slate-100 p-0.5 border border-slate-200/80">
-                      {(["or", "and"] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setOopartMatchMode(m)}
-                          className={`px-2 py-0.2 rounded-full text-[10px] font-black uppercase transition cursor-pointer ${
-                            oopartMatchMode === m
-                              ? "bg-[#2b6cb0] text-white shadow-2xs"
-                              : "text-slate-500 hover:text-slate-800"
-                          }`}
-                        >
-                          {m === "or" ? "いずれか (OR)" : "両方一致 (AND)"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {selectedOoparts.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedOoparts([])}
-                      className="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer"
-                    >
-                      クリア ({selectedOoparts.length})
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {OOPART_CATALOG.map((oop) => {
-                    const active = selectedOoparts.includes(oop.id);
-                    return (
-                      <button
-                        key={oop.id}
-                        type="button"
-                        onClick={() => toggleItem(selectedOoparts, oop.id, setSelectedOoparts)}
-                        className={`inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shadow-2xs ${
-                          active
-                            ? "bg-amber-600 text-white ring-2 ring-amber-300"
-                            : "bg-[#eef2f6] hover:bg-slate-200 text-slate-900"
-                        }`}
-                      >
-                        <img
-                          src={getOopartIconUrl(oop.icon)}
-                          alt=""
-                          onError={(e) => {
-                            const img = e.currentTarget as HTMLImageElement;
-                            if (!img.dataset.fb) {
-                              img.dataset.fb = "1";
-                              img.src = toR2MirrorApiUrl(
-                                `https://schaledb.com/images/item/icon/${oop.icon}.webp`
-                              );
-                            }
-                          }}
-                          className="w-4 h-4 object-contain shrink-0"
-                        />
-                        <span>{oop.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-            )}
-
-            {/* Tab 2: EX / NS / PS / SS Performance + Target + Structured Tags */}
-            {filterModalTab === "skills" && (() => {
-              const effCounts = new Map<SkillEffectTag, number>();
-              const activeSlotsList: SkillSlotKey[] =
-                selectedSkillSlots.length > 0
-                  ? selectedSkillSlots
-                  : ["ex", "normal", "passive", "sub"];
-              for (const tag of SKILL_EFFECT_ORDER) effCounts.set(tag, 0);
-              for (const st of STUDENTS_CATALOG) {
-                const cap = studentCapabilitiesMap.get(st.id);
-                if (!cap) continue;
-                const slotSeen = new Set<SkillEffectTag>();
-                for (const s of activeSlotsList) {
-                  for (const e of cap.slots[s].effects) slotSeen.add(e);
-                }
-                for (const e of slotSeen) effCounts.set(e, (effCounts.get(e) || 0) + 1);
-              }
-
-              return (
-                <div className="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs">
-                  {/* Row 1: Slot + Target + EX Cost + Match Mode */}
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 rounded-xl bg-sky-50/60 border border-sky-200/80">
-                    <div className="lg:col-span-4 space-y-1.5">
-                      <div className="text-[11px] font-black text-slate-800">
-                        ① 対象スキル枠 <span className="text-slate-400 font-semibold">(未選択で全枠)</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {SKILL_SLOT_OPTIONS.map((sl) => {
-                          const active = selectedSkillSlots.includes(sl.key);
-                          return (
-                            <button
-                              key={sl.key}
-                              type="button"
-                              onClick={() => toggleItem(selectedSkillSlots, sl.key, setSelectedSkillSlots)}
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-black transition cursor-pointer ${
-                                active
-                                  ? `${sl.badgeCls} ring-2 ring-sky-300 shadow-2xs`
-                                  : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
-                              }`}
-                            >
-                              {sl.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="lg:col-span-5 space-y-1.5">
-                      <div className="text-[11px] font-black text-slate-800">
-                        ② 対象 (自分 / 味方 / 敵)
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {TARGET_OPTIONS.map((tgt) => {
-                          const active = selectedSkillTargets.includes(tgt.key);
-                          return (
-                            <button
-                              key={tgt.key}
-                              type="button"
-                              title={tgt.desc}
-                              onClick={() => toggleItem(selectedSkillTargets, tgt.key, setSelectedSkillTargets)}
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                active
-                                  ? "bg-indigo-600 text-white ring-2 ring-indigo-300 shadow-2xs"
-                                  : "bg-white hover:bg-indigo-50 text-slate-800 border border-slate-200"
-                              }`}
-                            >
-                              {tgt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="lg:col-span-3 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black text-slate-800">③ EXコスト ＆ 一致条件</span>
-                        <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-black">
-                          {(["and", "or"] as const).map((m) => (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => setSkillMatchMode(m)}
-                              className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                                skillMatchMode === m
-                                  ? "bg-[#163a63] text-white"
-                                  : "text-slate-500 hover:text-slate-800"
-                              }`}
-                            >
-                              {m.toUpperCase()}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {[
-                          { key: "2-", label: "2以下" },
-                          { key: "3", label: "3" },
-                          { key: "4", label: "4" },
-                          { key: "5", label: "5" },
-                          { key: "6+", label: "6以上" },
-                        ].map((cb) => {
-                          const active = selectedExCosts.includes(cb.key);
-                          return (
-                            <button
-                              key={cb.key}
-                              type="button"
-                              onClick={() => toggleItem(selectedExCosts, cb.key, setSelectedExCosts)}
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-black transition cursor-pointer ${
-                                active
-                                  ? "bg-slate-900 text-amber-300 ring-2 ring-amber-300"
-                                  : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
-                              }`}
-                            >
-                              {cb.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 2: 4-Group Structured Effect Tags */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {SKILL_EFFECT_GROUP_META.map((grp) => {
-                      const tags = SKILL_EFFECT_ORDER.filter(
-                        (k) => SKILL_EFFECT_META[k].group === grp.key
-                      );
-                      return (
-                        <div
-                          key={grp.key}
-                          className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2"
-                        >
-                          <div className={`text-[11px] font-black ${grp.headerCls}`}>
-                            {grp.label}
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {tags.map((tagKey) => {
-                              const meta = SKILL_EFFECT_META[tagKey];
-                              const active = selectedSkillEffects.includes(tagKey);
-                              const cnt = effCounts.get(tagKey) || 0;
-                              return (
-                                <button
-                                  key={tagKey}
-                                  type="button"
-                                  onClick={() => toggleItem(selectedSkillEffects, tagKey, setSelectedSkillEffects)}
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold border transition cursor-pointer inline-flex items-center gap-1 ${
-                                    active
-                                      ? "bg-[#2b6cb0] text-white border-[#2b6cb0] ring-2 ring-sky-300 shadow-2xs"
-                                      : `${meta.pillCls} hover:brightness-95`
-                                  }`}
-                                >
-                                  <span>{meta.label}</span>
-                                  <span
-                                    className={`text-[9.5px] font-mono ${
-                                      active ? "text-sky-200" : "opacity-65"
-                                    }`}
-                                  >
-                                    {cnt}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Tab 3: Unique Weapon ★2 / ★3 & Terrain Upgrade Ultra-Detailed Search */}
-            {filterModalTab === "weapon" && (() => {
-              const transCounts = new Map<string, number>();
-              const ps2Counts = new Map<string, number>();
-              for (const tr of WEAPON_TERRAIN_TRANSITIONS) transCounts.set(tr, 0);
-              for (const stName of PS2_STAT_OPTIONS) ps2Counts.set(stName, 0);
-              for (const st of STUDENTS_CATALOG) {
-                const cap = studentCapabilitiesMap.get(st.id);
-                if (!cap) continue;
-                if (cap.weapon3.transition) {
-                  transCounts.set(
-                    cap.weapon3.transition,
-                    (transCounts.get(cap.weapon3.transition) || 0) + 1
-                  );
-                }
-                for (const stat of cap.weapon2.allAffectedStats) {
-                  ps2Counts.set(stat, (ps2Counts.get(stat) || 0) + 1);
-                }
-              }
-
-              return (
-                <div className="p-3.5 sm:p-4 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-3.5 text-xs">
-                  {/* Left: Weapon ★3 Terrain Transitions & Post-Weapon Grades */}
-                  <div className="lg:col-span-6 space-y-3 p-3 rounded-xl bg-violet-50/40 border border-violet-200/80">
-                    <div className="text-xs font-black text-violet-900 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-violet-600" />
-                      固有武器 ★3 解放時：戦地適性の変化詳細
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="text-[11px] font-black text-slate-700">
-                        変化パターン別 (強化前 → ★3強化後)
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {WEAPON_TERRAIN_TRANSITIONS.map((tr) => {
-                          const active = selectedWeaponTransitions.includes(tr);
-                          return (
-                            <button
-                              key={tr}
-                              type="button"
-                              onClick={() =>
-                                toggleItem(selectedWeaponTransitions, tr, setSelectedWeaponTransitions)
-                              }
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-black transition cursor-pointer inline-flex items-center gap-1 ${
-                                active
-                                  ? "bg-violet-600 text-white ring-2 ring-violet-300 shadow-2xs"
-                                  : "bg-white hover:bg-violet-100/70 text-slate-800 border border-violet-200"
-                              }`}
-                            >
-                              <span>{tr}</span>
-                              <span className={`text-[10px] font-mono ${active ? "text-violet-200" : "text-slate-400"}`}>
-                                ({transCounts.get(tr) || 0})
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="space-y-1">
-                        <div className="text-[11px] font-black text-slate-700">強化される戦地</div>
-                        <div className="flex flex-wrap gap-1">
-                          {(
-                            [
-                              { key: "Street", label: "市街地" },
-                              { key: "Outdoor", label: "屋外" },
-                              { key: "Indoor", label: "屋内" },
-                            ] as const
-                          ).map((wt) => {
-                            const active = selectedWeaponTerrains.includes(wt.key);
-                            return (
-                              <button
-                                key={wt.key}
-                                type="button"
-                                onClick={() =>
-                                  toggleItem(selectedWeaponTerrains, wt.key, setSelectedWeaponTerrains)
-                                }
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                  active
-                                    ? "bg-violet-600 text-white ring-2 ring-violet-300"
-                                    : "bg-white hover:bg-violet-100 text-slate-800 border border-slate-200"
-                                }`}
-                              >
-                                {wt.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="text-[11px] font-black text-slate-700">上昇段階幅</div>
-                        <div className="flex flex-wrap gap-1">
-                          {[
-                            { val: 1, label: "+1段階 (通常)" },
-                            { val: 2, label: "+2段階 (D→B / C→A等)" },
-                          ].map((dl) => {
-                            const active = selectedWeaponDeltas.includes(dl.val);
-                            return (
-                              <button
-                                key={dl.val}
-                                type="button"
-                                onClick={() => toggleItem(selectedWeaponDeltas, dl.val, setSelectedWeaponDeltas)}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                  active
-                                    ? "bg-violet-600 text-white ring-2 ring-violet-300"
-                                    : "bg-white hover:bg-violet-100 text-slate-800 border border-slate-200"
-                                }`}
-                              >
-                                {dl.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5 pt-1 border-t border-violet-200/70">
-                      <div className="text-[11px] font-black text-slate-700">
-                        固有★3強化後の最終戦地適性 (SS含む)
-                      </div>
-                      {[
-                        {
-                          label: "市街地 (後)",
-                          state: selectedWeaponFinalStreet,
-                          setter: setSelectedWeaponFinalStreet,
-                        },
-                        {
-                          label: "屋外 (後)",
-                          state: selectedWeaponFinalOutdoor,
-                          setter: setSelectedWeaponFinalOutdoor,
-                        },
-                        {
-                          label: "屋内 (後)",
-                          state: selectedWeaponFinalIndoor,
-                          setter: setSelectedWeaponFinalIndoor,
-                        },
-                      ].map((row) => (
-                        <div key={row.label} className="flex flex-wrap items-center gap-1">
-                          <span className="w-16 text-[11px] font-bold text-slate-700 shrink-0">
-                            {row.label}
-                          </span>
-                          {(["B", "A", "S", "SS"] as const).map((g) => {
-                            const active = row.state.includes(g);
-                            return (
-                              <button
-                                key={g}
-                                type="button"
-                                onClick={() => toggleItem(row.state, g, row.setter)}
-                                className={`inline-flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                  active
-                                    ? "bg-violet-600 text-white ring-2 ring-violet-300"
-                                    : "bg-white hover:bg-violet-100 text-slate-800 border border-slate-200"
-                                }`}
-                              >
-                                <img
-                                  src={getAdaptResultIconUrl(g)}
-                                  alt={g}
-                                  className="w-3.5 h-3.5 object-contain"
-                                />
-                                <span>{g}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Right: Weapon ★2 PS+ & 愛用品T2 NS+ Detailed Stat Changes */}
-                  <div className="lg:col-span-6 space-y-3 p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/80">
-                    <div className="text-xs font-black text-indigo-900">
-                      固有武器 ★2 (PS+) ＆ 愛用品T2 (NS+) 変化内容
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="text-[11px] font-black text-slate-700">変化タイプ</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => toggleItem(selectedPs2ChangeKinds, "add_new", setSelectedPs2ChangeKinds)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                            selectedPs2ChangeKinds.includes("add_new")
-                              ? "bg-emerald-600 text-white ring-2 ring-emerald-300"
-                              : "bg-white hover:bg-emerald-50 text-slate-800 border border-slate-200"
-                          }`}
-                        >
-                          PS+で新効果を追加
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleItem(selectedPs2ChangeKinds, "boost_existing", setSelectedPs2ChangeKinds)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                            selectedPs2ChangeKinds.includes("boost_existing")
-                              ? "bg-indigo-600 text-white ring-2 ring-indigo-300"
-                              : "bg-white hover:bg-indigo-50 text-slate-800 border border-slate-200"
-                          }`}
-                        >
-                          PSの既存効果を強化
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFilterGearNsPlusOnly((v) => !v)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                            filterGearNsPlusOnly
-                              ? "bg-pink-600 text-white ring-2 ring-pink-300"
-                              : "bg-white hover:bg-pink-50 text-slate-800 border border-slate-200"
-                          }`}
-                        >
-                          愛用品T2 (NS+) 強化あり
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] font-black text-slate-700">
-                        PS+ (固有★2) で追加・強化されるステータス (AND絞込)
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {PS2_STAT_OPTIONS.map((stat) => {
-                          const active = selectedPs2Stats.includes(stat);
-                          const cnt = ps2Counts.get(stat) || 0;
-                          return (
-                            <button
-                              key={stat}
-                              type="button"
-                              onClick={() => toggleItem(selectedPs2Stats, stat, setSelectedPs2Stats)}
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer inline-flex items-center gap-1 ${
-                                active
-                                  ? "bg-indigo-600 text-white ring-2 ring-indigo-300 shadow-2xs"
-                                  : "bg-white hover:bg-indigo-50 text-slate-800 border border-slate-200"
-                              }`}
-                            >
-                              <span>{stat}</span>
-                              <span className={`text-[9.5px] font-mono ${active ? "text-indigo-200" : "text-slate-400"}`}>
-                                {cnt}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
+        <StudentFilterModal
+          studentsCatalog={STUDENTS_CATALOG}
+          filteredCount={filteredStudents.length}
+          activeFilterCount={activeFilterCount}
+          basicFilterCount={basicFilterCount}
+          skillFilterCount={skillFilterCount}
+          weaponFilterCount={weaponFilterCount}
+          isFullCatalogLoaded={isFullCatalogLoaded}
+          studentCapabilitiesMap={studentCapabilitiesMap}
+          onClose={() => setShowFilterDrawer(false)}
+          resetAllFilters={resetAllFilters}
+          filterModalTab={filterModalTab}
+          setFilterModalTab={setFilterModalTab}
+          allSchoolEntries={allSchoolEntries}
+          allClubs={allClubs}
+          displayedClubs={displayedClubs}
+          schoolClubSet={schoolClubSet}
+          allWeaponTypes={allWeaponTypes}
+          allEquipmentTypes={allEquipmentTypes}
+          clubFilterQuery={clubFilterQuery}
+          setClubFilterQuery={setClubFilterQuery}
+          selectedSquadTypes={selectedSquadTypes}
+          setSelectedSquadTypes={setSelectedSquadTypes}
+          selectedPositions={selectedPositions}
+          setSelectedPositions={setSelectedPositions}
+          selectedRoles={selectedRoles}
+          setSelectedRoles={setSelectedRoles}
+          selectedStars={selectedStars}
+          setSelectedStars={setSelectedStars}
+          selectedAvailabilities={selectedAvailabilities}
+          setSelectedAvailabilities={setSelectedAvailabilities}
+          selectedBulletTypes={selectedBulletTypes}
+          setSelectedBulletTypes={setSelectedBulletTypes}
+          selectedArmorTypes={selectedArmorTypes}
+          setSelectedArmorTypes={setSelectedArmorTypes}
+          selectedWeaponTypes={selectedWeaponTypes}
+          setSelectedWeaponTypes={setSelectedWeaponTypes}
+          selectedEquipments={selectedEquipments}
+          setSelectedEquipments={setSelectedEquipments}
+          filterGear={filterGear}
+          setFilterGear={setFilterGear}
+          filterCover={filterCover}
+          setFilterCover={setFilterCover}
+          selectedStreetGrades={selectedStreetGrades}
+          setSelectedStreetGrades={setSelectedStreetGrades}
+          selectedOutdoorGrades={selectedOutdoorGrades}
+          setSelectedOutdoorGrades={setSelectedOutdoorGrades}
+          selectedIndoorGrades={selectedIndoorGrades}
+          setSelectedIndoorGrades={setSelectedIndoorGrades}
+          hideCostumeAlts={hideCostumeAlts}
+          setHideCostumeAlts={setHideCostumeAlts}
+          groupByBaseStudent={groupByBaseStudent}
+          setGroupByBaseStudent={setGroupByBaseStudent}
+          selectedAltCounts={selectedAltCounts}
+          setSelectedAltCounts={setSelectedAltCounts}
+          selectedSchools={selectedSchools}
+          setSelectedSchools={setSelectedSchools}
+          selectedClubs={selectedClubs}
+          setSelectedClubs={setSelectedClubs}
+          selectedOoparts={selectedOoparts}
+          setSelectedOoparts={setSelectedOoparts}
+          oopartMatchMode={oopartMatchMode}
+          setOopartMatchMode={setOopartMatchMode}
+          selectedSkillSlots={selectedSkillSlots}
+          setSelectedSkillSlots={setSelectedSkillSlots}
+          selectedSkillTargets={selectedSkillTargets}
+          setSelectedSkillTargets={setSelectedSkillTargets}
+          selectedSkillEffects={selectedSkillEffects}
+          setSelectedSkillEffects={setSelectedSkillEffects}
+          skillMatchMode={skillMatchMode}
+          setSkillMatchMode={setSkillMatchMode}
+          selectedExCosts={selectedExCosts}
+          setSelectedExCosts={setSelectedExCosts}
+          selectedWeaponTransitions={selectedWeaponTransitions}
+          setSelectedWeaponTransitions={setSelectedWeaponTransitions}
+          selectedWeaponTerrains={selectedWeaponTerrains}
+          setSelectedWeaponTerrains={setSelectedWeaponTerrains}
+          selectedWeaponDeltas={selectedWeaponDeltas}
+          setSelectedWeaponDeltas={setSelectedWeaponDeltas}
+          selectedWeaponFinalStreet={selectedWeaponFinalStreet}
+          setSelectedWeaponFinalStreet={setSelectedWeaponFinalStreet}
+          selectedWeaponFinalOutdoor={selectedWeaponFinalOutdoor}
+          setSelectedWeaponFinalOutdoor={setSelectedWeaponFinalOutdoor}
+          selectedWeaponFinalIndoor={selectedWeaponFinalIndoor}
+          setSelectedWeaponFinalIndoor={setSelectedWeaponFinalIndoor}
+          selectedPs2ChangeKinds={selectedPs2ChangeKinds}
+          setSelectedPs2ChangeKinds={setSelectedPs2ChangeKinds}
+          filterGearNsPlusOnly={filterGearNsPlusOnly}
+          setFilterGearNsPlusOnly={setFilterGearNsPlusOnly}
+          selectedPs2Stats={selectedPs2Stats}
+          setSelectedPs2Stats={setSelectedPs2Stats}
+        />
       )}
 
       {/* Grand Fullscreen Theater Modal (大画面シアターモード) */}
       {showTheaterModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 flex flex-col p-3 sm:p-6">
-          <div className="flex items-center justify-between gap-4 pb-3 text-white">
-            <div className="flex items-center gap-3">
-              <img
-                src={getStudentCollectionR2Url(selectedStudent.id)}
-                alt={selectedStudent.name}
-                onError={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  const fb = toR2AssetUrl(
-                    `https://schaledb.com/images/student/icon/${selectedStudent.id}.webp`
-                  );
-                  if (img.src !== fb) img.src = fb;
-                }}
-                className="w-10 h-10 rounded-xl object-cover object-center border border-sky-400/50"
-              />
-              <div>
-                <h2 className="text-base sm:text-lg font-black flex items-center gap-2">
-                  <span>{selectedStudent.name}</span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
-                    シアターモード
-                  </span>
-                </h2>
-                <p className="text-xs text-slate-400">
-                  {selectedStudent.schoolLong} / {selectedStudent.club} （CV: {selectedStudent.cv}）
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowTheaterModal(false)}
-              className="p-2 rounded-xl bg-white/10 hover:bg-rose-600 text-white transition cursor-pointer"
-              title="シアターモードを閉じる"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="flex-1 min-h-0">{renderShowcaseContent(true)}</div>
-        </div>
+        <StudentTheaterModal
+          student={selectedStudent}
+          onClose={() => setShowTheaterModal(false)}
+        >
+          {renderShowcaseContent(true)}
+        </StudentTheaterModal>
       )}
 
       {/* MomoTalk Window Modal */}

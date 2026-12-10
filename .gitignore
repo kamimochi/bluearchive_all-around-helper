@@ -12,3 +12,4 @@ data/stories.json.gz
 data/stories-index.json.gz
 data/episode-shards
 .vercel
+docs/.obsidian/

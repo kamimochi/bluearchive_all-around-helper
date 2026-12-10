@@ -29,6 +29,8 @@ export function isR2AssetUrl(url: string): boolean {
   return Boolean(url && url.startsWith(R2_PUBLIC_BASE_URL + "/"));
 }
 
+const ALLOWED_THUMB_WIDTHS = new Set([160, 220, 360]);
+
 export function normalizeThumbWidthBucket(widthPx = 180): 160 | 220 | 360 {
   if (widthPx <= 180) return 160;
   if (widthPx <= 260) return 220;
@@ -133,7 +135,8 @@ export function resolveOriginUrlFromR2Key(
 
   const thumbMatch = r2Key.match(/^thumbs\/w(\d+)\/(.+)\.webp$/);
   if (thumbMatch) {
-    const thumbWidth = Number(thumbMatch[1]) || 220;
+    const thumbWidth = Number(thumbMatch[1]);
+    if (!ALLOWED_THUMB_WIDTHS.has(thumbWidth)) return null;
     const innerKey = thumbMatch[2];
     if (innerKey.startsWith("thumbs/")) return null;
     const innerOrigin = resolveOriginUrlFromR2Key(innerKey);

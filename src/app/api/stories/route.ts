@@ -68,6 +68,8 @@ let cachedIndexObject: StoryDatabase | null = null;
 let cachedIndexJsonGzip: Buffer | null = null;
 const cachedShardMap = new Map<string, Record<string, StoryEpisode>>();
 let loadPromise: Promise<StoryDatabase> | null = null;
+let preferRuntimeDbOverStaticBundle = false;
+let cloudDbUpdatedAtMs = 0;
 
 function invalidateServerCaches(): void {
   cachedFullDb = null;
@@ -79,8 +81,14 @@ function invalidateServerCaches(): void {
 }
 
 async function areShardsFresh(): Promise<boolean> {
+  if (preferRuntimeDbOverStaticBundle || cachedFullDb) {
+    return false;
+  }
   try {
     const idxStat = await fs.stat(INDEX_GZIP_PATH);
+    if (cloudDbUpdatedAtMs > idxStat.mtimeMs) {
+      return false;
+    }
     try {
       const jsonStat = await fs.stat(DATA_FILE_PATH);
       return idxStat.mtimeMs >= jsonStat.mtimeMs - 1000;
@@ -160,6 +168,17 @@ async function hydrateServerCaches(db: StoryDatabase): Promise<StoryDatabase> {
 }
 
 async function readDatabaseFromDiskOrCloud(): Promise<StoryDatabase> {
+  // 0. クラウド同期・Web保存直後はビルド時静的バンドルよりクラウド最新DBを優先
+  if (preferRuntimeDbOverStaticBundle && isCloudConfigured()) {
+    try {
+      const db = await downloadDbFromCloud();
+      await writeLocalDbSafe(db);
+      return db;
+    } catch {
+      // fall through to disk/bundle fallback
+    }
+  }
+
   // 1. ローカルの非圧縮 stories.json を優先（開発中の編集即時反映用）
   try {
     const raw = await fs.readFile(DATA_FILE_PATH, "utf-8");
@@ -741,15 +760,20 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "sync-from-cloud") {
-      if (!process.env.VERCEL && isCloudConfigured()) {
+      preferRuntimeDbOverStaticBundle = true;
+      cloudDbUpdatedAtMs = Date.now();
+      invalidateServerCaches();
+      if (isCloudConfigured()) {
         try {
           const db = await downloadDbFromCloud();
-          await writeLocalDbSafe(db);
+          if (!process.env.VERCEL) {
+            await writeLocalDbSafe(db);
+          }
+          await hydrateServerCaches(db);
         } catch {
-          // ignore on read-only env
+          // ignore on read-only or temporary cloud failure
         }
       }
-      invalidateServerCaches();
       return NextResponse.json({ ok: true }, { headers: NOINDEX_HEADERS });
     }
 
@@ -771,8 +795,6 @@ export async function POST(req: NextRequest) {
       console.warn("Local save failed, falling back to cloud:", localError);
     }
 
-    invalidateServerCaches();
-
     let cloudSynced = false;
     let cloudError: string | undefined;
     if (isCloudAutoSaveEnabled()) {
@@ -786,6 +808,11 @@ export async function POST(req: NextRequest) {
     } else if (localError) {
       throw new Error(localError);
     }
+
+    preferRuntimeDbOverStaticBundle = true;
+    cloudDbUpdatedAtMs = Date.now();
+    invalidateServerCaches();
+    await hydrateServerCaches(updatedDb);
 
     return NextResponse.json(
       { ok: true, cloudSynced, cloudError },

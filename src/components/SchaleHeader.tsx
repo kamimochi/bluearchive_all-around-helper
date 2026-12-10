@@ -1,17 +1,31 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   BookOpen,
   Box,
   CalendarDays,
+  Database,
   FlaskConical,
   Home,
   MessageCircle,
+  Search,
   Sparkles,
   Users,
 } from "lucide-react";
+
+const LazyGlobalCommandPalette = dynamic(
+  () =>
+    import("./GlobalCommandPalette").then((m) => m.GlobalCommandPalette),
+  { ssr: false }
+);
+const LazyLocalDataBackupModal = dynamic(
+  () =>
+    import("./LocalDataBackupModal").then((m) => m.LocalDataBackupModal),
+  { ssr: false }
+);
 
 export type SchalePageId =
   | "hub"
@@ -116,12 +130,41 @@ export function SchaleHeader({
     activePage === "tools" || activePage === "analytics" ? "lab" : activePage;
 
   const activeMobileRef = useRef<HTMLAnchorElement | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
+
   useEffect(() => {
     activeMobileRef.current?.scrollIntoView({
       inline: "center",
       block: "nearest",
     });
   }, [activePage]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        if (commandOpen) {
+          e.preventDefault();
+          setCommandOpen(false);
+          return;
+        }
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setCommandOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [commandOpen]);
 
   return (
     <header className="bg-white/95 border-t-2 border-t-[#00aeef] border-b border-sky-200/80 text-slate-700 sticky top-0 z-30 shadow-[0_2px_10px_-3px_rgba(2,132,199,0.12)]">
@@ -182,6 +225,27 @@ export function SchaleHeader({
 
         {/* Right: Page Actions */}
         <div className="flex items-center gap-1.5 justify-end flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-sky-200/80 bg-sky-50/70 hover:bg-sky-100/80 text-slate-700 text-xs font-bold transition cursor-pointer"
+            title="グローバル検索 (Ctrl+K / Cmd+K)"
+          >
+            <Search className="w-3.5 h-3.5 text-[#00aeef]" />
+            <span className="hidden xl:inline text-[11px] text-slate-600">検索</span>
+            <kbd className="hidden 2xl:inline-block px-1 py-0.5 rounded bg-white border border-sky-200 text-[9px] font-mono text-slate-400">
+              Ctrl K
+            </kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBackupOpen(true)}
+            className="inline-flex items-center justify-center p-1.5 rounded-xl border border-sky-200/80 bg-white hover:bg-sky-50 text-slate-600 hover:text-[#0284c7] transition cursor-pointer"
+            title="ローカル保存データのバックアップ・復元 (JSON)"
+            aria-label="ローカルデータのバックアップ・復元"
+          >
+            <Database className="w-3.5 h-3.5" />
+          </button>
           {extraRight}
         </div>
       </div>
@@ -223,6 +287,14 @@ export function SchaleHeader({
           className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white/95 to-transparent"
         />
       </div>
+      <LazyGlobalCommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+      />
+      <LazyLocalDataBackupModal
+        open={backupOpen}
+        onClose={() => setBackupOpen(false)}
+      />
     </header>
   );
 }

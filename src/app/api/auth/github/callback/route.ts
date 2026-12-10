@@ -4,6 +4,7 @@ import {
   isAllowedGithubUser,
   isGithubOAuthConfigured,
   OAUTH_STATE_COOKIE_NAME,
+  sanitizeReturnTo,
   SESSION_COOKIE_NAME,
 } from "@/lib/githubAuth";
 
@@ -47,13 +48,7 @@ export async function GET(req: NextRequest) {
         Buffer.from(stateCookie, "base64url").toString("utf-8")
       ) as { state?: string; returnTo?: string };
       savedState = decoded.state || "";
-      if (
-        decoded.returnTo &&
-        decoded.returnTo.startsWith("/") &&
-        !decoded.returnTo.startsWith("//")
-      ) {
-        returnTo = decoded.returnTo;
-      }
+      returnTo = sanitizeReturnTo(decoded.returnTo, req.nextUrl.origin);
     } catch {
       // ignore invalid state cookie
     }

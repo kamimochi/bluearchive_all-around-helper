@@ -1,0 +1,87 @@
+---
+tags:
+  - bastory
+  - devlog
+  - security
+  - performance
+updated: 2026-12-10
+---
+
+# 開発・修正マイルストーンログ (DevLog)
+
+[[00_Index]] | 関連: [[01_Data_Sources_and_Sync]] / [[02_Performance_and_UX_Architecture]] / [[03_System_Architecture_and_Security]] / [[05_PC_Account_Migration_Guide]] / [[06_Agent_Context_and_Customizations]]
+
+---
+
+## 2026-12-10（午後〜夜）：本番反映・`/data` 自動キャッシュバスト導入・別 PC / アカウント移行ノート整備
+
+- **本番反映漏れの原因解消 ＆ `/data/*` 自動キャッシュバスト実装**:
+  - 現象: シミコ（マジカル）と 12月イベント反映後、ブラウザの HTTP キャッシュ（`public/data/*.json` の長期キャッシュや不完全なクエリ指定）および Supabase クラウド未同期により一部環境で最新データが表示されない問題を解消。
+  - 対応:
+    1. `next.config.mjs` に `env.NEXT_PUBLIC_DATA_VERSION`（ビルド単位の Git SHA / タイムスタンプ識別子）を追加。
+    2. `src/lib/clientDataCache.ts` に `withDataVersion()` を実装し、`fetchCachedJson` / `fetchCachedJsonStrict` の全 `/data/*` リクエストへビルドごとのバージョンを自動付与。`src/lib/scheduleHelpers.ts` も同関数に統一。
+    3. `npx tsc --noEmit`（0エラー）および `vercel --prod` デプロイを実施。
+    4. `scripts/deploy-cloud.mjs` により `stories.json.gz`（8.64 MB）を Supabase Storage へアップロード・クラウド同期。
+  - **本番稼働確認結果（`https://ba-story-reader.vercel.app`）**:
+    - `public/data/studentsIndex.json`: **284 名**（`10155` シミコ（マジカル）収録確認）
+    - `studentMediaCatalog.json?v=4`: `10155` 収録確認
+    - `scheduleCatalog.json`: `ga-kaiten-20261216` / `event-851-rerun` / `gacha-1092` / `jfd-58-1796781600` 確認
+    - `/api/stories?format=index`: **2,593 話**（`bond-10155-ep1..ep4` 含む）、`/api/stories?format=episode&id=bond-10155-ep1`（163 ブロック）および `/students` HTTP 200 確認。
+- **別 PC・別アカウント移行用 Obsidian ナレッジ拡張**:
+  - `docs/` を全 7 ノート構成へ拡充（[[03_System_Architecture_and_Security]]・[[05_PC_Account_Migration_Guide]]・[[06_Agent_Context_and_Customizations]] を新規作成、[[00_Index]]・本ノートを更新）。
+
+---
+
+## 2026-12-10：定例アップデート規則の標準化 ＆ シミコ（マジカル）・イベント851復刻・12月スケジュール反映
+
+- **定例ルール・スキル・Obsidian ドキュメント整備**:
+  - `.agents/rules/student-event-update-checklist.md`・`.agents/skills/ba-story-data-and-perf/SKILL.md`・`docs/`（4ノート）を整備し、新規生徒・イベント追加時の全更新項目（DB・スキル・プロフィール・ボイス・公式資料・表情差分・3D SD・メモロビ・絆/MomoTalk・スケジュール/カレンダー）を標準化。
+- **新規実装生徒：シミコ（マジカル）（`id: 10155` / `DevName: CH0327`）完全収録**:
+  - `electricgoat/ba-data`（`jp` 最新 `v1.75.479435-r98_rkyy5l219nlfi0nk90qf`）からプロフィール一言（`charProfileStatusMessages.json`）・MomoTalk（+82行）・絆ストーリー4話（`bond-10155-ep1..ep4`）・関連シナリオを同期し、`scripts/build-stories-from-tables.mjs` で 64 シャード（全 2,593 話）を再生成。
+  - R2 へ Spine メモリアルロビー（`CH0327_home.{skel,atlas,png,_2.png,_3.png}`＋`Characters.json`/`Script.json`）、Wiki 全 22 種立ち絵＆`w160`/`w360` サムネ（`Shimiko_(Magical)_00..20,99`＋`BG_ThemeparkTheater_Collection.png`）、SchaleDB アイコン/コレクション/ロビー/武器画像、`voice.min.json` ＆全 78 件のボイス MP3 をアップロード。`students/page.tsx` の `fetchVoicesCatalog` を `?v=3` に更新。
+  - 最新 `BundlePackingInfo.bytes`（`r98_rkyy5l219nlfi0nk90qf`）から `CH0327` バンドル 28 件を抽出し、`build-local-sd-glbs.mjs --only=CH0327` で 3D SD モデル（`sd-models/v3/CH0327.glb`, 6016 KB, 34 clips）を変換・R2 配置、`sdModelCatalog.json` / `sdModelR2Overrides.json` に登録。
+  - 生徒DB（`studentsCatalog.json` / `studentsIndex.json` / `studentsMiniCatalog.json` / `bondGiftCatalog.json`）・表情ラベル（`studentExpressionLabels.json`: 19 ラベル付与）・公式資料（`studentMediaCatalog.json` + R2 移管 + `?v=4` キャッシュバスト）・イベント紐付け（イベント 851「魔法少女ヘヴィキャリバー」）を更新。
+- **イベント・カレンダー更新**:
+  - `scripts/build-schedule-catalog.mjs` に `"Shimiko (Magical)": 10155`、復刻イベント 851（12/9〜12/23）、PUガチャ（シミコ(マジカル) / スズミ(マジカル) / レイサ(マジカル) / ウイ / ツクヨ）、合同火力演習・突破演習（12/9〜12/16）、大決戦 KAITEN FX Mk.0（12/16〜12/23、市街地・貫通・特殊/軽/弾力・Torment軽/弾力）、キャンペーン（指名手配2倍 / 任務Hard2倍）を反映。
+
+---
+
+## 2026-12-08：セキュリティ修正・バグ修正・UX強化・ページ分割軽量化（Phase 1〜4 完了）
+
+### Phase 1：セキュリティ・データ整合性
+- **`/api/auth/session` ＆ パスコード検証**: `x-passcode` 送信時のみのレート制限（`checkAuthBlock` / `recordAuthFailure` / `clearAuthFailures`）、`src/lib/cloudStore.ts` で `crypto.timingSafeEqual`（長さチェック付き）適用、`writeCloudMeta` 等で `cachedExpectedPasscode = null` 即時リセット。
+- **`/api/r2-mirror`**: `src/lib/r2Assets.ts` でサムネイル幅を `160` / `220` / `360` ホワイトリスト化、IP レート制限（60回/分 → 429）、25秒タイムアウト、20MB 上限（413）、R2 保存失敗時の短期キャッシュ制御を追加。
+- **Open Redirect 防止**: `src/lib/githubAuth.ts` に `sanitizeReturnTo` を追加し、`/api/auth/github/login`・`callback` に適用（フォールバック `/story`）。
+- **`/api/upload`**: `runtime = "nodejs"` 明示、Vercel 環境では 501 返却、正規表現ハイフン範囲バグ修正（`_\-`）、パストラバーサル除去、許可拡張子/MIME（`.svg`/`.html` 拒否）、20MB 上限。
+- **Cloud DB / IndexedDB 更新反映**: `src/app/api/stories/route.ts` で Cloud DB 更新後に古い静的シャードを返し続ける問題を解消。`src/lib/clientDbCache.ts` で `openIdb()` シングルトン化、DB 署名 `computeDbSignature` 比較、バージョン付き LRU (`ba_story_ep_lru_v10`) 自動無効化を実装。
+
+### Phase 2：実行時バグ・計算式・耐障害性
+- **Spine プレイヤーハング修正**: `src/components/SpineMemorialPlayer.tsx` を `@esotericsoftware/spine-player@4.2.120` 固定にし、`onerror` 時に `<script>` 削除＋`spineScriptPromise = null` 化。
+- **ダメージ計算式統一**: `src/lib/damageCalc.ts` と `DamageResultPanel.tsx` で `(preBattleTotal + flatBuff) * pctMult` に統一・明記。
+- **検索パーサー修正**: `src/lib/searchQueryParser.ts` で引用符付き `"OR"` / `"AND"` 等をリテラル語として扱うよう改善。
+- **安全なストレージ ＆ ErrorBoundary**: `src/lib/safeStorage.ts`, `src/app/error.tsx`, `src/app/not-found.tsx` を新設し、レンダー中の `localStorage` 直参照（`events/page.tsx` 等）を排除。
+
+### Phase 3：UX・機能拡張
+- **コマンドパレット (`Ctrl/Cmd + K`)**: `GlobalCommandPalette.tsx` ＋ `SchaleHeader.tsx`。
+- **ストーリーリーダー設定・既読管理**: `layout.tsx`, `globals.css`, `StoryBlocks.tsx`, `story/page.tsx`（ライト/ダーク/セピア、文字サイズ・行間、自動＆手動既読）。
+- **BGM Media Session API**: `BgmJukeboxModal.tsx`。
+- **ローカル設定バックアップ**: `src/lib/localDataBackup.ts` ＋ `LocalDataBackupModal.tsx`（機密キー自動除外・スキーマ検証）。
+
+### Phase 4：保守性・初期ロード軽量化
+- `FruLinkModal.tsx`: `fruLinkCatalog.json`（約 100 KB）をモーダル起動時の動的 `import()` へ変更。
+- 大型ページをサブコンポーネント分割＋`next/dynamic(..., { ssr: false })` 化：
+  - `src/app/gallery/page.tsx` → `src/components/gallery/*`
+  - `src/app/analytics/page.tsx` → `src/components/analytics/*`
+  - `src/app/students/page.tsx` → `src/components/students/*`
+
+### 検証結果（Phase 1〜4 完了時点）
+- `localDataBackup.ts` 単体テスト（Node `ts.transpileModule`）: **`LOCAL DATA BACKUP CHECKS PASSED`（exit 0）**
+- `npx tsc --noEmit`: **エラー 0 件（PASS）**
+- `npm run build`: **成功（exit 0 / 21 ページ生成：`analytics` 17.2 kB, `gallery` 16.5 kB, `students` 47.7 kB）**
+
+---
+
+## 2026-12-01〜12-07：公式資料グローバル対応・ライトボックス修正・直近データ更新
+- **`76e82e2`**: `StudentOfficialMediaTab.tsx` のライトボックスを `createPortal(..., document.body)` へ変更し、バナーまでの不自然な縦余白・位置ズレを解消。
+- **`bbb5dc9` / `c1a9332`**: `build-student-media-catalog.mjs` で `Card_En_` / `Banner_En_` / `Category:4-panel_manga`（海外4コマ）を取得し地域切替 UI を追加。`next.config.mjs` の `stale-while-revalidate=86400` 対策として `STUDENT_MEDIA_CATALOG_URL` に `?v=3` を付与してグローバル版未表示を解消。
+- **`b43d71a` / `9f412e7` / `960082b`**: 公式資料・ギャラリー画像の R2 一括移管、`/api/official-import` 等のセキュリティ修正、2026年12月上旬スケジュール予告・イベント 851 復刻・大決戦 KAITEN 更新を反映。

@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_DATA_VERSION:
+      (process.env.VERCEL_DEPLOYMENT_ID || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(-10) ||
+      String(Math.floor(Date.now() / 1000)),
+  },
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },

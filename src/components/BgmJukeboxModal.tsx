@@ -609,26 +609,48 @@ export function BgmJukeboxRuntime({
     }
   };
 
-  const handleSeek = (ratio: number) => {
-    const dur = durationRef.current;
-    if (!dur || dur <= 0) return;
-    const targetSec = Math.max(0, Math.min(dur, ratio * dur));
-    offsetRef.current = targetSec;
-    setCurrentTime(targetSec);
+  const handleSeek = useCallback(
+    (ratio: number) => {
+      const dur = durationRef.current;
+      if (!dur || dur <= 0) return;
+      const targetSec = Math.max(0, Math.min(dur, ratio * dur));
+      offsetRef.current = targetSec;
+      setCurrentTime(targetSec);
 
-    if (engineModeRef.current === "fallback" && fallbackAudioRef.current) {
-      fallbackAudioRef.current.currentTime = targetSec;
-      return;
-    }
+      if (engineModeRef.current === "fallback" && fallbackAudioRef.current) {
+        fallbackAudioRef.current.currentTime = targetSec;
+      } else {
+        const buf =
+          currentBufferRef.current ||
+          (currentTrackRef.current
+            ? bufferCacheRef.current.get(currentTrackRef.current.src)
+            : undefined);
+        if (buf && isPlayingRef.current) {
+          const reqId = ++playRequestIdRef.current;
+          void startBufferAt(buf, targetSec, reqId);
+        }
+      }
 
-    const buf =
-      currentBufferRef.current ||
-      (currentTrack ? bufferCacheRef.current.get(currentTrack.src) : undefined);
-    if (buf && isPlaying) {
-      const reqId = ++playRequestIdRef.current;
-      void startBufferAt(buf, targetSec, reqId);
-    }
-  };
+      if (
+        typeof navigator !== "undefined" &&
+        "mediaSession" in navigator &&
+        typeof navigator.mediaSession.setPositionState === "function" &&
+        dur > 0 &&
+        isFinite(dur)
+      ) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: 1,
+            position: Math.max(0, Math.min(dur, targetSec)),
+          });
+        } catch {
+          // ignore unsupported setPositionState
+        }
+      }
+    },
+    [startBufferAt]
+  );
 
   const togglePlayPause = useCallback(() => {
     if (isPlaying || isLoadingTrack) {
@@ -637,6 +659,112 @@ export function BgmJukeboxRuntime({
       resumePlayback();
     }
   }, [isLoadingTrack, isPlaying, pausePlayback, resumePlayback]);
+
+  // Media Session API integration (metadata, OS/lock-screen controls & seek)
+  const mediaHandlersRef = useRef({
+    play: resumePlayback,
+    pause: pausePlayback,
+    prev: () => handleStep(-1),
+    next: () => handleStep(1),
+    seek: handleSeek,
+  });
+  mediaHandlersRef.current = {
+    play: resumePlayback,
+    pause: pausePlayback,
+    prev: () => handleStep(-1),
+    next: () => handleStep(1),
+    seek: handleSeek,
+  };
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
+      return;
+    }
+    const ms = navigator.mediaSession;
+    const safeRegister = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null
+    ) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        // ignore unsupported action
+      }
+    };
+
+    safeRegister("play", () => mediaHandlersRef.current.play());
+    safeRegister("pause", () => mediaHandlersRef.current.pause());
+    safeRegister("previoustrack", () => mediaHandlersRef.current.prev());
+    safeRegister("nexttrack", () => mediaHandlersRef.current.next());
+    safeRegister("seekto", (details) => {
+      if (
+        typeof details.seekTime === "number" &&
+        isFinite(details.seekTime) &&
+        durationRef.current > 0
+      ) {
+        mediaHandlersRef.current.seek(details.seekTime / durationRef.current);
+      }
+    });
+
+    return () => {
+      safeRegister("play", null);
+      safeRegister("pause", null);
+      safeRegister("previoustrack", null);
+      safeRegister("nexttrack", null);
+      safeRegister("seekto", null);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
+      return;
+    }
+    const ms = navigator.mediaSession;
+    try {
+      if (!currentTrack) {
+        ms.metadata = null;
+        ms.playbackState = "none";
+        return;
+      }
+      if (typeof MediaMetadata !== "undefined") {
+        const trackLabel =
+          currentTrack.trackNo !== null
+            ? `#${currentTrack.trackNo} ${currentTrack.title}`
+            : currentTrack.title;
+        ms.metadata = new MediaMetadata({
+          title: trackLabel,
+          artist: currentTrack.artist || "Blue Archive BGM",
+          album: "Blue Archive Sound Archive",
+          artwork: [
+            {
+              src: "/icons/icon-192.png",
+              sizes: "192x192",
+              type: "image/png",
+            },
+            {
+              src: "/icons/icon-512.png",
+              sizes: "512x512",
+              type: "image/png",
+            },
+          ],
+        });
+      }
+      ms.playbackState = isPlaying ? "playing" : "paused";
+      if (
+        typeof ms.setPositionState === "function" &&
+        duration > 0 &&
+        isFinite(duration)
+      ) {
+        ms.setPositionState({
+          duration,
+          playbackRate: 1,
+          position: Math.max(0, Math.min(duration, offsetRef.current)),
+        });
+      }
+    } catch {
+      // ignore unsupported MediaSession API calls
+    }
+  }, [currentTrack, isPlaying, duration]);
 
   const openModal = useCallback(
     (onPageClose?: () => void) => {

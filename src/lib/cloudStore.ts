@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import zlib from "zlib";
@@ -88,6 +89,7 @@ export async function readCloudMeta(): Promise<{ passcode?: string } | null> {
 export async function writeCloudMeta(meta: {
   passcode: string;
 }): Promise<void> {
+  cachedExpectedPasscode = null;
   if (!isCloudConfigured()) return;
   try {
     await ensureBucketExists();
@@ -179,7 +181,10 @@ export async function verifyRequestPasscode(req: {
   if (!provided) return false;
   const expected = await resolveExpectedPasscode();
   if (!expected) return false;
-  return provided === expected;
+  const providedBuf = Buffer.from(provided, "utf-8");
+  const expectedBuf = Buffer.from(expected, "utf-8");
+  if (providedBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
 }
 
 /** クライアント直接ダウンロード用の署名付きURL（120秒有効）を発行（Vercel 4.5MB制限対策） */
@@ -309,6 +314,7 @@ export async function pullCloudDbToLocal(): Promise<StoryDatabase> {
     // 既存ファイルが無い場合は無視
   }
   await fs.writeFile(DATA_FILE_PATH, JSON.stringify(db), "utf-8");
+  cachedExpectedPasscode = null;
   return db;
 }
 
@@ -319,6 +325,7 @@ export async function writeLocalDbSafe(
   try {
     await fs.mkdir(path.dirname(DATA_FILE_PATH), { recursive: true });
     await fs.writeFile(DATA_FILE_PATH, JSON.stringify(db), "utf-8");
+    cachedExpectedPasscode = null;
     return { ok: true };
   } catch (error) {
     return {

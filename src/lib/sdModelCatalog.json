@@ -1146,5 +1146,10 @@
     "file": "sd-models/v3/CH0340.glb",
     "sizeKB": 4032,
     "source": "r2"
+  },
+  "10155": {
+    "file": "sd-models/v3/CH0327.glb",
+    "sizeKB": 6016,
+    "source": "r2"
   }
 }

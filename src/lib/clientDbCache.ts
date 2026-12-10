@@ -1,4 +1,5 @@
 import { StoryBlock, StoryCategory, StoryDatabase } from "@/types/story";
+import { safeRemoveItem } from "@/lib/safeStorage";
 
 export interface SearchHit {
   episodeId: string;
@@ -16,6 +17,7 @@ export interface SearchHit {
 
 let memoryCachedDb: StoryDatabase | null = null;
 let cachedPasscode: string = "";
+let currentDbSignature: string = "";
 
 // ブラウザ内の同一セッション中のみ閲覧済みエピソード本文を保持（リロードで破棄・再クリック時の不要な再通信を防止）
 const loadedEpisodeBlocksMap = new Map<string, StoryBlock[]>();
@@ -32,11 +34,15 @@ const LEGACY_IDB_KEYS = [
   "ba_story_index_cache_v9_split",
 ];
 
+let idbPromise: Promise<IDBDatabase | null> | null = null;
+
 function openIdb(): Promise<IDBDatabase | null> {
   if (typeof window === "undefined" || !("indexedDB" in window)) {
     return Promise.resolve(null);
   }
-  return new Promise((resolve) => {
+  if (idbPromise) return idbPromise;
+
+  idbPromise = new Promise((resolve) => {
     try {
       const req = window.indexedDB.open(IDB_NAME, 1);
       req.onupgradeneeded = () => {
@@ -45,12 +51,45 @@ function openIdb(): Promise<IDBDatabase | null> {
           db.createObjectStore(IDB_STORE);
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => {
+          idbPromise = null;
+        };
+        db.onversionchange = () => {
+          db.close();
+          idbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        idbPromise = null;
+        resolve(null);
+      };
     } catch {
+      idbPromise = null;
       resolve(null);
     }
   });
+  return idbPromise;
+}
+
+function computeDbSignature(db: StoryDatabase | null | undefined): string {
+  if (!db) return "";
+  const eps = db.episodes || [];
+  let maxUpdated = "";
+  let hash = 2166136261;
+  for (let i = 0; i < eps.length; i++) {
+    const ep = eps[i];
+    const u = ep.updatedAt || "";
+    if (u > maxUpdated) maxUpdated = u;
+    const part = `${ep.id}|${ep.title}|${u}|${ep.blocks?.length || 0};`;
+    for (let j = 0; j < part.length; j++) {
+      hash ^= part.charCodeAt(j);
+      hash = Math.imul(hash, 16777619) >>> 0;
+    }
+  }
+  return `${eps.length}:${db.characters?.length || 0}:${db.assets?.length || 0}:${maxUpdated}:${hash.toString(16)}`;
 }
 
 async function idbGetIndexDb(): Promise<StoryDatabase | null> {
@@ -132,15 +171,24 @@ export function getCachedDb(): { db: StoryDatabase | null; passcode: string } {
 }
 
 export function setCachedDb(db: StoryDatabase | null, passcode?: string): void {
-  if (db) {
+  if (!db) {
+    currentDbSignature = "";
+    memoryCachedDb = null;
+    clearEpisodeCaches();
+  } else {
+    const nextSig = computeDbSignature(db);
+    if (currentDbSignature && currentDbSignature !== nextSig) {
+      clearEpisodeCaches();
+    }
+    currentDbSignature = nextSig;
     for (const ep of db.episodes || []) {
       const hasNonMomo = (ep.blocks || []).some((b) => b.type !== "momotalk");
       if (hasNonMomo) {
         loadedEpisodeBlocksMap.set(ep.id, ep.blocks);
       }
     }
+    memoryCachedDb = mergeLoadedBlocksIntoDb(db);
   }
-  memoryCachedDb = db ? mergeLoadedBlocksIntoDb(db) : null;
   if (typeof passcode === "string") {
     cachedPasscode = passcode;
   }
@@ -150,10 +198,9 @@ export function setCachedDb(db: StoryDatabase | null, passcode?: string): void {
 export function clearCachedStoryAuth(): void {
   memoryCachedDb = null;
   cachedPasscode = "";
-  loadedEpisodeBlocksMap.clear();
-  if (typeof window !== "undefined") {
-    localStorage.removeItem("ba_story_passcode");
-  }
+  currentDbSignature = "";
+  clearEpisodeCaches();
+  safeRemoveItem("ba_story_passcode");
   void idbSetIndexDb(null);
 }
 
@@ -174,7 +221,9 @@ export async function loadStoryDatabaseWithCache(
   db: StoryDatabase | null;
   message?: string;
 }> {
-  if (!forceRefresh && memoryCachedDb) {
+  if (forceRefresh) {
+    clearEpisodeCaches();
+  } else if (memoryCachedDb) {
     return { status: "ok", db: mergeLoadedBlocksIntoDb(memoryCachedDb) };
   }
 
@@ -185,23 +234,25 @@ export async function loadStoryDatabaseWithCache(
       Array.isArray(fromIdb.episodes) &&
       fromIdb.episodes.length > 0
     ) {
+      const localSig = computeDbSignature(fromIdb);
+      currentDbSignature = localSig;
       const merged = mergeLoadedBlocksIntoDb(fromIdb);
       memoryCachedDb = merged;
-      // バックグラウンドでサーバー側最新エピソード数と差分がないか確認・同期
+      // バックグラウンドでサーバー側最新チェックサム（話数＋更新日時＋タイトル）を比較・同期
       void fetch("/api/stories?format=index", {
         credentials: "same-origin",
         cache: "no-cache",
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((remoteIndex: StoryDatabase | null) => {
-          if (
-            remoteIndex &&
-            Array.isArray(remoteIndex.episodes) &&
-            remoteIndex.episodes.length !== fromIdb.episodes.length
-          ) {
-            const refreshed = mergeLoadedBlocksIntoDb(remoteIndex);
-            memoryCachedDb = refreshed;
-            void idbSetIndexDb(remoteIndex);
+          if (remoteIndex && Array.isArray(remoteIndex.episodes)) {
+            const remoteSig = computeDbSignature(remoteIndex);
+            if (remoteSig !== localSig) {
+              currentDbSignature = remoteSig;
+              clearEpisodeCaches();
+              memoryCachedDb = remoteIndex;
+              void idbSetIndexDb(remoteIndex);
+            }
           }
         })
         .catch(() => {
@@ -233,6 +284,11 @@ export async function loadStoryDatabaseWithCache(
     }
 
     const indexDb = (await res.json()) as StoryDatabase;
+    const nextSig = computeDbSignature(indexDb);
+    if (currentDbSignature && currentDbSignature !== nextSig) {
+      clearEpisodeCaches();
+    }
+    currentDbSignature = nextSig;
     const merged = mergeLoadedBlocksIntoDb(indexDb);
     memoryCachedDb = merged;
     void idbSetIndexDb(indexDb);
@@ -249,38 +305,102 @@ export async function loadStoryDatabaseWithCache(
 /**
  * 単一エピソードの本文（blocks）をオンデマンドで取得する
  */
-async function idbGetEpLru(): Promise<Record<string, StoryBlock[]>> {
+interface EpLruEntry {
+  blocks: StoryBlock[];
+  updatedAt?: string;
+}
+
+interface EpLruStore {
+  version: string;
+  order: string[];
+  entries: Record<string, EpLruEntry>;
+}
+
+function clearEpisodeCaches(): void {
+  loadedEpisodeBlocksMap.clear();
+  void idbClearEpLru();
+}
+
+async function idbClearEpLru(): Promise<void> {
   const idb = await openIdb();
-  if (!idb) return {};
+  if (!idb) return;
   return new Promise((resolve) => {
     try {
-      const tx = idb.transaction(IDB_STORE, "readonly");
-      const req = tx.objectStore(IDB_STORE).get(IDB_EP_LRU_KEY);
-      req.onsuccess = () => resolve((req.result as Record<string, StoryBlock[]>) || {});
-      req.onerror = () => resolve({});
+      const tx = idb.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(IDB_EP_LRU_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
     } catch {
-      resolve({});
+      resolve();
     }
   });
 }
 
-async function idbSaveEpToLru(epId: string, blocks: StoryBlock[]): Promise<void> {
+async function idbGetEpLruStore(): Promise<EpLruStore | null> {
+  const idb = await openIdb();
+  if (!idb) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = idb.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(IDB_EP_LRU_KEY);
+      req.onsuccess = () => {
+        const raw = req.result as Partial<EpLruStore> | undefined;
+        if (
+          raw &&
+          typeof raw === "object" &&
+          typeof raw.version === "string" &&
+          Array.isArray(raw.order) &&
+          raw.entries &&
+          typeof raw.entries === "object"
+        ) {
+          resolve(raw as EpLruStore);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbSaveEpToLru(
+  epId: string,
+  blocks: StoryBlock[],
+  updatedAt?: string
+): Promise<void> {
   const idb = await openIdb();
   if (!idb) return;
   try {
-    const existing = await idbGetEpLru();
-    const keys = Object.keys(existing).filter((k) => k !== epId);
-    keys.push(epId);
-    while (keys.length > 40) {
-      const oldest = keys.shift();
-      if (oldest) delete existing[oldest];
+    const existing = await idbGetEpLruStore();
+    const versionMatches =
+      existing && (!currentDbSignature || existing.version === currentDbSignature);
+    const prevEntries = versionMatches ? { ...existing.entries } : {};
+    const prevOrder = versionMatches ? existing.order.filter((k) => k !== epId) : [];
+
+    prevOrder.push(epId);
+    while (prevOrder.length > 40) {
+      const oldest = prevOrder.shift();
+      if (oldest) delete prevEntries[oldest];
     }
-    const next: Record<string, StoryBlock[]> = {};
-    for (const k of keys) {
-      next[k] = k === epId ? blocks : existing[k];
+
+    const nextEntries: Record<string, EpLruEntry> = {};
+    for (const k of prevOrder) {
+      if (k === epId) {
+        nextEntries[k] = { blocks, updatedAt };
+      } else if (prevEntries[k]) {
+        nextEntries[k] = prevEntries[k];
+      }
     }
+
+    const nextStore: EpLruStore = {
+      version: currentDbSignature || existing?.version || "v1",
+      order: prevOrder,
+      entries: nextEntries,
+    };
     const tx = idb.transaction(IDB_STORE, "readwrite");
-    tx.objectStore(IDB_STORE).put(next, IDB_EP_LRU_KEY);
+    tx.objectStore(IDB_STORE).put(nextStore, IDB_EP_LRU_KEY);
   } catch {
     // ignore
   }
@@ -296,18 +416,24 @@ export async function loadEpisodeBlocks(epId: string): Promise<{
     return { status: "ok", blocks: existing };
   }
 
-  const lruMap = await idbGetEpLru();
-  if (Array.isArray(lruMap[epId]) && lruMap[epId].length > 0) {
-    loadedEpisodeBlocksMap.set(epId, lruMap[epId]);
-    if (memoryCachedDb) {
-      memoryCachedDb = {
-        ...memoryCachedDb,
-        episodes: memoryCachedDb.episodes.map((ep) =>
-          ep.id === epId ? { ...ep, blocks: lruMap[epId] } : ep
-        ),
-      };
+  const memEp = memoryCachedDb?.episodes?.find((e) => e.id === epId);
+  const lruStore = await idbGetEpLruStore();
+  if (lruStore && (!currentDbSignature || lruStore.version === currentDbSignature)) {
+    const hit = lruStore.entries[epId];
+    const updatedMatches =
+      !memEp?.updatedAt || !hit?.updatedAt || memEp.updatedAt === hit.updatedAt;
+    if (hit && Array.isArray(hit.blocks) && hit.blocks.length > 0 && updatedMatches) {
+      loadedEpisodeBlocksMap.set(epId, hit.blocks);
+      if (memoryCachedDb) {
+        memoryCachedDb = {
+          ...memoryCachedDb,
+          episodes: memoryCachedDb.episodes.map((ep) =>
+            ep.id === epId ? { ...ep, blocks: hit.blocks } : ep
+          ),
+        };
+      }
+      return { status: "ok", blocks: hit.blocks };
     }
-    return { status: "ok", blocks: lruMap[epId] };
   }
 
   try {
@@ -330,11 +456,12 @@ export async function loadEpisodeBlocks(epId: string): Promise<{
     }
 
     const data = (await res.json()) as {
-      episode?: { id: string; blocks?: StoryBlock[] };
+      episode?: { id: string; updatedAt?: string; blocks?: StoryBlock[] };
     };
     const blocks = data?.episode?.blocks || [];
+    const epUpdatedAt = data?.episode?.updatedAt || memEp?.updatedAt;
     loadedEpisodeBlocksMap.set(epId, blocks);
-    void idbSaveEpToLru(epId, blocks);
+    void idbSaveEpToLru(epId, blocks, epUpdatedAt);
 
     if (memoryCachedDb) {
       memoryCachedDb = {

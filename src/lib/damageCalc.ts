@@ -740,22 +740,24 @@ export interface DamageCalcBreakdown {
 export function calculateBlueArchiveDamage(
   input: DamageCalcInput
 ): DamageCalcBreakdown {
+  // 基本ステータス計算: (基礎値 + 固定値バフ合計 - 固定値デバフ合計) × (100% + 割合バフ合計 - 割合デバフ合計)
+  // ※ preBattleAtk には装備・パッシブ補正込みの戦闘前攻撃力が渡され、SP支援を加算した値に固定値バフを先に足してから割合倍率を適用する
   const preBattleTotalAtk =
     Math.max(0, input.preBattleAtk) + Math.max(0, input.spSupportAtk);
-  const pctMult = Math.max(0.1, 1 + Math.max(-90, input.atkBuffPct) / 100);
+  const atkPctMult = Math.max(0.1, 1 + Math.max(-90, input.atkBuffPct) / 100);
   const effectiveAtk = Math.max(
     0,
-    preBattleTotalAtk * pctMult + input.atkBuffFlat
+    (preBattleTotalAtk + input.atkBuffFlat) * atkPctMult
   );
 
   const effectiveEnemyCritRes = Math.max(
     0,
     input.enemyCritRes - Math.max(0, input.critResDebuff)
   );
+  const critPctMult = Math.max(0.1, 1 + Math.max(-90, input.critBuffPct) / 100);
   const effectiveCrit = Math.max(
     0,
-    (Math.max(0, input.preBattleCrit) + input.critBuffFlat) *
-      Math.max(0.1, 1 + Math.max(-90, input.critBuffPct) / 100) -
+    (Math.max(0, input.preBattleCrit) + input.critBuffFlat) * critPctMult -
       effectiveEnemyCritRes
   );
   const critRate = input.guaranteedCrit

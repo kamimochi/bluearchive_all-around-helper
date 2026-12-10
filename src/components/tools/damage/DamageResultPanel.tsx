@@ -400,6 +400,9 @@ export function DamageResultPanel({
                 </span>
               </div>
             ))}
+            <p className="pt-1.5 text-[10px] leading-relaxed text-slate-500 border-t border-slate-300/60">
+              計算式（攻撃力・会心値）: (戦闘前ステータス[装備・PS込] + SP支援 + 固定値バフ − 固定値デバフ) × (100% + 割合バフ − 割合デバフ)
+            </p>
           </div>
         )}
       </div>

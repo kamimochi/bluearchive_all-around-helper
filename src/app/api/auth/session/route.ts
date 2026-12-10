@@ -5,6 +5,13 @@ import {
   verifyGithubSessionFromHeaders,
 } from "@/lib/githubAuth";
 import { verifyRequestPasscode } from "@/lib/cloudStore";
+import {
+  checkAuthBlock,
+  clearAuthFailures,
+  createAuthRateLimitResponse,
+  getClientIp,
+  recordAuthFailure,
+} from "@/lib/authRateLimit";
 
 export const runtime = "nodejs";
 
@@ -14,14 +21,50 @@ const NO_STORE_HEADERS = {
 
 export async function GET(req: NextRequest) {
   const ghUser = verifyGithubSessionFromHeaders(req.headers);
-  const passcodeOk = ghUser ? false : await verifyRequestPasscode(req);
-  const authenticated = Boolean(ghUser || passcodeOk);
+  if (ghUser) {
+    return NextResponse.json(
+      {
+        authenticated: true,
+        authMethod: "github",
+        user: ghUser,
+        oauthConfigured: isGithubOAuthConfigured(),
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const hasPasscodeHeader = Boolean((req.headers.get("x-passcode") || "").trim());
+  let passcodeOk = false;
+
+  if (hasPasscodeHeader) {
+    const clientIp = getClientIp(req);
+    const authBlock = checkAuthBlock(clientIp);
+    if (authBlock.blocked) {
+      return createAuthRateLimitResponse(
+        authBlock.retryAfterSec,
+        NO_STORE_HEADERS
+      );
+    }
+
+    passcodeOk = await verifyRequestPasscode(req);
+    if (passcodeOk) {
+      clearAuthFailures(clientIp);
+    } else {
+      const failResult = recordAuthFailure(clientIp);
+      if (failResult.blocked) {
+        return createAuthRateLimitResponse(
+          failResult.retryAfterSec,
+          NO_STORE_HEADERS
+        );
+      }
+    }
+  }
 
   return NextResponse.json(
     {
-      authenticated,
-      authMethod: ghUser ? "github" : passcodeOk ? "passcode" : null,
-      user: ghUser,
+      authenticated: passcodeOk,
+      authMethod: passcodeOk ? "passcode" : null,
+      user: null,
       oauthConfigured: isGithubOAuthConfigured(),
     },
     { headers: NO_STORE_HEADERS }

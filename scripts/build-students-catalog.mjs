@@ -85,6 +85,7 @@ async function main() {
   const manualWikiSpriteUid = {
     10024: "shiroko_(riding)",
     10112: "asuna_(school_uniform)",
+    10155: "shimiko_(magical)",
     26014: "karin_(school_uniform)",
   };
 

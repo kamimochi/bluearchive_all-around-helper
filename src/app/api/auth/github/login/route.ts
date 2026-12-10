@@ -3,16 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   isGithubOAuthConfigured,
   OAUTH_STATE_COOKIE_NAME,
+  sanitizeReturnTo,
 } from "@/lib/githubAuth";
 
 export const runtime = "nodejs";
 
 export async function GET(req: NextRequest) {
-  const rawReturnTo = req.nextUrl.searchParams.get("returnTo") || "/story";
-  const returnTo =
-    rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
-      ? rawReturnTo
-      : "/story";
+  const returnTo = sanitizeReturnTo(
+    req.nextUrl.searchParams.get("returnTo"),
+    req.nextUrl.origin
+  );
 
   if (!isGithubOAuthConfigured()) {
     return NextResponse.redirect(

@@ -78,8 +78,14 @@ export interface ParsedTerm {
 
 export type ParsedQuery = ParsedTerm[][]; // OR groups of AND terms
 
-function tokenizeQuery(raw: string): string[] {
-  const tokens: string[] = [];
+interface QueryToken {
+  text: string;
+  quoted: boolean;
+  fullQuoted: boolean;
+}
+
+function tokenizeQuery(raw: string): QueryToken[] {
+  const tokens: QueryToken[] = [];
   let i = 0;
   const s = raw.trim();
   while (i < s.length) {
@@ -87,33 +93,53 @@ function tokenizeQuery(raw: string): string[] {
     if (i >= s.length) break;
 
     if (s[i] === "|") {
-      tokens.push("OR");
+      tokens.push({ text: "OR", quoted: false, fullQuoted: false });
       i++;
       continue;
     }
 
     let token = "";
     let inQuote = false;
+    let sawQuote = false;
+    const startsWithQuote = s[i] === '"';
+    let unquotedCharAdded = false;
     while (i < s.length) {
       const ch = s[i];
       if (ch === '"') {
         inQuote = !inQuote;
+        sawQuote = true;
         i++;
         continue;
       }
       if (!inQuote && /\s/.test(ch)) break;
       if (!inQuote && ch === "|") break;
+      if (!inQuote) unquotedCharAdded = true;
       token += ch;
       i++;
     }
-    if (token) tokens.push(token);
+    if (token) {
+      tokens.push({
+        text: token,
+        quoted: sawQuote,
+        fullQuoted: startsWithQuote && !unquotedCharAdded,
+      });
+    }
   }
   return tokens;
 }
 
-function parseSingleTerm(token: string): ParsedTerm {
+function parseSingleTerm(token: QueryToken): ParsedTerm {
+  if (token.fullQuoted) {
+    const value = katakanaToHiragana(token.text);
+    return {
+      negated: false,
+      value,
+      rubyAliases: findRubyAliases(value),
+    };
+  }
+
   let negated = false;
-  let body = token;
+  let body = token.text;
   if ((body.startsWith("-") || body.startsWith("!")) && body.length > 1) {
     negated = true;
     body = body.slice(1);
@@ -147,14 +173,14 @@ export function parseSearchQuery(raw: string): ParsedQuery {
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
-    const upper = t.toUpperCase();
-    if (upper === "OR" || t === "|") {
+    const upper = t.text.toUpperCase();
+    if (!t.quoted && (upper === "OR" || t.text === "|")) {
       if (orGroups[orGroups.length - 1].length > 0) {
         orGroups.push([]);
       }
       continue;
     }
-    if (upper === "AND" || t === "&") {
+    if (!t.quoted && (upper === "AND" || t.text === "&")) {
       continue;
     }
     orGroups[orGroups.length - 1].push(parseSingleTerm(t));

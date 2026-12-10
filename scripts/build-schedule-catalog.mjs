@@ -274,6 +274,7 @@ const RATEUP_ID_OVERRIDES = {
   "Akane (School Uniform)": 20057,
   Manami: 10154,
   Urara: 20064,
+  "Shimiko (Magical)": 10155,
 };
 
 function wikiFileUrl(filename) {
@@ -676,15 +677,15 @@ async function main() {
       id: "event-851-rerun-upcoming",
       title: "魔法少女ヘヴィキャリバー～エラの野望と正義の資格～（復刻）",
       subTitle: "復刻開催 / 配布: ラブ / 新規実装: シミコ（マジカル）",
-      startIso: "2026-12-09T11:00:00+09:00",
+      startIso: "2026-12-09T17:00:00+09:00",
       endIso: "2026-12-23T10:59:00+09:00",
       isRerun: true,
       eventSchaleId: 851,
       bannerUrl: "https://schaledb.com/images/stage/event_851.webp",
       logoUrl: "https://schaledb.com/images/eventlogo/851_Jp.webp",
-      tag: "復刻・予定",
+      tag: "復刻",
       notes:
-        "2026年12月9日(水) 11:00〜（メンテナンス後）復刻開催予定。配布生徒: ラブ。新規★3生徒「シミコ（マジカル）」（CV：富田美憂）実装決定（終了日時・詳細は公式続報待ち・暫定2週間表示）。",
+        "2026年12月9日(水) メンテナンス後 ～ 12月23日(水) 10:59 復刻開催（報酬交換は12月30日 10:59まで）。配布生徒: ラブ。新規★3生徒「シミコ（マジカル）」（CV：富田美憂）実装。",
     },
   ];
   const externalTeasersPath = path.join(ROOT, "public", "data", "upcomingTeasers.json");
@@ -1028,16 +1029,16 @@ async function main() {
   const UPCOMING_TEASER_GACHAS = [
     {
       id: "gacha-upcoming-shimiko-magical-202612",
-      title: "シミコ（マジカル） ピックアップ募集（実装予定）",
-      subTitle: "シミコ（マジカル）（CV：富田美憂）",
-      startIso: "2026-12-09T11:00:00+09:00",
+      title: "「なぞった言葉が、私になった。」（シミコ（マジカル））",
+      subTitle: "シミコ（マジカル） PU / 同時開催: レイサ(マジカル)・スズミ(マジカル)・ウイ・ツクヨ",
+      startIso: "2026-12-09T17:00:00+09:00",
       endIso: "2026-12-23T10:59:00+09:00",
       isRerun: false,
       gachaKind: "pickup",
       eventSchaleId: 851,
-      tag: "実装予定",
+      tag: "開催中",
       notes:
-        "復刻イベント「魔法少女ヘヴィキャリバー～エラの野望と正義の資格～」に合わせて新規★3生徒「シミコ（マジカル）」実装決定。正式なピックアップ名称・開催期間・生徒性能は公式続報およびメンテナンス後に反映予定。",
+        "2026年12月9日(水) メンテナンス後 ～ 12月23日(水) 10:59 開催。新規★3「シミコ（マジカル）」、復刻限定★3「レイサ（マジカル）」「スズミ（マジカル）」、復刻★3「ウイ」「ツクヨ」ピックアップ募集。",
     },
   ];
   for (const tg of UPCOMING_TEASER_GACHAS) {
@@ -1236,7 +1237,7 @@ async function main() {
       id: "ga-kaiten-20261216",
       category: "grand_assault",
       title: "大決戦「KAITEN FX Mk.0」",
-      subTitle: "第40回 ・ 市街地（2026年12月中旬開催予定・詳細続報待ち）",
+      subTitle: "第40回 ・ 市街地（特殊装甲 / 軽装備[Torment] / 弾力装甲[Torment]）",
       startIso: "2026-12-16T11:00:00+09:00",
       endIso: "2026-12-23T03:59:59+09:00",
       season: 40,
@@ -1244,9 +1245,9 @@ async function main() {
       bossName: "KAITEN FX Mk.0",
       attackType: "貫通",
       devName: "KaitenFxMk0",
-      tag: "S40・市街地・予定",
+      tag: "S40・市街地",
       notes:
-        "2026年12月中旬開催予定の公式予告に基づく暫定スケジュール表示。正確な開催日時・防御タイプ・Torment開放詳細は公式続報後に更新予定。",
+        "2026年12月16日(水) 11:00 ～ 12月23日(水) 3:59 開催（攻撃タイプ：貫通 / 防御タイプ：特殊装甲・軽装備・弾力装甲 / Torment開放：軽装備・弾力装甲）。",
     },
   ];
   for (const sup of OFFICIAL_RAID_SUPPLEMENTS) {

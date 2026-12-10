@@ -144,3 +144,46 @@ html.dark img.brightness-0 {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Warm Sepia Reading Theme */
+html.theme-sepia {
+  --ba-bg-main: #f4ecd8;
+  --ba-bg-dots: rgba(146, 111, 62, 0.08);
+  color-scheme: light;
+}
+
+html.theme-sepia body {
+  background-color: #f4ecd8;
+  background-image:
+    radial-gradient(var(--ba-bg-dots) 1.2px, transparent 1.2px),
+    linear-gradient(155deg, rgba(235, 223, 196, 0.7) 0%, rgba(244, 236, 216, 0.35) 50%, transparent 100%);
+  color: #3b2f21;
+}
+
+html.theme-sepia .bg-white,
+html.theme-sepia .bg-white\/95,
+html.theme-sepia .bg-white\/90 {
+  background-color: #fbf6e9 !important;
+}
+
+html.theme-sepia .bg-slate-50,
+html.theme-sepia .bg-slate-50\/60 {
+  background-color: #f3ead4 !important;
+}
+
+html.theme-sepia .border-slate-200,
+html.theme-sepia .border-slate-200\/90,
+html.theme-sepia .border-slate-100,
+html.theme-sepia .border-\[\#dce4ec\] {
+  border-color: #dfd2b5 !important;
+}
+
+html.theme-sepia .text-slate-900,
+html.theme-sepia .text-slate-800 {
+  color: #3b2f21 !important;
+}
+
+html.theme-sepia .text-slate-700,
+html.theme-sepia .text-slate-600 {
+  color: #5a4834 !important;
+}

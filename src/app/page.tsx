@@ -10,6 +10,7 @@ import {
   loadStoryDatabaseWithCache,
 } from "@/lib/clientDbCache";
 import { SchaleHeader } from "@/components/SchaleHeader";
+import { safeGetItem } from "@/lib/safeStorage";
 
 const MomoTalkWindowModal = dynamic(
   () => import("@/components/MomoTalkView").then((m) => m.MomoTalkWindowModal),
@@ -100,9 +101,9 @@ export default function HubPage() {
         router.replace(`/story?ep=${encodeURIComponent(epParam)}`);
         return;
       }
-      const savedSensei = localStorage.getItem("ba_story_sensei_name");
+      const savedSensei = safeGetItem("ba_story_sensei_name");
       if (savedSensei) setSenseiName(savedSensei);
-      const savedLast = localStorage.getItem("ba_last_read_ep");
+      const savedLast = safeGetItem("ba_last_read_ep");
       if (savedLast) {
         try {
           setLastRead(JSON.parse(savedLast));
@@ -115,8 +116,8 @@ export default function HubPage() {
     const cached = getCachedDb();
     if (cached.passcode) {
       setPasscode(cached.passcode);
-    } else if (typeof window !== "undefined") {
-      const savedPass = (localStorage.getItem("ba_story_passcode") || "").trim();
+    } else {
+      const savedPass = (safeGetItem("ba_story_passcode") || "").trim();
       if (savedPass) setPasscode(savedPass);
     }
     if (cached.db) {

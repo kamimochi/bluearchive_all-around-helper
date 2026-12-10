@@ -2,8 +2,26 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback, useDeferredValue } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import eventsCatalogRaw from "@/lib/eventsCatalog.json";
 import { SchaleHeader } from "@/components/SchaleHeader";
+import {
+  GalleryTab,
+  EpisodeAppearance,
+  GallerySpriteItem,
+  GalleryImageItem,
+  GALLERY_PAGE_BATCH_SIZE as PAGE_BATCH_SIZE,
+} from "@/components/gallery/types";
+import { GalleryFilterBar } from "@/components/gallery/GalleryFilterBar";
+import { GalleryAppearancesPanel } from "@/components/gallery/GalleryAppearancesPanel";
+
+const GalleryTheaterModal = dynamic(
+  () =>
+    import("@/components/gallery/GalleryTheaterModal").then(
+      (mod) => mod.GalleryTheaterModal
+    ),
+  { ssr: false }
+);
 import { includesHiragana } from "@/lib/searchQueryParser";
 import { fetchCachedJsonStrict } from "@/lib/clientDataCache";
 import { isArchivedUnreleasedNpc } from "@/lib/tierListHelpers";
@@ -41,46 +59,6 @@ import {
   Filter,
   ShieldAlert,
 } from "lucide-react";
-
-type GalleryTab = "characters" | "mobs" | "stills" | "backgrounds";
-
-interface EpisodeAppearance {
-  id: string;
-  category: string;
-  volume: string;
-  chapter: string;
-  episodeNumber: string;
-  title: string;
-}
-
-interface GallerySpriteItem {
-  id: string;
-  uid: string;
-  name: string;
-  baseName: string;
-  variant: string;
-  rawCharName: string;
-  rawVariant: string;
-  category: "unimpl_outfit" | "unimpl_student" | "mob_student" | "enemy_boss";
-  affiliation: string;
-  spritePrefix: string;
-  spriteSep: string;
-  expressions: string[];
-  bgFile: string | null;
-  appearances: EpisodeAppearance[];
-}
-
-interface GalleryImageItem {
-  id: string;
-  fileName: string;
-  url: string;
-  kind?: "still" | "popup" | "pv";
-  pvGroup?: string;
-  pvOrder?: number;
-  characters?: string[];
-  groupLabel: string;
-  appearances: EpisodeAppearance[];
-}
 
 interface EventCatalogEntry {
   fullTitle: string;
@@ -137,32 +115,6 @@ function compareVolumeChrono(
   if (ra !== rb) return ra - rb;
   return a.volume.localeCompare(b.volume, "ja");
 }
-
-const STORY_FILTER_CATEGORIES: { value: string; label: string }[] = [
-  { value: "all", label: "すべてのカテゴリ" },
-  { value: "main", label: "メインストーリー" },
-  { value: "event", label: "イベントストーリー" },
-  { value: "group", label: "グループストーリー" },
-  { value: "mini", label: "ミニストーリー" },
-];
-
-const STORY_CATEGORY_LABELS: Record<string, string> = {
-  main: "メインストーリー",
-  event: "イベントストーリー",
-  bond: "絆ストーリー",
-  mini: "ミニストーリー",
-  group: "グループストーリー",
-};
-
-const STORY_CATEGORY_BADGE: Record<string, string> = {
-  main: "bg-sky-100 text-sky-800 border-sky-200",
-  event: "bg-amber-100 text-amber-800 border-amber-200",
-  bond: "bg-rose-100 text-rose-800 border-rose-200",
-  mini: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  group: "bg-purple-100 text-purple-800 border-purple-200",
-};
-
-const PAGE_BATCH_SIZE = 24;
 
 // In-memory module cache so revisiting tabs or route never re-fetches
 const galleryDataCache: {
@@ -1347,37 +1299,16 @@ export default function GalleryPage() {
   const visibleImages = filteredImages.slice(0, visibleCount);
   const hasMoreItems = activeTotalCount > visibleCount;
 
-  const tabs: {
-    key: GalleryTab;
-    label: string;
-    sub: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }[] = [
-    {
-      key: "characters",
-      label: "未実装生徒・衣装",
-      sub: charactersData.length ? `${charactersData.length}件` : "288件",
-      icon: Users,
-    },
-    {
-      key: "stills",
-      label: "スチル / 1枚絵CG",
-      sub: stillsData.length ? `${stillsData.length.toLocaleString()}枚` : "1,531枚",
-      icon: Sparkles,
-    },
-    {
-      key: "mobs",
-      label: "モブ生徒・敵/ボス",
-      sub: mobsData.length ? `${mobsData.length}件` : "115件",
-      icon: ShieldAlert,
-    },
-    {
-      key: "backgrounds",
-      label: "背景イラスト",
-      sub: backgroundsData.length ? `${backgroundsData.length.toLocaleString()}枚` : "1,006枚",
-      icon: Layers,
-    },
-  ];
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery("");
+    setStoryCatFilter("all");
+    setLocationFilter("all");
+    setCharSubFilter("all");
+    setMobSubFilter("all");
+    setStillSubFilter("all");
+    setPvGroupFilter("all");
+    setVisibleCount(PAGE_BATCH_SIZE);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f3f7fa]">
@@ -1394,303 +1325,67 @@ export default function GalleryPage() {
         }
       />
 
-      {/* Mode Switcher Bar */}
-      <div className="bg-white/90 border-b border-sky-200/75 px-3 sm:px-6">
-        <div className="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => handleTabChange(tab.key)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                  active
-                    ? "bg-[#00aeef] text-white shadow-2xs"
-                    : "text-slate-600 hover:bg-sky-50 hover:text-sky-800"
-                }`}
-              >
-                <Icon
-                  className={`w-3.5 h-3.5 ${
-                    active ? "text-white" : "text-sky-400"
-                  }`}
-                />
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    active
-                      ? "bg-white/25 text-white"
-                      : "bg-sky-50 text-sky-700"
-                  }`}
-                >
-                  {tab.sub}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <GalleryFilterBar
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        counts={{
+          characters: charactersData.length,
+          stills: stillsData.length,
+          mobs: mobsData.length,
+          backgrounds: backgroundsData.length,
+        }}
+        isSpriteTab={isSpriteTab}
+        searchQuery={searchQuery}
+        onSearchQueryChange={(q) => {
+          setSearchQuery(q);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        storyCatFilter={storyCatFilter}
+        onStoryCatFilterChange={(cat) => {
+          setStoryCatFilter(cat);
+          setLocationFilter("all");
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        locationFilter={locationFilter}
+        onLocationFilterChange={(loc) => {
+          setLocationFilter(loc);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        locationOptions={locationOptions}
+        sortOrder={sortOrder}
+        onSortOrderChange={setSortOrder}
+        charSubFilter={charSubFilter}
+        onCharSubFilterChange={(sub) => {
+          setCharSubFilter(sub);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        mobSubFilter={mobSubFilter}
+        onMobSubFilterChange={(sub) => {
+          setMobSubFilter(sub);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        stillSubFilter={stillSubFilter}
+        onStillSubFilterChange={(sub) => {
+          setStillSubFilter(sub);
+          if (sub !== "pv") setPvGroupFilter("all");
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        pvGroupFilter={pvGroupFilter}
+        onPvGroupFilterChange={(group) => {
+          setPvGroupFilter(group);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        pvGroupOptions={pvGroupOptions}
+        showWounded={showWounded}
+        onToggleWounded={() => {
+          setShowWounded((v) => !v);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        onResetFilters={handleResetFilters}
+        activeTotalCount={activeTotalCount}
+      />
 
-      <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 py-4 sm:py-5 space-y-4">
-
-        {/* Filter & Location ("どこで使われてるか") Controls */}
-        <section className="bg-white rounded-2xl border border-sky-200/80 p-3 sm:p-4 shadow-2xs space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-            {/* Keyword Search */}
-            <div className="md:col-span-4 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setVisibleCount(PAGE_BATCH_SIZE);
-                }}
-                placeholder={
-                  isSpriteTab
-                    ? "キャラ名・衣装・所属・登場話で検索..."
-                    : "ファイル名・話名・ストーリー名で検索（ひらがな対応）..."
-                }
-                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 focus:ring-2 focus:ring-sky-100 outline-none text-xs font-medium text-slate-800"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Story Category Filter */}
-            <div className="md:col-span-3 flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <select
-                value={storyCatFilter}
-                onChange={(e) => {
-                  setStoryCatFilter(e.target.value);
-                  setLocationFilter("all");
-                  setVisibleCount(PAGE_BATCH_SIZE);
-                }}
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                {STORY_FILTER_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Where It Appears (Main Story order -> Event Oldest to Newest, without bare student names) */}
-            <div className="md:col-span-3 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-              <select
-                value={locationFilter}
-                onChange={(e) => {
-                  setLocationFilter(e.target.value);
-                  setVisibleCount(PAGE_BATCH_SIZE);
-                }}
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                <option value="all">どこで使われてるか（すべて）</option>
-                {locationOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Sort Order (Default: 50音順) */}
-            <div className="md:col-span-2 flex items-center justify-end gap-1.5">
-              <select
-                value={sortOrder}
-                onChange={(e) =>
-                  setSortOrder(e.target.value as "name" | "appearances")
-                }
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                <option value="name">50音順（名前順）</option>
-                <option value="appearances">登場回数順</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Sub-Filter Pills & Result Count */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {activeTab === "characters" && (
-                <>
-                  {[
-                    { key: "all", label: "すべて" },
-                    { key: "unimpl_outfit", label: "未実装衣装違い" },
-                    { key: "unimpl_student", label: "未実装生徒・NPC" },
-                  ].map((pill) => (
-                    <button
-                      key={pill.key}
-                      type="button"
-                      onClick={() => {
-                        setCharSubFilter(
-                          pill.key as "all" | "unimpl_outfit" | "unimpl_student"
-                        );
-                        setVisibleCount(PAGE_BATCH_SIZE);
-                      }}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                        charSubFilter === pill.key
-                          ? "bg-sky-500 text-white shadow-2xs"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </>
-              )}
-
-              {activeTab === "mobs" && (
-                <>
-                  {[
-                    { key: "all", label: "すべて" },
-                    { key: "mob_student", label: "モブ生徒・住民" },
-                    { key: "enemy_boss", label: "敵・ボス・組織" },
-                  ].map((pill) => (
-                    <button
-                      key={pill.key}
-                      type="button"
-                      onClick={() => {
-                        setMobSubFilter(
-                          pill.key as "all" | "mob_student" | "enemy_boss"
-                        );
-                        setVisibleCount(PAGE_BATCH_SIZE);
-                      }}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                        mobSubFilter === pill.key
-                          ? "bg-sky-500 text-white shadow-2xs"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </>
-              )}
-
-              {activeTab === "stills" && (
-                <div className="flex flex-wrap items-center gap-1.5 w-full">
-                  {(
-                    [
-                      { id: "all", label: "すべて" },
-                      { id: "still", label: "通常スチル" },
-                      { id: "popup", label: "ミニスチル（ポップアップ）" },
-                      { id: "pv", label: "PVカット集（コマ送り）" },
-                    ] as const
-                  ).map((pill) => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => {
-                        setStillSubFilter(pill.id);
-                        if (pill.id !== "pv") setPvGroupFilter("all");
-                        setVisibleCount(PAGE_BATCH_SIZE);
-                      }}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer border ${
-                        stillSubFilter === pill.id
-                          ? "bg-[#00aeef] text-white border-[#00aeef] shadow-2xs"
-                          : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50"
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-
-                  {stillSubFilter === "pv" && pvGroupOptions.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 pl-2 ml-1 border-l border-slate-200">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPvGroupFilter("all");
-                          setVisibleCount(PAGE_BATCH_SIZE);
-                        }}
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer border ${
-                          pvGroupFilter === "all"
-                            ? "bg-violet-600 text-white border-violet-600"
-                            : "bg-white text-slate-600 border-slate-200 hover:bg-violet-50"
-                        }`}
-                      >
-                        全PV
-                      </button>
-                      {pvGroupOptions.map(({ group, count }) => (
-                        <button
-                          key={group}
-                          type="button"
-                          onClick={() => {
-                            setPvGroupFilter(group);
-                            setVisibleCount(PAGE_BATCH_SIZE);
-                          }}
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer border ${
-                            pvGroupFilter === group
-                              ? "bg-violet-600 text-white border-violet-600"
-                              : "bg-white text-slate-600 border-slate-200 hover:bg-violet-50"
-                          }`}
-                        >
-                          {group} ({count})
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {isSpriteTab && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowWounded((v) => !v);
-                    setVisibleCount(PAGE_BATCH_SIZE);
-                  }}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer border ${
-                    showWounded
-                      ? "bg-rose-500 text-white border-rose-500 shadow-2xs"
-                      : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
-                  }`}
-                  title="デフォルトでは(負傷)差分を非表示にしています"
-                >
-                  {showWounded ? "(負傷) 表示中" : "(負傷) を表示"}
-                </button>
-              )}
-
-              {(locationFilter !== "all" ||
-                storyCatFilter !== "all" ||
-                (activeTab === "stills" && stillSubFilter !== "all") ||
-                searchQuery) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setStoryCatFilter("all");
-                    setLocationFilter("all");
-                    setCharSubFilter("all");
-                    setMobSubFilter("all");
-                    setStillSubFilter("all");
-                    setPvGroupFilter("all");
-                    setVisibleCount(PAGE_BATCH_SIZE);
-                  }}
-                  className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-bold transition cursor-pointer"
-                >
-                  絞り込み解除
-                </button>
-              )}
-            </div>
-
-            <div className="text-[11px] font-bold text-slate-500">
-              該当: <span className="text-slate-800">{activeTotalCount}件</span>
-            </div>
-          </div>
-        </section>
+      <main className="max-w-7xl w-full mx-auto flex-1 px-3 sm:px-6 pt-4 pb-4 sm:pb-5 space-y-4">
 
         {/* Loading or Error for Active Tab */}
         {loadingTab === activeTab ? (
@@ -2044,68 +1739,11 @@ export default function GalleryPage() {
                   </div>
 
                   {/* Episode Appearances List ("どこで使われているか一覧") */}
-                  <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-black text-slate-800 flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-sky-500" />
-                        <span>
-                          どこで使われているか（登場ストーリー：
-                          {activeAppearances.length}話）
-                        </span>
-                      </h3>
-                      {activeAppearances.length > 24 && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllEpisodes((v) => !v)}
-                          className="text-xs font-bold text-sky-600 hover:underline cursor-pointer"
-                        >
-                          {showAllEpisodes
-                            ? "一部のみ表示に戻す"
-                            : `全${activeAppearances.length}話をすべて表示`}
-                        </button>
-                      )}
-                    </div>
-
-                    {activeAppearances.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-2">
-                        現在の絞り込み条件に一致する登場ストーリーはありません。
-                      </p>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[360px] overflow-y-auto pr-1">
-                        {(showAllEpisodes
-                          ? activeAppearances
-                          : activeAppearances.slice(0, 24)
-                        ).map((ap) => (
-                          <Link
-                            key={ap.id}
-                            href={`/story?ep=${encodeURIComponent(ap.id)}`}
-                            className="group p-2.5 rounded-xl border border-slate-200/80 hover:border-sky-400 hover:bg-sky-50/40 transition flex items-center justify-between gap-2"
-                          >
-                            <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`px-1.5 py-0.5 rounded-sm text-[9px] font-black border shrink-0 ${
-                                    STORY_CATEGORY_BADGE[ap.category] ||
-                                    "bg-slate-100 text-slate-700 border-slate-200"
-                                  }`}
-                                >
-                                  {STORY_CATEGORY_LABELS[ap.category] ||
-                                    ap.category}
-                                </span>
-                                <span className="text-[10px] font-bold text-slate-500 truncate">
-                                  {ap.volume}
-                                </span>
-                              </div>
-                              <div className="text-xs font-bold text-slate-800 truncate">
-                                {ap.episodeNumber}「{ap.title}」
-                              </div>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-600 shrink-0" />
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <GalleryAppearancesPanel
+                    appearances={activeAppearances}
+                    showAllEpisodes={showAllEpisodes}
+                    onToggleShowAll={() => setShowAllEpisodes((v) => !v)}
+                  />
                 </>
               )}
             </div>
@@ -2130,19 +1768,9 @@ export default function GalleryPage() {
 
       {/* Fullscreen Theater Modal */}
       {isTheaterOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
-          <div className="relative w-full h-full max-w-6xl max-h-[92vh] flex flex-col">
-            <button
-              type="button"
-              onClick={() => setIsTheaterOpen(false)}
-              className="absolute top-3 right-3 z-30 p-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white border border-white/20 shadow-lg cursor-pointer"
-              title="閉じる"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="flex-1 min-h-0">{renderStage(true)}</div>
-          </div>
-        </div>
+        <GalleryTheaterModal onClose={() => setIsTheaterOpen(false)}>
+          {renderStage(true)}
+        </GalleryTheaterModal>
       )}
     </div>
   );
