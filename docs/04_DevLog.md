@@ -9,7 +9,20 @@ updated: 2026-12-10
 
 # 開発・修正マイルストーンログ (DevLog)
 
-[[00_Index]] | 関連: [[01_Data_Sources_and_Sync]] / [[02_Performance_and_UX_Architecture]] / [[03_System_Architecture_and_Security]] / [[05_PC_Account_Migration_Guide]] / [[06_Agent_Context_and_Customizations]]
+[[00_Index]] | 関連: [[01_Data_Sources_and_Sync]] / [[02_Performance_and_UX_Architecture]] / [[03_System_Architecture_and_Security]] / [[05_PC_Account_Migration_Guide]] / [[06_Agent_Context_and_Customizations]] / [[07_Automation_Architecture]]
+
+---
+
+## 2026-12-11：本格自動化パイプライン Step 1 実装（毎時巡回・Muse/Discord連携・R2先行同期・2ch通知）
+
+- **スケジュール・予告・公式資料の自動化基盤（Step 1）を構築**:
+  - `public/data/upcomingTeasers.json` ＆ `scripts/ingest-teasers.mjs` を新規実装し、Muse（`repository_dispatch: muse-teaser` / `TEASER_PAYLOAD_JSON`）と Discord 通知チャンネル（`DISCORD_BOT_TOKEN`＋`DISCORD_SOURCE_CHANNEL_ID`）の両方から構造化ティザーを厳格バリデーション（ID・日時・`https://`/`/images/` URL 制限・14日経過自動整理）付きで取り込めるようにした。JSON を含まない公式 X 告知は `unparsedInbox` に隔離し更新チャンネルへ通知。
+  - `scripts/build-schedule-catalog.mjs` を拡張し、`upcomingTeasers.json` から `event` 以外の全カテゴリ（`gacha`・`total_assault`・`grand_assault`・`jfd`・`limit_break`・`campaign`・`external`）も重複排除付きで統合できるようにした。
+  - `scripts/build-student-media-catalog.mjs` に内容比較の「変更なしガード」を追加し、毎時実行で差分ゼロのときに `generatedAt` だけの空更新 PR が出ないように防止。
+  - `scripts/sync-new-media-r2.mjs`（依存ゼロ SigV4）を新設し、PR 作成時に新出 4コマ/バナー/資料画像を Cloudflare R2 へ先行同期して Vercel Preview 上で事前確認できるようにした。
+  - `scripts/notify-discord.mjs` により、`DISCORD_WEBHOOK_LOGS`（毎時実行ログ）と `DISCORD_WEBHOOK_UPDATES`（PR作成・未解析X告知・エラー・ローカル3D残作業チェックリスト）の 2 チャンネル分離通知を実装。
+  - `.github/workflows/auto-update-schedule.yml` を毎時 15 分（`cron: "15 * * * *"`）＋`repository_dispatch`＋`workflow_dispatch`（`pr` / `direct`）対応へ更新。
+  - 設計書・Secrets 手順・Muse 用コピペプロンプトを [[07_Automation_Architecture]] にまとめ、[[00_Index]]・本ノートへ反映。
 
 ---
 

@@ -19,6 +19,7 @@ updated: 2026-12-10
 - [[04_DevLog]] — 直近の開発マイルストーン、修正の背景・原因、ビルド・検証結果ログ
 - [[05_PC_Account_Migration_Guide]] — 別 PC・別 GitHub / Vercel アカウントへのシームレス移行手順（未コミット Git 注意点、`.env.local`・`tools_work/` 移行リスト、ハードコードパス修正、検証手順）
 - [[06_Agent_Context_and_Customizations]] — 新 PC の Antigravity セッション用コピペ引き継ぎプロンプト、`.agents/`・グローバル設定一覧、現在地スナップショット、既知のバックログ
+- [[07_Automation_Architecture]] — 本格自動化パイプライン設計（毎時 GitHub Actions × Muse `repository_dispatch` × Discord 読み取り/2チャンネル通知 × R2 先行同期 × PR承認制）と Muse プロンプト・Secrets 手順
 
 ---
 

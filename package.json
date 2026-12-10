@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "deploy": "node scripts/deploy-cloud.mjs",
-    "update:schedule": "node scripts/build-schedule-catalog.mjs"
+    "update:teasers": "node scripts/ingest-teasers.mjs",
+    "update:schedule": "node scripts/build-schedule-catalog.mjs",
+    "update:media": "node scripts/build-student-media-catalog.mjs",
+    "sync:media-r2": "node scripts/sync-new-media-r2.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

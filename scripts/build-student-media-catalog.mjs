@@ -570,6 +570,31 @@ async function main() {
     }
   }
 
+  const outPath = path.join(rootDir, "public/data/studentMediaCatalog.json");
+  const nextComparable = { byId, yonkoma, yonkomaEn, aoharu, fankit, byBase };
+  if (fs.existsSync(outPath)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(outPath, "utf8"));
+      const prevComparable = {
+        byId: prev.byId,
+        yonkoma: prev.yonkoma,
+        yonkomaEn: prev.yonkomaEn,
+        aoharu: prev.aoharu,
+        fankit: prev.fankit,
+        byBase: prev.byBase,
+      };
+      if (JSON.stringify(prevComparable) === JSON.stringify(nextComparable)) {
+        console.log("No student media content changes detected; keeping existing studentMediaCatalog.json.");
+        return;
+      }
+      console.log(
+        `Student media diff: byId ${Object.keys(prev.byId || {}).length}->${Object.keys(byId).length}, YonkomaJP ${(prev.yonkoma || []).length}->${yonkoma.length}, YonkomaEN ${(prev.yonkomaEn || []).length}->${yonkomaEn.length}, Aoharu ${(prev.aoharu || []).length}->${aoharu.length}, Fankit ${(prev.fankit || []).length}->${fankit.length}`
+      );
+    } catch {
+      // Proceed to overwrite malformed previous file
+    }
+  }
+
   const payload = {
     generatedAt: new Date().toISOString(),
     byId,
@@ -580,7 +605,6 @@ async function main() {
     byBase,
   };
 
-  const outPath = path.join(rootDir, "public/data/studentMediaCatalog.json");
   fs.writeFileSync(outPath, JSON.stringify(payload), "utf8");
   const sizeKb = (fs.statSync(outPath).size / 1024).toFixed(1);
 

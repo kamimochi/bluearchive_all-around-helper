@@ -688,22 +688,6 @@ async function main() {
         "2026年12月9日(水) メンテナンス後 ～ 12月23日(水) 10:59 復刻開催（報酬交換は12月30日 10:59まで）。配布生徒: ラブ。新規★3生徒「シミコ（マジカル）」（CV：富田美憂）実装。",
     },
   ];
-  const externalTeasersPath = path.join(ROOT, "public", "data", "upcomingTeasers.json");
-  if (fs.existsSync(externalTeasersPath)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(externalTeasersPath, "utf8"));
-      const extList = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.events) ? parsed.events : [];
-      const knownTeaserIds = new Set(UPCOMING_TEASER_EVENTS.map((t) => t.id));
-      for (const ext of extList) {
-        if (ext && ext.id && ext.title && ext.startIso && ext.endIso && !knownTeaserIds.has(ext.id)) {
-          UPCOMING_TEASER_EVENTS.push(ext);
-          knownTeaserIds.add(ext.id);
-        }
-      }
-    } catch (err) {
-      console.warn("Could not parse public/data/upcomingTeasers.json:", err.message);
-    }
-  }
   for (const teaser of UPCOMING_TEASER_EVENTS) {
     const startAt = Math.floor(Date.parse(teaser.startIso) / 1000);
     const endAt = Math.floor(Date.parse(teaser.endIso) / 1000);
@@ -1457,6 +1441,70 @@ async function main() {
       endAt,
       tag,
     });
+  }
+
+  // Merge all-category external teasers from public/data/upcomingTeasers.json
+  const externalTeasersPath = path.join(ROOT, "public", "data", "upcomingTeasers.json");
+  if (fs.existsSync(externalTeasersPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(externalTeasersPath, "utf8"));
+      const extList = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.items)
+          ? parsed.items
+          : Array.isArray(parsed?.events)
+            ? parsed.events
+            : [];
+      for (const teaser of extList) {
+        if (!teaser || !teaser.id || !teaser.title || !teaser.startIso || !teaser.endIso) {
+          continue;
+        }
+        const category = teaser.category || "event";
+        const startAt = Math.floor(Date.parse(teaser.startIso) / 1000);
+        const endAt = Math.floor(Date.parse(teaser.endIso) / 1000);
+        if (!Number.isFinite(startAt) || !Number.isFinite(endAt)) continue;
+
+        const normPrefix = normalizeTitleKey(teaser.title).slice(0, 8);
+        const alreadyExists = items.some(
+          (it) =>
+            it.id === teaser.id ||
+            (it.category === category &&
+              !it.isPermanentAddition &&
+              Math.abs(it.startAt - startAt) <= 3 * 86400 &&
+              ((normPrefix.length > 0 && normalizeTitleKey(it.title).includes(normPrefix)) ||
+                (teaser.eventSchaleId && it.eventSchaleId === teaser.eventSchaleId) ||
+                (teaser.bossName && it.bossName === teaser.bossName)))
+        );
+        if (alreadyExists) continue;
+
+        items.push({
+          id: teaser.id,
+          category,
+          title: teaser.title,
+          ...(teaser.subTitle ? { subTitle: teaser.subTitle } : {}),
+          startAt,
+          endAt,
+          ...(teaser.isRerun !== undefined ? { isRerun: Boolean(teaser.isRerun) } : {}),
+          ...(teaser.gachaKind ? { gachaKind: teaser.gachaKind } : {}),
+          ...(teaser.bannerUrl ? { bannerUrl: teaser.bannerUrl } : {}),
+          ...(teaser.logoUrl ? { logoUrl: teaser.logoUrl } : {}),
+          ...(Array.isArray(teaser.students) && teaser.students.length > 0
+            ? { students: teaser.students }
+            : {}),
+          ...(teaser.eventSchaleId ? { eventSchaleId: teaser.eventSchaleId } : {}),
+          ...(teaser.terrain ? { terrain: teaser.terrain } : {}),
+          ...(teaser.bossName ? { bossName: teaser.bossName } : {}),
+          ...(teaser.attackType ? { attackType: teaser.attackType } : {}),
+          ...(teaser.armorType ? { armorType: teaser.armorType } : {}),
+          ...(teaser.tag ? { tag: teaser.tag } : {}),
+          ...(teaser.notes ? { notes: teaser.notes } : {}),
+          ...(teaser.linkUrl ? { linkUrl: teaser.linkUrl } : {}),
+        });
+        console.log(`Merged external upcoming teaser [${category}]: ${teaser.title}`);
+      }
+    } catch (err) {
+      console.warn("Could not parse public/data/upcomingTeasers.json:", err.message);
+    }
   }
 
   // Sort chronologically (newest start first for history convenience, tie-break by id)

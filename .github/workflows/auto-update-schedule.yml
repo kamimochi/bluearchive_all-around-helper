@@ -1,9 +1,12 @@
-name: Auto Update Schedule Catalog
+name: Auto Update Catalogs (Step 1)
 
 on:
   schedule:
-    # 毎日 12:15 JST (03:15 UTC) / 18:15 JST (09:15 UTC) に最新イベント・PU情報を自動取得し、PRを作成
-    - cron: "15 3,9 * * *"
+    # 毎時 15 分 (UTC=JST 毎時15分) に最新イベント・予告・公式資料を巡回
+    - cron: "15 * * * *"
+  repository_dispatch:
+    # Muse や外部 Bot からの即時起動用フック
+    types: [muse-teaser, manual-sync]
   workflow_dispatch:
     inputs:
       delivery_mode:
@@ -14,13 +17,22 @@ on:
         options:
           - pr
           - direct
+      teaser_json:
+        description: "手動テスト用ティザーJSON（任意。空欄なら通常巡回のみ）"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: auto-update-catalogs
+  cancel-in-progress: false
+
 jobs:
-  update-schedule:
+  update-catalogs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,33 +43,61 @@ jobs:
         with:
           node-version: "22"
 
-      # Phase 1: 公式お知らせ・Wiki・SchaleDB から確定スケジュールを同期
-      # Phase 2 拡張フック: 将来 X(旧Twitter) 予告ウォッチャーを追加する場合は public/data/upcomingTeasers.json へ出力するだけで自動統合
+      - name: Ingest Muse / Discord upcoming teasers
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_SOURCE_CHANNEL_ID: ${{ secrets.DISCORD_SOURCE_CHANNEL_ID }}
+          TEASER_PAYLOAD_JSON: ${{ github.event_name == 'repository_dispatch' && toJson(github.event.client_payload) || (github.event_name == 'workflow_dispatch' && github.event.inputs.teaser_json || '') }}
+        run: node scripts/ingest-teasers.mjs --summary-out=/tmp/teaser-summary.json
+
       - name: Update scheduleCatalog.json & eventsCatalog.json
         run: npm run update:schedule
+
+      - name: Update studentMediaCatalog.json (4koma / banners / fankit)
+        run: npm run update:media
 
       - name: Check for catalog diff
         id: diff
         run: |
-          if [ -n "$(git status --porcelain -- public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json)" ]; then
+          FILES=$(git status --porcelain -- public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json public/data/studentMediaCatalog.json | awk '{print $NF}' | tr '\n' ' ' | xargs)
+          if [ -n "$FILES" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "files=$FILES" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "files=" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Pre-sync new media assets to Cloudflare R2 (for Preview verification)
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          NEXT_PUBLIC_R2_PUBLIC_URL: ${{ secrets.NEXT_PUBLIC_R2_PUBLIC_URL }}
+        run: node scripts/sync-new-media-r2.mjs --summary-out=/tmp/r2-summary.json
+
       - name: Open or update Pull Request (Auto-PR mode)
+        id: cpr
         if: steps.diff.outputs.changed == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.delivery_mode != 'direct')
         uses: peter-evans/create-pull-request@v7
         with:
-          commit-message: "chore: auto-update schedule & event catalogs"
+          commit-message: "chore: auto-update schedule, teasers & media catalogs"
           branch: chore/auto-update-schedule
           delete-branch: true
-          title: "chore: スケジュール・ピックアップ情報の自動更新"
+          title: "chore: スケジュール・予告・公式資料の自動更新"
           body: |
-            公式お知らせ・Wiki・SchaleDB の更新を自動検知してスケジュール／イベントカタログを更新しました。
+            公式ニュース・Wiki・SchaleDB・Muse/Discord の更新を自動検知してカタログを更新しました。
+
+            ### 変更対象候補
+            - `public/data/upcomingTeasers.json`
+            - `public/data/scheduleCatalog.json`
+            - `src/lib/eventsCatalog.json`
+            - `public/data/studentMediaCatalog.json`
 
             ### 確認手順
-            1. Vercel Preview リンク（または Files changed）で更新内容に問題がないか最終確認してください。
+            1. Vercel Preview リンク（または Files changed）で更新内容や新規画像（R2 先行同期済み）に問題がないか確認してください。
             2. 問題なければこの PR を **Merge** すると自動的に本番環境へ反映されます。
 
       - name: Direct commit & push to main (Direct mode)
@@ -65,6 +105,21 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/scheduleCatalog.json src/lib/eventsCatalog.json
-          git commit -m "chore: auto-update schedule & event catalogs"
+          git add public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json public/data/studentMediaCatalog.json
+          git commit -m "chore: auto-update schedule, teasers & media catalogs"
           git push
+
+      - name: Notify Discord (2-channel Updates & Logs)
+        if: always()
+        env:
+          DISCORD_WEBHOOK_UPDATES: ${{ secrets.DISCORD_WEBHOOK_UPDATES }}
+          DISCORD_WEBHOOK_LOGS: ${{ secrets.DISCORD_WEBHOOK_LOGS }}
+          AUTO_STATUS: ${{ job.status }}
+          AUTO_CHANGED: ${{ steps.diff.outputs.changed || 'false' }}
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url || '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+          CHANGED_FILES: ${{ steps.diff.outputs.files || '' }}
+          SUMMARY_FILE: /tmp/teaser-summary.json
+          R2_SUMMARY_FILE: /tmp/r2-summary.json
+        run: node scripts/notify-discord.mjs
