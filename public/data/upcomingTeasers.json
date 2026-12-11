@@ -1,7 +1,25 @@
 {
   "version": 1,
-  "updatedAt": null,
-  "items": [],
-  "processedDiscordIds": [],
+  "updatedAt": "2026-12-11T05:43:39.268Z",
+  "items": [
+    {
+      "id": "ba-6th-fes-lottery-20261213",
+      "category": "external",
+      "title": "ブルアカふぇす！～ろっく・うぃず・みー♪～ 抽選申込受付",
+      "startIso": "2026-12-11T12:00:00+09:00",
+      "endIso": "2026-12-13T23:59:00+09:00",
+      "subTitle": "ステージ着席観覧券・コスプレ更衣室利用券",
+      "important": true,
+      "tag": "リアルイベント",
+      "notes": "6thアニバーサリー。ステージ着席観覧券・コスプレ更衣室利用券の抽選申込受付は12/13(日)23:59まで。ファストチケット付き入場券または入場券の購入者のみ抽選対象。開始時刻は公式投稿日時を仮置き。",
+      "source": "muse",
+      "linkUrl": "https://cmn-jp.nexon.com/event/ba-6th-fes",
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2131222467729383824"
+    }
+  ],
+  "processedDiscordIds": [
+    "1580821184612663367",
+    "1580821203403153429"
+  ],
   "unparsedInbox": []
 }

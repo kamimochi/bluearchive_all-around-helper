@@ -1,5 +1,22 @@
 {
   "version": 1,
-  "updatedAt": null,
-  "media": []
+  "updatedAt": "2026-12-11T05:43:39.274Z",
+  "media": [
+    {
+      "id": "yonkoma-jp-302",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HZOtZa4bwAEAmOq.jpg?name=orig",
+      "r2Key": "muse-media/yonkoma-jp-302.jpg",
+      "episode": 302,
+      "title": "ぶるーあーかいぶっ！ 第302話",
+      "characters": [
+        "スズミ",
+        "レイサ",
+        "シミコ",
+        "ウイ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2131237721020739677",
+      "source": "muse"
+    }
+  ]
 }
