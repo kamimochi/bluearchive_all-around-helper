@@ -18,10 +18,15 @@ on:
           - pr
           - direct
       teaser_json:
-        description: "手動テスト用ティザーJSON（任意。空欄なら通常巡回のみ）"
+        description: "手動投入するJSON または Discord/Museのコードブロック付きテキスト（複数件可・空欄ならDiscordチャンネル回収のみ）"
         required: false
         default: ""
         type: string
+      skip_media_scan:
+        description: "公式資料(4コマ等)スキャンを省略して最速反映する（生放送の連打Push向け）"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -54,6 +59,7 @@ jobs:
         run: npm run update:schedule
 
       - name: Update studentMediaCatalog.json (4koma / banners / fankit)
+        if: github.event_name != 'workflow_dispatch' || !inputs.skip_media_scan
         run: npm run update:media
 
       - name: Check for catalog diff

@@ -13,6 +13,17 @@ updated: 2026-12-10
 
 ---
 
+## 2026-12-11（午後）：パターンA（Discord 一本化）最適化 ＆ 生放送向け手動高速 Push 機構追加
+
+- **パターンA（Muse → Discord「日本語まとめ＋```` ```json ``` ````」→ GitHub Actions 自動回収）最適化**:
+  - `scripts/ingest-teasers.mjs`: `.env.local` 自動読み込み、Discord 取得上限を 100 件（API 最大値）・既読履歴保持を 500 件に拡大。`TEASER_PAYLOAD_JSON` / `--payload-file` でも日本語まとめ＋```` ```json ``` ````（またはラベルなし ```` ``` ``` ````）を自動抽出できるよう柔軟化。
+- **生放送・緊急時の細かい手動 Push 機構を 2 系統追加**:
+  - **ローカル高速 CLI**: `scripts/manual-push-teaser.mjs`（`npm run push:teaser`）を新設。`--discord` / `--file` / `--stdin` / `--dry-run` / `--with-media` / `--with-r2` / `--no-push` に対応し、カタログ対象ファイルだけを安全に即時コミット＆`origin/main` へ Push 可能に。
+  - **GitHub Actions 手動最速オプション**: `.github/workflows/auto-update-schedule.yml` に `skip_media_scan` 入力を追加し、`delivery_mode: direct` と組み合わせてブラウザ／スマホからも生放送中に即連打 Push できるようにした。
+- **設計書改訂**: [[07_Automation_Architecture]] をパターンA 主軸＆日本語まとめ＋JSON 用 Muse プロンプト＆手動高速 Push ガイドへ更新。
+
+---
+
 ## 2026-12-11：本格自動化パイプライン Step 1 実装（毎時巡回・Muse/Discord連携・R2先行同期・2ch通知）
 
 - **スケジュール・予告・公式資料の自動化基盤（Step 1）を構築**:

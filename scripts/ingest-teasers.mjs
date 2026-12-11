@@ -4,8 +4,31 @@ import path from "node:path";
 const ROOT = process.cwd();
 const TEASERS_PATH = path.join(ROOT, "public", "data", "upcomingTeasers.json");
 const PRUNE_AFTER_DAYS = 14;
-const MAX_PROCESSED_DISCORD_IDS = 200;
+const MAX_PROCESSED_DISCORD_IDS = 500;
 const MAX_UNPARSED_INBOX = 30;
+
+function loadEnvLocal() {
+  const envPath = path.join(ROOT, ".env.local");
+  if (!fs.existsSync(envPath)) return;
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
 
 const ALLOWED_CATEGORIES = new Set([
   "event",
@@ -189,10 +212,11 @@ function validateTeaserItem(raw) {
 function collectJsonCodeBlocks(text) {
   const blocks = [];
   if (!text) return blocks;
-  const re = /```json\s*([\s\S]*?)\s*```/gi;
+  const re = /```(?:json)?\s*([\s\S]*?)\s*```/gi;
   let m;
   while ((m = re.exec(text)) !== null) {
-    blocks.push(m[1].trim());
+    const inner = m[1].trim();
+    if (inner) blocks.push(inner);
   }
   return blocks;
 }
@@ -209,7 +233,7 @@ function isOfficialBaPost(text) {
 }
 
 async function fetchDiscordChannelMessages(token, channelId) {
-  const url = `https://discord.com/api/v10/channels/${encodeURIComponent(channelId)}/messages?limit=30`;
+  const url = `https://discord.com/api/v10/channels/${encodeURIComponent(channelId)}/messages?limit=100`;
   const res = await fetch(url, {
     headers: {
       Authorization: `Bot ${token}`,
@@ -227,6 +251,7 @@ async function fetchDiscordChannelMessages(token, channelId) {
 }
 
 async function main() {
+  loadEnvLocal();
   const { dryRun, payloadFile, summaryOut } = parseArgs(process.argv.slice(2));
   const store = loadExistingStore();
   const candidates = [];
@@ -240,7 +265,7 @@ async function main() {
     changed: false,
   };
 
-  // Input source A: TEASER_PAYLOAD_JSON or --payload-file
+  // Input source A: TEASER_PAYLOAD_JSON or --payload-file (supports raw JSON or Markdown with ```json blocks)
   let directPayloadRaw = "";
   if (payloadFile) {
     if (!fs.existsSync(payloadFile)) {
@@ -252,8 +277,10 @@ async function main() {
   }
 
   if (directPayloadRaw) {
+    let parsedAny = false;
     try {
       const parsed = JSON.parse(directPayloadRaw);
+      parsedAny = true;
       const list = extractCandidateList(parsed);
       if (list.length === 0) {
         console.warn("[ingest-teasers] TEASER_PAYLOAD_JSON contained 0 teaser items.");
@@ -261,8 +288,25 @@ async function main() {
       for (const item of list) {
         candidates.push({ raw: item, defaultSource: "muse" });
       }
-    } catch (err) {
-      throw new Error(`Invalid TEASER_PAYLOAD_JSON: ${err.message}`);
+    } catch (directErr) {
+      const blocks = collectJsonCodeBlocks(directPayloadRaw);
+      for (const block of blocks) {
+        try {
+          const parsed = JSON.parse(block);
+          const list = extractCandidateList(parsed);
+          if (list.length > 0) {
+            parsedAny = true;
+            for (const item of list) {
+              candidates.push({ raw: item, defaultSource: "muse" });
+            }
+          }
+        } catch {
+          // Skip non-JSON fenced blocks (e.g. prose code blocks)
+        }
+      }
+      if (!parsedAny) {
+        throw new Error(`Invalid TEASER_PAYLOAD_JSON: ${directErr.message}`);
+      }
     }
   }
 
