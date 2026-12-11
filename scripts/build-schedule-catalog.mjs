@@ -1499,6 +1499,7 @@ async function main() {
           ...(teaser.tag ? { tag: teaser.tag } : {}),
           ...(teaser.notes ? { notes: teaser.notes } : {}),
           ...(teaser.linkUrl ? { linkUrl: teaser.linkUrl } : {}),
+          ...(teaser.important ? { important: true } : {}),
         });
         console.log(`Merged external upcoming teaser [${category}]: ${teaser.title}`);
       }

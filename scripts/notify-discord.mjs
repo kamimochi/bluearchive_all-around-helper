@@ -92,6 +92,8 @@ async function main() {
 
   const addedCount = teaserSummary?.addedItems?.length || 0;
   const updatedCount = teaserSummary?.updatedItems?.length || 0;
+  const addedMediaCount = teaserSummary?.addedMedia?.length || 0;
+  const updatedMediaCount = teaserSummary?.updatedMedia?.length || 0;
   const unparsedPosts = teaserSummary?.newUnparsedPosts || [];
   const r2Uploaded = r2Summary?.uploadedCount || 0;
   const isFailure = status !== "success";
@@ -102,6 +104,7 @@ async function main() {
     const summaryLine = [
       `**${icon}** (\`${triggerEvent}\`)`,
       `ティザー: +${addedCount} / ~${updatedCount}`,
+      `公式資料: +${addedMediaCount} / ~${updatedMediaCount}`,
       `未解析X告知: ${unparsedPosts.length}件`,
       `R2新規同期: ${r2Uploaded}件`,
       prUrl ? `PR: ${prUrl}` : null,
@@ -138,6 +141,17 @@ async function main() {
       fields.push({
         name: "Muse / Discord ティザー反映",
         value: listLines.slice(0, 10).join("\n"),
+        inline: false,
+      });
+    }
+    if (addedMediaCount > 0 || updatedMediaCount > 0) {
+      const mediaLines = [
+        ...(teaserSummary?.addedMedia || []).map((m) => `➕ [${m.kind}] ${m.title}`),
+        ...(teaserSummary?.updatedMedia || []).map((m) => `🔄 [${m.kind}] ${m.title}`),
+      ];
+      fields.push({
+        name: "Muse 公式資料先行取り込み (4コマ/カード/バナー/ファンキット)",
+        value: mediaLines.slice(0, 10).join("\n"),
         inline: false,
       });
     }

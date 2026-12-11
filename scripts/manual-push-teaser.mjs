@@ -87,6 +87,8 @@ function buildAutoCommitMessage(summary) {
   const touched = [
     ...(summary?.addedItems || []),
     ...(summary?.updatedItems || []),
+    ...(summary?.addedMedia || []),
+    ...(summary?.updatedMedia || []),
   ];
   if (touched.length === 0) {
     return "chore(live): カタログ手動同期";
@@ -150,19 +152,21 @@ function main() {
 
     runNodeScript("scripts/build-schedule-catalog.mjs");
 
-    if (opts.withMedia) {
+    const needMediaUpdate = opts.withMedia || Boolean(summary?.mediaChanged);
+    if (needMediaUpdate) {
       runNodeScript("scripts/build-student-media-catalog.mjs");
     }
 
-    if (opts.withR2) {
+    if (opts.withR2 || Boolean(summary?.mediaChanged)) {
       runNodeScript("scripts/sync-new-media-r2.mjs");
     }
 
     const targetFiles = [
       "public/data/upcomingTeasers.json",
+      "public/data/upcomingMedia.json",
       "public/data/scheduleCatalog.json",
       "src/lib/eventsCatalog.json",
-      ...(opts.withMedia ? ["public/data/studentMediaCatalog.json"] : []),
+      ...(needMediaUpdate ? ["public/data/studentMediaCatalog.json"] : []),
     ];
 
     const statusOut = runGit(["status", "--porcelain", "--", ...targetFiles]).trim();

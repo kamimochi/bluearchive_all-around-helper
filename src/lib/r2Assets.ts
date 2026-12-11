@@ -87,7 +87,7 @@ export function toR2ThumbUrl(url: string, widthPx = 180): string {
   const key = toR2Key(url);
   if (!key) return url;
 
-  if (key.startsWith("thumbs/")) {
+  if (key.startsWith("thumbs/") || key.startsWith("muse-media/")) {
     return `${R2_PUBLIC_BASE_URL}/${key}`;
   }
   // Small SchaleDB .webp icons/collection cards are already ~5-20KB

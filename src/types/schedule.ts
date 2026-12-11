@@ -58,6 +58,8 @@ export interface ScheduleItem {
   /** Optional external URL or custom color */
   color?: string;
   linkUrl?: string;
+  /** Pin deadline day on calendar even when external category toggle is OFF */
+  important?: boolean;
 }
 
 export interface ScheduleCatalogData {

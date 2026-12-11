@@ -3,9 +3,21 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const TEASERS_PATH = path.join(ROOT, "public", "data", "upcomingTeasers.json");
+const MEDIA_PATH = path.join(ROOT, "public", "data", "upcomingMedia.json");
 const PRUNE_AFTER_DAYS = 14;
 const MAX_PROCESSED_DISCORD_IDS = 500;
 const MAX_UNPARSED_INBOX = 30;
+
+const ALLOWED_MEDIA_KINDS = new Set([
+  "yonkoma_jp",
+  "yonkoma_en",
+  "card_jp",
+  "card_en",
+  "banner_jp",
+  "banner_en",
+  "fankit",
+]);
+const ALLOWED_MEDIA_EXTS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 
 function loadEnvLocal() {
   const envPath = path.join(ROOT, ".env.local");
@@ -24,7 +36,7 @@ function loadEnvLocal() {
     ) {
       val = val.slice(1, -1);
     }
-    if (!process.env[key]) {
+    if (!(key in process.env)) {
       process.env[key] = val;
     }
   }
@@ -109,13 +121,123 @@ function loadExistingStore() {
   }
 }
 
-function extractCandidateList(parsed) {
-  if (!parsed || typeof parsed !== "object") return [];
-  if (Array.isArray(parsed)) return parsed;
-  if (Array.isArray(parsed.items)) return parsed.items;
-  if (Array.isArray(parsed.events)) return parsed.events;
-  if (typeof parsed.id === "string" || typeof parsed.title === "string") return [parsed];
-  return [];
+function loadExistingMediaStore() {
+  const empty = { version: 1, updatedAt: null, media: [] };
+  if (!fs.existsSync(MEDIA_PATH)) return empty;
+  try {
+    const raw = JSON.parse(fs.readFileSync(MEDIA_PATH, "utf8"));
+    return {
+      version: Number(raw?.version) || 1,
+      updatedAt: typeof raw?.updatedAt === "string" ? raw.updatedAt : null,
+      media: Array.isArray(raw?.media) ? raw.media : [],
+    };
+  } catch (err) {
+    console.warn(`[ingest-teasers] Failed to read existing upcomingMedia.json: ${err.message}`);
+    return empty;
+  }
+}
+
+function extractItemsAndMedia(parsed) {
+  const items = [];
+  const media = [];
+  if (!parsed || typeof parsed !== "object") return { items, media };
+  if (Array.isArray(parsed)) {
+    for (const el of parsed) {
+      if (el && typeof el === "object" && typeof el.kind === "string") {
+        media.push(el);
+      } else {
+        items.push(el);
+      }
+    }
+    return { items, media };
+  }
+  if (Array.isArray(parsed.items)) items.push(...parsed.items);
+  if (Array.isArray(parsed.events)) items.push(...parsed.events);
+  if (Array.isArray(parsed.media)) media.push(...parsed.media);
+  if (!Array.isArray(parsed.items) && !Array.isArray(parsed.events) && !Array.isArray(parsed.media)) {
+    if (typeof parsed.kind === "string") {
+      media.push(parsed);
+    } else if (typeof parsed.id === "string" || typeof parsed.title === "string") {
+      items.push(parsed);
+    }
+  }
+  return { items, media };
+}
+
+function inferImageExtension(imageUrl) {
+  try {
+    const u = new URL(imageUrl);
+    const fmt = (u.searchParams.get("format") || "").toLowerCase().trim();
+    if (ALLOWED_MEDIA_EXTS.has(fmt)) return fmt;
+    const extMatch = u.pathname.toLowerCase().match(/\.([a-z0-9]+)$/);
+    if (extMatch && ALLOWED_MEDIA_EXTS.has(extMatch[1])) return extMatch[1];
+  } catch {
+    // ignore URL parse error; default below
+  }
+  return "jpg";
+}
+
+function validateMediaItem(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, reason: "media item is not an object" };
+  }
+  const id = typeof raw.id === "string" ? raw.id.trim() : "";
+  if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
+    return { ok: false, reason: `invalid media id: ${id || "(empty)"}` };
+  }
+  const kind = typeof raw.kind === "string" ? raw.kind.trim() : "";
+  if (!ALLOWED_MEDIA_KINDS.has(kind)) {
+    return { ok: false, reason: `unsupported media kind for ${id}: ${kind || "(empty)"}` };
+  }
+  const imageUrl = typeof raw.imageUrl === "string" ? raw.imageUrl.trim() : "";
+  if (!imageUrl || /[\r\n\0]/.test(imageUrl) || !imageUrl.startsWith("https://")) {
+    return { ok: false, reason: `disallowed imageUrl protocol for media ${id}` };
+  }
+
+  const ext = inferImageExtension(imageUrl);
+  const out = {
+    id,
+    kind,
+    imageUrl,
+    r2Key: `muse-media/${id}.${ext}`,
+  };
+
+  if (raw.episode !== undefined && raw.episode !== null && raw.episode !== "") {
+    const ep = Number(raw.episode);
+    if (Number.isInteger(ep) && ep > 0) out.episode = ep;
+  }
+  const title = normalizeOptionalStr(raw.title, 120);
+  if (title) out.title = title;
+  if (raw.studentId !== undefined && raw.studentId !== null && raw.studentId !== "") {
+    const sid = Number(raw.studentId);
+    if (Number.isInteger(sid) && sid > 0) out.studentId = sid;
+  }
+  const studentName = normalizeOptionalStr(raw.studentName, 80);
+  if (studentName) out.studentName = studentName;
+  if (Array.isArray(raw.characters)) {
+    const chars = [];
+    for (const c of raw.characters) {
+      if (typeof c !== "string") continue;
+      const trimmed = c.trim();
+      if (trimmed && !chars.includes(trimmed)) {
+        chars.push(trimmed.slice(0, 60));
+        if (chars.length >= 20) break;
+      }
+    }
+    if (chars.length > 0) out.characters = chars;
+  }
+  if (raw.sourceUrl !== undefined && raw.sourceUrl !== null && String(raw.sourceUrl).trim() !== "") {
+    const srcUrl = String(raw.sourceUrl).trim();
+    if (/[\r\n\0]/.test(srcUrl) || !srcUrl.startsWith("https://")) {
+      return { ok: false, reason: `disallowed sourceUrl protocol for media ${id}` };
+    }
+    out.sourceUrl = srcUrl;
+  }
+  const source = normalizeOptionalStr(raw.source, 60);
+  out.source = source || "muse";
+  const notes = normalizeOptionalStr(raw.notes, 400);
+  if (notes) out.notes = notes;
+  return { ok: true, item: out };
 }
 
 function isAllowedUrl(url) {
@@ -194,6 +316,7 @@ function validateTeaserItem(raw) {
   const subTitle = normalizeOptionalStr(raw.subTitle, 200);
   if (subTitle) out.subTitle = subTitle;
   if (raw.isRerun !== undefined) out.isRerun = Boolean(raw.isRerun);
+  if (raw.important !== undefined) out.important = Boolean(raw.important);
   if (typeof raw.gachaKind === "string" && ALLOWED_GACHA_KINDS.has(raw.gachaKind.trim())) {
     out.gachaKind = raw.gachaKind.trim();
   }
@@ -254,63 +377,23 @@ async function main() {
   loadEnvLocal();
   const { dryRun, payloadFile, summaryOut } = parseArgs(process.argv.slice(2));
   const store = loadExistingStore();
+  const mediaStore = loadExistingMediaStore();
   const candidates = [];
+  const mediaCandidates = [];
   const summary = {
     addedItems: [],
     updatedItems: [],
+    addedMedia: [],
+    updatedMedia: [],
     rejectedCount: 0,
     rejectedReasons: [],
     newUnparsedPosts: [],
     discordChecked: false,
     changed: false,
+    mediaChanged: false,
   };
 
-  // Input source A: TEASER_PAYLOAD_JSON or --payload-file (supports raw JSON or Markdown with ```json blocks)
-  let directPayloadRaw = "";
-  if (payloadFile) {
-    if (!fs.existsSync(payloadFile)) {
-      throw new Error(`Payload file not found: ${payloadFile}`);
-    }
-    directPayloadRaw = fs.readFileSync(payloadFile, "utf8").trim();
-  } else if (process.env.TEASER_PAYLOAD_JSON && process.env.TEASER_PAYLOAD_JSON.trim()) {
-    directPayloadRaw = process.env.TEASER_PAYLOAD_JSON.trim();
-  }
-
-  if (directPayloadRaw) {
-    let parsedAny = false;
-    try {
-      const parsed = JSON.parse(directPayloadRaw);
-      parsedAny = true;
-      const list = extractCandidateList(parsed);
-      if (list.length === 0) {
-        console.warn("[ingest-teasers] TEASER_PAYLOAD_JSON contained 0 teaser items.");
-      }
-      for (const item of list) {
-        candidates.push({ raw: item, defaultSource: "muse" });
-      }
-    } catch (directErr) {
-      const blocks = collectJsonCodeBlocks(directPayloadRaw);
-      for (const block of blocks) {
-        try {
-          const parsed = JSON.parse(block);
-          const list = extractCandidateList(parsed);
-          if (list.length > 0) {
-            parsedAny = true;
-            for (const item of list) {
-              candidates.push({ raw: item, defaultSource: "muse" });
-            }
-          }
-        } catch {
-          // Skip non-JSON fenced blocks (e.g. prose code blocks)
-        }
-      }
-      if (!parsedAny) {
-        throw new Error(`Invalid TEASER_PAYLOAD_JSON: ${directErr.message}`);
-      }
-    }
-  }
-
-  // Input source B: Discord notification channel polling
+  // Input source A (older->newer): Discord notification channel polling
   const discordToken = (process.env.DISCORD_BOT_TOKEN || "").trim();
   const discordChannelId = (process.env.DISCORD_SOURCE_CHANNEL_ID || "").trim();
   const seenDiscordSet = new Set(store.processedDiscordIds);
@@ -346,12 +429,11 @@ async function main() {
       for (const block of jsonBlocks) {
         try {
           const parsed = JSON.parse(block);
-          const list = extractCandidateList(parsed);
-          if (list.length > 0) {
+          const { items, media } = extractItemsAndMedia(parsed);
+          if (items.length > 0 || media.length > 0) {
             foundStructured = true;
-            for (const item of list) {
-              candidates.push({ raw: item, defaultSource: "discord-json" });
-            }
+            for (const item of items) candidates.push({ raw: item, defaultSource: "discord-json" });
+            for (const m of media) mediaCandidates.push({ raw: m, defaultSource: "discord-json" });
           }
         } catch {
           // Ignore invalid json blocks and fall back to announcement check
@@ -369,6 +451,49 @@ async function main() {
         };
         nextUnparsedInbox.push(unparsedEntry);
         summary.newUnparsedPosts.push(unparsedEntry);
+      }
+    }
+  }
+
+  // Input source B (highest precedence): TEASER_PAYLOAD_JSON or --payload-file (supports raw JSON or Markdown with ```json blocks)
+  let directPayloadRaw = "";
+  if (payloadFile) {
+    if (!fs.existsSync(payloadFile)) {
+      throw new Error(`Payload file not found: ${payloadFile}`);
+    }
+    directPayloadRaw = fs.readFileSync(payloadFile, "utf8").trim();
+  } else if (process.env.TEASER_PAYLOAD_JSON && process.env.TEASER_PAYLOAD_JSON.trim()) {
+    directPayloadRaw = process.env.TEASER_PAYLOAD_JSON.trim();
+  }
+
+  if (directPayloadRaw) {
+    let parsedAny = false;
+    try {
+      const parsed = JSON.parse(directPayloadRaw);
+      parsedAny = true;
+      const { items, media } = extractItemsAndMedia(parsed);
+      if (items.length === 0 && media.length === 0) {
+        console.warn("[ingest-teasers] TEASER_PAYLOAD_JSON contained 0 items and 0 media entries.");
+      }
+      for (const item of items) candidates.push({ raw: item, defaultSource: "muse" });
+      for (const m of media) mediaCandidates.push({ raw: m, defaultSource: "muse" });
+    } catch (directErr) {
+      const blocks = collectJsonCodeBlocks(directPayloadRaw);
+      for (const block of blocks) {
+        try {
+          const parsed = JSON.parse(block);
+          const { items, media } = extractItemsAndMedia(parsed);
+          if (items.length > 0 || media.length > 0) {
+            parsedAny = true;
+            for (const item of items) candidates.push({ raw: item, defaultSource: "muse" });
+            for (const m of media) mediaCandidates.push({ raw: m, defaultSource: "muse" });
+          }
+        } catch {
+          // Skip non-JSON fenced blocks (e.g. prose code blocks)
+        }
+      }
+      if (!parsedAny) {
+        throw new Error(`Invalid TEASER_PAYLOAD_JSON: ${directErr.message}`);
       }
     }
   }
@@ -427,6 +552,41 @@ async function main() {
 
   summary.changed = JSON.stringify(prevComparable) !== JSON.stringify(nextComparable);
 
+  // Merge validated media entries into mediaMap
+  const mediaMap = new Map();
+  for (const existing of mediaStore.media) {
+    const v = validateMediaItem(existing);
+    if (v.ok) {
+      mediaMap.set(v.item.id, v.item);
+    }
+  }
+
+  for (const { raw, defaultSource } of mediaCandidates) {
+    const v = validateMediaItem(raw);
+    if (!v.ok) {
+      summary.rejectedCount++;
+      summary.rejectedReasons.push(v.reason);
+      console.warn(`[ingest-teasers] Rejected media candidate: ${v.reason}`);
+      continue;
+    }
+    if (!v.item.source && defaultSource) {
+      v.item.source = defaultSource;
+    }
+    const prev = mediaMap.get(v.item.id);
+    if (!prev) {
+      mediaMap.set(v.item.id, v.item);
+      summary.addedMedia.push({ id: v.item.id, kind: v.item.kind, title: v.item.title || v.item.studentName || v.item.id });
+    } else if (JSON.stringify(prev) !== JSON.stringify(v.item)) {
+      mediaMap.set(v.item.id, v.item);
+      summary.updatedMedia.push({ id: v.item.id, kind: v.item.kind, title: v.item.title || v.item.studentName || v.item.id });
+    }
+  }
+
+  const nextMediaList = [...mediaMap.values()].sort((a, b) => a.id.localeCompare(b.id));
+  summary.mediaChanged =
+    JSON.stringify({ version: mediaStore.version, media: mediaStore.media }) !==
+    JSON.stringify({ version: 1, media: nextMediaList });
+
   if (summary.changed && !dryRun) {
     const nextStore = {
       version: 1,
@@ -442,7 +602,24 @@ async function main() {
     );
   } else {
     console.log(
-      `[ingest-teasers] ${dryRun ? "[dry-run] " : ""}No changes written (items: ${nextItems.length}, +${summary.addedItems.length} / ~${summary.updatedItems.length}, rejected: ${summary.rejectedCount}, unparsed: +${summary.newUnparsedPosts.length}).`
+      `[ingest-teasers] ${dryRun ? "[dry-run] " : ""}No schedule teaser changes written (items: ${nextItems.length}, +${summary.addedItems.length} / ~${summary.updatedItems.length}, rejected: ${summary.rejectedCount}, unparsed: +${summary.newUnparsedPosts.length}).`
+    );
+  }
+
+  if (summary.mediaChanged && !dryRun) {
+    const nextMediaStore = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      media: nextMediaList,
+    };
+    fs.mkdirSync(path.dirname(MEDIA_PATH), { recursive: true });
+    fs.writeFileSync(MEDIA_PATH, JSON.stringify(nextMediaStore, null, 2) + "\n", "utf8");
+    console.log(
+      `[ingest-teasers] Updated ${MEDIA_PATH} (media: ${nextMediaList.length}, +${summary.addedMedia.length} / ~${summary.updatedMedia.length})`
+    );
+  } else {
+    console.log(
+      `[ingest-teasers] ${dryRun ? "[dry-run] " : ""}No media changes written (media: ${nextMediaList.length}, +${summary.addedMedia.length} / ~${summary.updatedMedia.length}).`
     );
   }
 

@@ -343,6 +343,37 @@ export default function ScheduleCalendarView({
     return count;
   }, [windowDays, birthdaysByKey]);
 
+  // Pin important external deadlines (single day on endAt) when `external` toggle is OFF
+  const importantExternalDeadlinesByDay = useMemo(() => {
+    const map = new Map<number, ScheduleItem[]>();
+    const q = searchQuery.trim();
+    for (const item of items) {
+      if (item.category !== "external" || !item.important || item.isPermanentPool) continue;
+      if (q) {
+        const studentNames = (item.students || []).map((s) => s.name).join(" ");
+        const matched = includesHiragana(
+          `${item.title} ${item.subTitle || ""} ${studentNames} ${item.notes || ""}`,
+          q
+        );
+        if (!matched) continue;
+      }
+      const endDay = getJstDayStartUnix(item.endAt);
+      const list = map.get(endDay) ?? [];
+      list.push(item);
+      map.set(endDay, list);
+    }
+    return map;
+  }, [items, searchQuery]);
+
+  const windowImportantExternalCount = useMemo(() => {
+    if (enabledCategories.external) return 0;
+    let count = 0;
+    for (const d of windowDays) {
+      count += importantExternalDeadlinesByDay.get(d.dayUnix)?.length ?? 0;
+    }
+    return count;
+  }, [enabledCategories.external, windowDays, importantExternalDeadlinesByDay]);
+
   const {
     ganttEntries,
     campaignRows,
@@ -1288,7 +1319,9 @@ export default function ScheduleCalendarView({
             </div>
           </div>
 
-          {ganttEntries.length === 0 && (!showBirthdays || windowBirthdayCount === 0) ? (
+          {ganttEntries.length === 0 &&
+          (!showBirthdays || windowBirthdayCount === 0) &&
+          (enabledCategories.external || windowImportantExternalCount === 0) ? (
             <div className="py-14 text-center text-xs text-slate-400 rounded-b-2xl">
               {formatJstDate(windowStartUnix)} 〜 {formatJstDate(windowEndUnix)}{" "}
               の該当スケジュールはありません。
@@ -1430,6 +1463,66 @@ export default function ScheduleCalendarView({
                                   {dayStudents.length > 1 && (
                                     <span className="absolute -bottom-1 -right-1 px-1 min-w-[14px] h-[14px] rounded-full bg-[#ec4899] text-white text-[8px] font-black leading-[14px] text-center shadow-2xs border border-white">
                                       +{dayStudents.length - 1}
+                                    </span>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {!enabledCategories.external && windowImportantExternalCount > 0 && (
+                    <div className="flex items-stretch bg-amber-50/45">
+                      <div className="w-56 sm:w-64 shrink-0 px-3 py-1.5 border-r border-sky-100 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span className="text-[11px] font-black text-amber-800 truncate">
+                          重要締切 (外部)
+                        </span>
+                      </div>
+                      <div
+                        className="flex-1 grid relative"
+                        style={{
+                          gridTemplateColumns: `repeat(${WINDOW_DAYS}, minmax(0, 1fr))`,
+                        }}
+                      >
+                        {windowDays.map((d) => {
+                          const dayItems = importantExternalDeadlinesByDay.get(d.dayUnix) ?? [];
+                          const selectedIdx = selectedItem
+                            ? dayItems.findIndex((it) => it.id === selectedItem.id)
+                            : -1;
+                          const isSelDay = selectedIdx >= 0;
+                          return (
+                            <div
+                              key={d.index}
+                              className="flex items-center justify-center py-1"
+                            >
+                              {dayItems.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (dayItems.length === 1) {
+                                      selectScheduleItem(isSelDay ? null : dayItems[0]);
+                                    } else {
+                                      const nextIdx = (selectedIdx + 1) % dayItems.length;
+                                      selectScheduleItem(dayItems[nextIdx]);
+                                    }
+                                  }}
+                                  title={dayItems
+                                    .map((it) => `${it.title} (締切: ${formatJstDateTime(it.endAt)})`)
+                                    .join("\n")}
+                                  className={`relative z-20 w-[22px] h-[22px] sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer ${
+                                    isSelDay
+                                      ? "bg-amber-600 text-white ring-2 ring-[#00aeef] border border-white"
+                                      : "bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 shadow-2xs"
+                                  }`}
+                                >
+                                  <Clock className="w-3 h-3" />
+                                  {dayItems.length > 1 && (
+                                    <span className="absolute -bottom-1 -right-1 px-1 min-w-[14px] h-[14px] rounded-full bg-amber-600 text-white text-[8px] font-black leading-[14px] text-center shadow-2xs border border-white">
+                                      +{dayItems.length - 1}
                                     </span>
                                   )}
                                 </button>

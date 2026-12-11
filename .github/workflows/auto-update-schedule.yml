@@ -49,23 +49,30 @@ jobs:
           node-version: "22"
 
       - name: Ingest Muse / Discord upcoming teasers
+        id: ingest
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_SOURCE_CHANNEL_ID: ${{ secrets.DISCORD_SOURCE_CHANNEL_ID }}
           TEASER_PAYLOAD_JSON: ${{ github.event_name == 'repository_dispatch' && toJson(github.event.client_payload) || (github.event_name == 'workflow_dispatch' && github.event.inputs.teaser_json || '') }}
-        run: node scripts/ingest-teasers.mjs --summary-out=/tmp/teaser-summary.json
+        run: |
+          node scripts/ingest-teasers.mjs --summary-out=/tmp/teaser-summary.json
+          if [ -n "$(git status --porcelain -- public/data/upcomingMedia.json)" ]; then
+            echo "media_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "media_changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Update scheduleCatalog.json & eventsCatalog.json
         run: npm run update:schedule
 
       - name: Update studentMediaCatalog.json (4koma / banners / fankit)
-        if: github.event_name != 'workflow_dispatch' || !inputs.skip_media_scan
+        if: github.event_name != 'workflow_dispatch' || !inputs.skip_media_scan || steps.ingest.outputs.media_changed == 'true'
         run: npm run update:media
 
       - name: Check for catalog diff
         id: diff
         run: |
-          FILES=$(git status --porcelain -- public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json public/data/studentMediaCatalog.json | awk '{print $NF}' | tr '\n' ' ' | xargs)
+          FILES=$(git status --porcelain -- public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json public/data/upcomingMedia.json public/data/studentMediaCatalog.json | awk '{print $NF}' | tr '\n' ' ' | xargs)
           if [ -n "$FILES" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "files=$FILES" >> "$GITHUB_OUTPUT"
@@ -98,6 +105,7 @@ jobs:
 
             ### 変更対象候補
             - `public/data/upcomingTeasers.json`
+            - `public/data/upcomingMedia.json`
             - `public/data/scheduleCatalog.json`
             - `src/lib/eventsCatalog.json`
             - `public/data/studentMediaCatalog.json`
@@ -111,7 +119,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json public/data/studentMediaCatalog.json
+          git add public/data/scheduleCatalog.json src/lib/eventsCatalog.json public/data/upcomingTeasers.json public/data/upcomingMedia.json public/data/studentMediaCatalog.json
           git commit -m "chore: auto-update schedule, teasers & media catalogs"
           git push
 

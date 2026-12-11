@@ -13,6 +13,19 @@ updated: 2026-12-10
 
 ---
 
+## 2026-12-11（午後第2弾）：重要 `external` 締切ピン表示 ＆ Muse 公式資料（4コマ/カード/バナー/ファンキット）R2 先行取り込み実装
+
+- **テーマ1（`external` の見やすい共存・案A）**:
+  - `src/types/schedule.ts` に `important?: boolean` を追加し、`scripts/build-schedule-catalog.mjs` で引き継ぐようにした。
+  - `src/components/schedule/ScheduleCalendarView.tsx` にて、`external` トグルが OFF のときでも `important: true` な外部イベント（チケット抽選締切・公式生放送等）の締切日（`endAt`）1日だけをコンパクトな 1 行ストリップ `⏰ 重要締切 (外部)` に小型ピン表示するようにした（`external` トグル ON 時は通常バー表示のみ・重複非表示）。
+- **テーマ2（Muse 公式資料の先行取り込み ＆ Wiki 自動差し替え）**:
+  - `public/data/upcomingMedia.json` を新設し、`scripts/ingest-teasers.mjs` で `media` 配列（`yonkoma_jp` / `yonkoma_en` / `card_jp` / `card_en` / `banner_jp` / `banner_en` / `fankit`）を検証・保存できるようにした。
+  - `scripts/sync-new-media-r2.mjs` が `upcomingMedia.json` の画像直リンク（`pbs.twimg.com/...` 等）をダウンロードして R2 (`muse-media/<id>.<ext>`) へ自動ミラーするよう対応（`src/lib/r2Assets.ts` の `toR2ThumbUrl` でも `muse-media/` は直 URL 配信に調整）。
+  - `scripts/build-student-media-catalog.mjs` が `upcomingMedia.json` を先行統合しつつ、Wiki に同話数・同生徒データが入った時点で重複ゼロのまま自動差し替えするようにした。
+- **運用ガイド更新**: [[07_Automation_Architecture]] の Muse プロンプトへ `external` 取捨選択・`linkUrl`・`important`・`media` 出力ルールを反映。
+
+---
+
 ## 2026-12-11（午後）：パターンA（Discord 一本化）最適化 ＆ 生放送向け手動高速 Push 機構追加
 
 - **パターンA（Muse → Discord「日本語まとめ＋```` ```json ``` ````」→ GitHub Actions 自動回収）最適化**:

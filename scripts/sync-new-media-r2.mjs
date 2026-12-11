@@ -238,8 +238,13 @@ function extractScheduleOriginKeys(rawJson) {
   return keys;
 }
 
-function collectCandidateKeys(scanAll) {
-  const candidates = new Set();
+function collectCandidateTasks(scanAll) {
+  const taskMap = new Map();
+  const addKeyTask = (key) => {
+    if (!key || key.startsWith("muse-media/") || taskMap.has(key)) return;
+    const originUrl = resolveOriginUrl(key);
+    if (originUrl) taskMap.set(key, { key, originUrl });
+  };
 
   const mediaRel = "public/data/studentMediaCatalog.json";
   const mediaAbs = path.join(ROOT, mediaRel);
@@ -247,13 +252,13 @@ function collectCandidateKeys(scanAll) {
     const curRaw = fs.readFileSync(mediaAbs, "utf8");
     const curKeys = extractMediaCatalogWikiKeys(curRaw);
     if (scanAll) {
-      for (const k of curKeys) candidates.add(k);
+      for (const k of curKeys) addKeyTask(k);
     } else {
       const headRaw = readGitHeadFile(mediaRel);
       if (headRaw !== null && headRaw !== curRaw) {
         const prevKeys = extractMediaCatalogWikiKeys(headRaw);
         for (const k of curKeys) {
-          if (!prevKeys.has(k)) candidates.add(k);
+          if (!prevKeys.has(k)) addKeyTask(k);
         }
       }
     }
@@ -268,21 +273,45 @@ function collectCandidateKeys(scanAll) {
     const curRaw = fs.readFileSync(abs, "utf8");
     const curKeys = extractScheduleOriginKeys(curRaw);
     if (scanAll) {
-      for (const k of curKeys) candidates.add(k);
+      for (const k of curKeys) addKeyTask(k);
     } else {
       const headRaw = readGitHeadFile(schedRel);
       if (headRaw !== null && headRaw !== curRaw) {
         const prevKeys = extractScheduleOriginKeys(headRaw);
         for (const k of curKeys) {
-          if (!prevKeys.has(k)) candidates.add(k);
+          if (!prevKeys.has(k)) addKeyTask(k);
         }
       } else if (headRaw === null) {
-        for (const k of curKeys) candidates.add(k);
+        for (const k of curKeys) addKeyTask(k);
       }
     }
   }
 
-  return [...candidates];
+  const upcomingMediaAbs = path.join(ROOT, "public/data/upcomingMedia.json");
+  if (fs.existsSync(upcomingMediaAbs)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(upcomingMediaAbs, "utf8"));
+      const mediaList = Array.isArray(parsed?.media) ? parsed.media : [];
+      for (const m of mediaList) {
+        if (
+          m &&
+          typeof m.r2Key === "string" &&
+          m.r2Key.startsWith("muse-media/") &&
+          typeof m.imageUrl === "string" &&
+          m.imageUrl.startsWith("https://")
+        ) {
+          const cleanKey = normalizeR2Key(m.r2Key);
+          if (!taskMap.has(cleanKey)) {
+            taskMap.set(cleanKey, { key: cleanKey, originUrl: m.imageUrl.trim() });
+          }
+        }
+      }
+    } catch (err) {
+      console.warn(`[sync-new-media-r2] Failed to read upcomingMedia.json: ${err.message}`);
+    }
+  }
+
+  return [...taskMap.values()];
 }
 
 async function existsOnPublicR2(publicBaseUrl, key) {
@@ -379,7 +408,7 @@ async function main() {
     return;
   }
 
-  const candidates = collectCandidateKeys(scanAll);
+  const candidates = collectCandidateTasks(scanAll);
   summary.candidatesCount = candidates.length;
 
   if (candidates.length === 0) {
@@ -389,7 +418,7 @@ async function main() {
   }
 
   const creds = { accountId, accessKeyId, secretAccessKey, bucketName };
-  for (const key of candidates) {
+  for (const { key, originUrl } of candidates) {
     if (summary.uploadedCount >= maxUploads) {
       console.log(`[sync-new-media-r2] Reached max uploads limit (${maxUploads}); stopping.`);
       break;
@@ -401,7 +430,6 @@ async function main() {
       continue;
     }
 
-    const originUrl = resolveOriginUrl(key);
     if (!originUrl) continue;
 
     if (dryRun) {

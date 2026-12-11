@@ -570,6 +570,143 @@ async function main() {
     }
   }
 
+  // Merge Muse pre-Wiki media from public/data/upcomingMedia.json (automatically superseded once Wiki has matching episode/student media)
+  const upcomingMediaPath = path.join(rootDir, "public/data/upcomingMedia.json");
+  if (fs.existsSync(upcomingMediaPath)) {
+    try {
+      const um = JSON.parse(fs.readFileSync(upcomingMediaPath, "utf8"));
+      const mediaList = Array.isArray(um?.media) ? um.media : [];
+      if (mediaList.length > 0) {
+        const normalizeJpName = (s) =>
+          String(s || "")
+            .replace(/[\s　・＊*]/g, "")
+            .replace(/（/g, "(")
+            .replace(/）/g, ")")
+            .trim();
+        const jpNameToStudentId = new Map();
+        const jpNameToBaseName = new Map();
+        for (const st of students) {
+          if (st.name) {
+            jpNameToStudentId.set(st.name, st.id);
+            jpNameToStudentId.set(normalizeJpName(st.name), st.id);
+          }
+          if (st.baseName) {
+            jpNameToBaseName.set(st.baseName, st.baseName);
+            jpNameToBaseName.set(normalizeJpName(st.baseName), st.baseName);
+            if (st.name) {
+              jpNameToBaseName.set(st.name, st.baseName);
+              jpNameToBaseName.set(normalizeJpName(st.name), st.baseName);
+            }
+          }
+        }
+        const resolveJpBases = (item) => {
+          const out = new Set();
+          const candidates = [
+            ...(Array.isArray(item.characters) ? item.characters : []),
+            ...(item.studentName ? [item.studentName] : []),
+          ];
+          for (const rawName of candidates) {
+            const norm = normalizeJpName(rawName);
+            const stripped = normalizeJpName(String(rawName).replace(/[（(][^）)]*[）)]/g, ""));
+            const found =
+              jpNameToBaseName.get(rawName) ||
+              jpNameToBaseName.get(norm) ||
+              jpNameToBaseName.get(stripped);
+            if (found) out.add(found);
+          }
+          return [...out];
+        };
+        const hasEpisode = (list, epNum, r2Key) => {
+          if (list.some((x) => x.k === r2Key)) return true;
+          if (!epNum) return false;
+          return list.some((x) => {
+            const m = String(x.l || "").match(/(?:第|#)\s*0*(\d+)/);
+            return m && Number(m[1]) === Number(epNum);
+          });
+        };
+
+        let mergedMuseCount = 0;
+        for (const m of mediaList) {
+          if (!m || !m.r2Key || !m.kind) continue;
+          const baseNames = resolveJpBases(m);
+          if (m.kind === "yonkoma_jp") {
+            if (hasEpisode(yonkoma, m.episode, m.r2Key)) continue;
+            const idx = yonkoma.length;
+            yonkoma.push({
+              k: m.r2Key,
+              l: m.episode ? `第${m.episode}話` : m.title || m.id,
+            });
+            for (const b of baseNames) {
+              const rec = ensureByBase(b);
+              if (!rec.y) rec.y = [];
+              if (!rec.y.includes(idx)) rec.y.push(idx);
+            }
+            mergedMuseCount++;
+          } else if (m.kind === "yonkoma_en") {
+            if (hasEpisode(yonkomaEn, m.episode, m.r2Key)) continue;
+            const idx = yonkomaEn.length;
+            yonkomaEn.push({
+              k: m.r2Key,
+              l: m.episode ? `第${m.episode}話` : m.title || m.id,
+            });
+            for (const b of baseNames) {
+              const rec = ensureByBase(b);
+              if (!rec.ye) rec.ye = [];
+              if (!rec.ye.includes(idx)) rec.ye.push(idx);
+            }
+            mergedMuseCount++;
+          } else if (m.kind === "fankit") {
+            const label = m.episode ? `ファンキット #${m.episode}` : m.title || "ファンキット";
+            if (hasEpisode(fankit, m.episode, m.r2Key) || fankit.some((x) => x.l === label)) {
+              continue;
+            }
+            const idx = fankit.length;
+            fankit.push({ k: m.r2Key, l: label });
+            for (const b of baseNames) {
+              const rec = ensureByBase(b);
+              if (!rec.f) rec.f = [];
+              if (!rec.f.includes(idx)) rec.f.push(idx);
+            }
+            mergedMuseCount++;
+          } else if (
+            m.kind === "card_jp" ||
+            m.kind === "card_en" ||
+            m.kind === "banner_jp" ||
+            m.kind === "banner_en"
+          ) {
+            const sid =
+              m.studentId ||
+              (m.studentName
+                ? jpNameToStudentId.get(m.studentName) ||
+                  jpNameToStudentId.get(normalizeJpName(m.studentName))
+                : undefined);
+            if (!sid) continue;
+            const target = ensureById(sid);
+            if (m.kind === "card_jp") {
+              if (target.cards && target.cards.length > 0) continue;
+              target.cards = [m.sourceUrl ? { k: m.r2Key, x: m.sourceUrl } : { k: m.r2Key }];
+            } else if (m.kind === "card_en") {
+              if (target.cardsEn && target.cardsEn.length > 0) continue;
+              target.cardsEn = [m.sourceUrl ? { k: m.r2Key, x: m.sourceUrl } : { k: m.r2Key }];
+            } else if (m.kind === "banner_jp") {
+              if (target.banners && target.banners.length > 0) continue;
+              target.banners = [m.r2Key];
+            } else if (m.kind === "banner_en") {
+              if (target.bannersEn && target.bannersEn.length > 0) continue;
+              target.bannersEn = [m.r2Key];
+            }
+            mergedMuseCount++;
+          }
+        }
+        if (mergedMuseCount > 0) {
+          console.log(`Merged ${mergedMuseCount} pre-Wiki Muse media item(s) from upcomingMedia.json.`);
+        }
+      }
+    } catch (err) {
+      console.warn(`Could not merge public/data/upcomingMedia.json: ${err.message}`);
+    }
+  }
+
   const outPath = path.join(rootDir, "public/data/studentMediaCatalog.json");
   const nextComparable = { byId, yonkoma, yonkomaEn, aoharu, fankit, byBase };
   if (fs.existsSync(outPath)) {
