@@ -1,4 +1,28 @@
-export type GalleryTab = "characters" | "mobs" | "stills" | "backgrounds";
+export type GalleryTab =
+  | "characters"
+  | "mobs"
+  | "stills"
+  | "backgrounds"
+  | "yonkoma";
+
+export type YonkomaRegionFilter = "jp" | "global" | "all";
+export type YonkomaSortOrder = "newest" | "oldest";
+
+export interface GalleryYonkomaItem {
+  id: string;
+  r2Key: string;
+  url: string;
+  thumbUrl: string;
+  region: "jp" | "global";
+  seriesTitle: string;
+  label: string;
+  episodeNumber: number | null;
+  subOrder: number;
+  caption?: string;
+  xUrl?: string;
+  characters: string[];
+  fileName: string;
+}
 
 export interface EpisodeAppearance {
   id: string;

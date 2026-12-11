@@ -17,42 +17,19 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { R2_PUBLIC_BASE_URL, toR2ThumbUrl } from "@/lib/r2Assets";
+import {
+  getCachedStudentMediaCatalog,
+  loadStudentMediaCatalog,
+  type StudentIntroCardEntry,
+  type StudentMediaCatalog,
+  type StudentMediaItem,
+} from "@/lib/studentMediaCatalog";
 
-export interface StudentIntroCardEntry {
-  k: string;
-  x?: string;
-}
-
-export interface StudentMediaItem {
-  k: string;
-  l: string;
-}
-
-export interface StudentMediaCatalog {
-  generatedAt: string;
-  byId: Record<
-    string,
-    {
-      cards?: StudentIntroCardEntry[];
-      banners?: string[];
-      cardsEn?: StudentIntroCardEntry[];
-      bannersEn?: string[];
-    }
-  >;
-  yonkoma: StudentMediaItem[];
-  yonkomaEn?: StudentMediaItem[];
-  aoharu: StudentMediaItem[];
-  fankit: StudentMediaItem[];
-  byBase: Record<
-    string,
-    {
-      y?: number[];
-      ye?: number[];
-      a?: number[];
-      f?: number[];
-    }
-  >;
-}
+export type {
+  StudentIntroCardEntry,
+  StudentMediaCatalog,
+  StudentMediaItem,
+};
 
 interface LightboxEntry {
   key: string;
@@ -60,45 +37,6 @@ interface LightboxEntry {
   categoryLabel: string;
   title: string;
   xUrl?: string;
-}
-
-const STUDENT_MEDIA_CATALOG_URL = "/data/studentMediaCatalog.json?v=4";
-
-let cachedMediaCatalog: StudentMediaCatalog | null = null;
-let inflightMediaPromise: Promise<StudentMediaCatalog | null> | null = null;
-
-async function loadStudentMediaCatalog(): Promise<StudentMediaCatalog | null> {
-  if (cachedMediaCatalog) return cachedMediaCatalog;
-  if (inflightMediaPromise) return inflightMediaPromise;
-
-  inflightMediaPromise = fetch(STUDENT_MEDIA_CATALOG_URL, {
-    cache: "no-cache",
-  })
-    .then(async (res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      let json = (await res.json()) as StudentMediaCatalog;
-      // Guard against stale pre-Global CDN/browser cache lacking yonkomaEn
-      if (!Array.isArray(json?.yonkomaEn)) {
-        const retryRes = await fetch(
-          `${STUDENT_MEDIA_CATALOG_URL}&r=${Date.now()}`,
-          { cache: "reload" }
-        );
-        if (retryRes.ok) {
-          json = (await retryRes.json()) as StudentMediaCatalog;
-        }
-      }
-      cachedMediaCatalog = json;
-      return json;
-    })
-    .catch((err) => {
-      console.error("Failed to load studentMediaCatalog:", err);
-      return null;
-    })
-    .finally(() => {
-      inflightMediaPromise = null;
-    });
-
-  return inflightMediaPromise;
 }
 
 function r2FullUrl(r2Key: string): string {
@@ -120,17 +58,20 @@ export function StudentOfficialMediaTab({
   studentName,
   baseName,
 }: StudentOfficialMediaTabProps) {
-  const [catalog, setCatalog] = useState<StudentMediaCatalog | null>(
-    cachedMediaCatalog
+  const [catalog, setCatalog] = useState<StudentMediaCatalog | null>(() =>
+    getCachedStudentMediaCatalog()
   );
-  const [loading, setLoading] = useState<boolean>(!cachedMediaCatalog);
+  const [loading, setLoading] = useState<boolean>(
+    () => !getCachedStudentMediaCatalog()
+  );
   const [region, setRegion] = useState<"jp" | "global">("jp");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [zoomed, setZoomed] = useState<boolean>(false);
 
   useEffect(() => {
-    if (cachedMediaCatalog) {
-      setCatalog(cachedMediaCatalog);
+    const cached = getCachedStudentMediaCatalog();
+    if (cached) {
+      setCatalog(cached);
       setLoading(false);
       return;
     }
@@ -254,6 +195,7 @@ export function StudentOfficialMediaTab({
             ? "ぶるーあーかいぶっ！"
             : "公式4コマ（グローバル・海外版）",
         title: item.l,
+        xUrl: item.x,
       });
     });
     aItems.forEach((item, i) => {

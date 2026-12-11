@@ -118,9 +118,16 @@ const STATIC_ROUTES: {
   {
     id: "nav-gallery",
     title: "イラストギャラリー",
-    subtitle: "立ち絵・未実装・スチル・背景",
-    keywords: "ギャラリー スチル 背景 立ち絵 未実装 gallery",
+    subtitle: "立ち絵・未実装・スチル・背景・4コマ漫画",
+    keywords: "ギャラリー スチル 背景 立ち絵 未実装 4コマ ぶるーあーかいぶっ gallery",
     href: "/gallery",
+  },
+  {
+    id: "nav-gallery-yonkoma",
+    title: "4コマ漫画ギャラリー",
+    subtitle: "ぶるーあーかいぶっ！・海外4コマ検索",
+    keywords: "4コマ 四コマ 漫画 マンガ yonkoma ぶるーあーかいぶっ ギャラリー",
+    href: "/gallery?tab=yonkoma",
   },
   {
     id: "nav-momotalk",

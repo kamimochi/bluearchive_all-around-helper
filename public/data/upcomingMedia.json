@@ -1,7 +1,625 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T05:43:39.274Z",
+  "updatedAt": "2026-12-11T19:18:23.766Z",
   "media": [
+    {
+      "id": "yonkoma-jp-266",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HE88yPQaUAAKjql?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-266.jpg",
+      "episode": 266,
+      "title": "ぶるーあーかいぶっ！ 第266話",
+      "characters": [
+        "アカネ",
+        "アスナ",
+        "カリン",
+        "トキ",
+        "ネル"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2039916008690057488",
+      "notes": "「ファッションアイテム」\nお友達と買い物中のアカネさん。\n何やら気になるメガネを見つけたようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-267",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HFhABXJaEAAEBc1?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-267.jpg",
+      "episode": 267,
+      "title": "ぶるーあーかいぶっ！ 第267話",
+      "characters": [
+        "リオ",
+        "トキ",
+        "ネル"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2042452843001758098",
+      "notes": "「リオのライバル」\n対戦ゲームでトキさん相手に全敗中のリオさん。\nそんなリオさんを思ってか、実力が拮抗しているであろう相手をトキさんが連れてきたようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-268",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HGFDBkIboAAZKVC?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-268.jpg",
+      "episode": 268,
+      "title": "ぶるーあーかいぶっ！ 第268話",
+      "characters": [
+        "ハレ",
+        "コタマ",
+        "マキ",
+        "チヒロ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2044989420462539009",
+      "notes": "「伝説級のアイテム」\n焚き火用に山で薪拾いをするヴェリタスの皆さん。\nそんな中、少し離れたところで探して居たマキさんが何かとんでもないものを見つけたようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-269",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HGo5eSSaQAAka6v?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-269.jpg",
+      "episode": 269,
+      "title": "ぶるーあーかいぶっ！ 第269話",
+      "characters": [
+        "オトギ",
+        "クルミ",
+        "ユキノ",
+        "ニコ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2047512192963224059",
+      "notes": "「油揚げ欲爆発」\nFOX小隊の皆さんに料理の腕を振るうニコさん。\n久々に料理をできることが嬉しいようで、得意料理のいなり寿司をはじめ、どんどん料理を作っていき…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-270",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HHNJQIBbMAIVitv?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-270.jpg",
+      "episode": 270,
+      "title": "ぶるーあーかいぶっ！ 第270話",
+      "characters": [
+        "クルミ",
+        "オトギ",
+        "キサキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2050062807807447407",
+      "notes": "「秘伝のDVD」\nクルミさんがシャーレでの当番中に偶然見つけた成長の秘訣が収められたDVD。\n秘訣を知ろうとオトギさんと共に見てみると…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-271",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HHxMYM_bAAAbA2W?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-271.jpg",
+      "episode": 271,
+      "title": "ぶるーあーかいぶっ！ 第271話",
+      "characters": [
+        "スミレ",
+        "レイ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2052599523051241741",
+      "notes": "「スミレのイメージ」\nスミレさんと共にトレーニングを次々こなすレイさん。\n既に疲労困憊のレイさんでしたが、スミレさんは次のメニューを用意しており…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-272",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HIVPfitbwAAteQs?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-272.jpg",
+      "episode": 272,
+      "title": "ぶるーあーかいぶっ！ 第272話",
+      "characters": [
+        "レイ",
+        "ヒビキ",
+        "コトリ",
+        "ウタハ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2055136223153487890",
+      "notes": "「映像資料」\nピッチングマシンの改良をエンジニア部に依頼したレイさん。\n改良の結果、多くの機能が追加されたとのことで、エンジニア部が用意した取扱説明動画をみんなで観てみることに…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-273",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HI5gZUAa0AAI-L2?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-273.jpg",
+      "episode": 273,
+      "title": "ぶるーあーかいぶっ！ 第273話",
+      "characters": [
+        "エリカ",
+        "キララ",
+        "シロコ",
+        "ホシノ",
+        "アル",
+        "カヨコ",
+        "ムツキ",
+        "ハルカ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2057688075485196317",
+      "notes": "「噂のアルバイト」\n昨日、気にいったアクセサリーを見つけたエリカさん。\nただ値段が高くてすぐには買えず、アルバイトを増やそうかなとキララさんとおしゃべりしていたところ、ふとキララさんが何か思い出したようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-274",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HJdVuVJbIAAyw6L?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-274.jpg",
+      "episode": 274,
+      "title": "ぶるーあーかいぶっ！ 第274話",
+      "characters": [
+        "ハルカ",
+        "カヨコ",
+        "アル",
+        "ムツキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2060209624369004752",
+      "notes": "「小悪魔なアイテム」\n広告の依頼を受けた便利屋68の皆さん。\n報酬のおまけでもらった新製品の手榴弾？をいきなり使おうとするムツキさんとハルカさんを見て、アルさんは慌てだし…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-275",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HKBY1fzbUAAzt3w?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-275.jpg",
+      "episode": 275,
+      "title": "ぶるーあーかいぶっ！ 第275話",
+      "characters": [
+        "ハルカ",
+        "ムツキ",
+        "アル"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2062746321610854851",
+      "notes": "「ロールモデル」\nエキストラのアルバイトをすることになったムツキさんとハルカさん。\n自信がなさそうなハルカさんにムツキさんがアドバイスをし、練習してみたところ…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-276",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HKlfnMRbMAA6lVP?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-276.jpg",
+      "episode": 276,
+      "title": "ぶるーあーかいぶっ！ 第276話",
+      "characters": [
+        "ユカリ",
+        "レンゲ",
+        "キキョウ",
+        "ナグサ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2065287038266724408",
+      "notes": "「隠しきれない美貌」\n海辺の屋台でおもいおもいに食べ物を購入中の百花繚乱の皆さん。\n購入後、集合場所に集まったものの、ナグサさんだけ姿が見えないようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-277",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HLJfHCWaoAAKBix?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-277.jpg",
+      "episode": 277,
+      "title": "ぶるーあーかいぶっ！ 第277話",
+      "characters": [
+        "ヨシミ",
+        "ナツ",
+        "アイリ",
+        "カズサ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2067819767432614390",
+      "notes": "「パフォーマンスが必要」\n何やら考え事をしているヨシミさん。\n気になったナツさんが話を聞いてみたところ、SUGAR RUSHのライブパフォーマンスについて悩んでいたようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-278",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HLtiPfrbQAA1dhY?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-278.jpg",
+      "episode": 278,
+      "title": "ぶるーあーかいぶっ！ 第278話",
+      "characters": [
+        "ルミ",
+        "シュン",
+        "キサキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2070356487642517544",
+      "notes": "「皆既日食?」\n渓流を満喫しているキサキさん。\n浮き輪に乗りつつ、曇りひとつない青空をぼ～っと眺めていたところ…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-279",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HMRlX6WaMAAp0aN?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-279.jpg",
+      "episode": 279,
+      "title": "ぶるーあーかいぶっ！ 第279話",
+      "characters": [
+        "ココナ",
+        "シュエリン",
+        "キキ",
+        "シュン",
+        "キサキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2072893218199667059",
+      "notes": "「大人の味覚」\nスイーツを食べに来たココナさんとシュエリンさんとキキさん。\n「梅花園の教官」として、ココナさんがご馳走してくれることになったのですが、シュエリンさんとキキさんが選んだフレーバーがちょっと大人向け過ぎて…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-280",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HM1oiFQa4AAcmCw?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-280.jpg",
+      "episode": 280,
+      "title": "ぶるーあーかいぶっ！ 第280話",
+      "characters": [
+        "ヒカリ",
+        "ノゾミ",
+        "アオバ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2075429957149594043",
+      "notes": "「きゅ〜け〜じか〜ん」\n就寝準備をするヒカリさんとノゾミさん。\nとはいえ、まだ瞼も重くないようで、カードゲームをしようとなっていたところにストップを掛ける人物が1人居て…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-281",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HNZr6KfbkAEMBA_?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-281.jpg",
+      "episode": 281,
+      "title": "ぶるーあーかいぶっ！ 第281話",
+      "characters": [
+        "サオリ",
+        "アツコ",
+        "ヒヨリ",
+        "ミサキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2077966932968677454",
+      "notes": "「不覚」\n海を眺めるアリウススクワッドの皆さん。\n折角の海でしたが、バイトで来ていたサオリさんは海には入れないようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-282",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HN9uvWtbUAA727Q?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-282.jpg",
+      "episode": 282,
+      "title": "ぶるーあーかいぶっ！ 第282話",
+      "characters": [
+        "アコ",
+        "ヒナ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2080503324449878027",
+      "notes": "「分かりますか」\nパーティーのためにドレスに着替えたヒナさんとアコさん。\nただ、アコさんのドレスにヒナさんは思うところがあるようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-283",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HOm7eoOa8AA1Ku3?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-283.jpg",
+      "episode": 283,
+      "title": "ぶるーあーかいぶっ！ 第283話",
+      "characters": [
+        "マコト",
+        "イロハ",
+        "サツキ",
+        "イブキ",
+        "チアキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2083402444537762212",
+      "notes": "「ピンボケの写真」\n圧倒的なカリスマ性(？)で海賊船の船長になったマコトさん。\nその偉大な記録を残そうと「万魔殿」の皆さんと記念撮影したところ…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-284",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HPF1ElSa8AI09s1?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-284.jpg",
+      "episode": 284,
+      "title": "ぶるーあーかいぶっ！ 第284話",
+      "characters": [
+        "イロハ",
+        "イブキ",
+        "サツキ",
+        "マコト",
+        "チアキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2085576838894821761",
+      "notes": "「保護者同伴」\n豪華客船でのバカンスを満喫中の「万魔殿」の皆さん。\n『豪華』客船なだけあって、プールはもちろん、本格的なウォータースライダーも完備されており、それにイブキさんが興味津々なようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-285",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HPp4HkEbQAAfZK_?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-285.jpg",
+      "episode": 285,
+      "title": "ぶるーあーかいぶっ！ 第285話",
+      "characters": [
+        "イオリ",
+        "チナツ",
+        "ヒナ",
+        "アコ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2088113463394746513",
+      "notes": "「ゲヘナの夏」\n「週刊万魔殿」を恨めしそうに見つめるイオリさん。\nその理由は記事の内容と、現居場所にあるようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-286",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HQN7TtNasAAG1jJ?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-286.jpg",
+      "episode": 286,
+      "title": "ぶるーあーかいぶっ！ 第286話",
+      "characters": [
+        "セナ",
+        "ジュリ",
+        "フウカ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2090650246821097554",
+      "notes": "「浜辺の追撃戦」\n浜辺を散策するセナさん。\n裸足で砂と波を感じていると、なにやらペタペタと違う感触も感じてきて…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-287",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HQx-bW5b0AA4_2f?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-287.jpg",
+      "episode": 287,
+      "title": "ぶるーあーかいぶっ！ 第287話",
+      "characters": [
+        "コトネ",
+        "ココロ",
+        "マキナ",
+        "サユリ",
+        "アミ",
+        "ミナト"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2093186953533702167",
+      "notes": "「安全第一」\n海での活動の前に事前準備をするダイビング部の皆さん。\n安全に海中に潜るには、やはり入念なチェックは必要なようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-288",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HRWBh80bAAA5O-r?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-288.jpg",
+      "episode": 288,
+      "title": "ぶるーあーかいぶっ！ 第288話",
+      "characters": [
+        "コトネ",
+        "ココロ",
+        "マキナ",
+        "サユリ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2095723632190484821",
+      "notes": "「人数確認」\n海中での作業を完了し、海面へと浮上するダイビング部の皆さん。\n無事に全員浮上したかの確認をするため、コトネさんが点呼をしたのですが…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-289",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HR6EoysbMAAPoVr?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-289.jpg",
+      "episode": 289,
+      "title": "ぶるーあーかいぶっ！ 第289話",
+      "characters": [
+        "メグ",
+        "カスミ",
+        "キリノ",
+        "カンナ",
+        "フブキ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2098260319378567465",
+      "notes": "「温泉開発部のウィッシュリスト」\n敵情視察(？)で、海の見える温泉プールへとやって来た温泉開発部のお二人。\n施設を楽しんでいると、海を見てメグさんがふと一言つぶやき…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-290",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HSjRY8NawAA3x1f?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-290.jpg",
+      "episode": 290,
+      "title": "ぶるーあーかいぶっ！ 第290話",
+      "characters": [
+        "ハスミ",
+        "イチカ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2101159470810460362",
+      "notes": "「最後まで読んだほうがいいっす」\n美味しそうにスイカを頬張るハスミさん。\nただ、食べてる量があまりにもだったため、イチカさんが声を掛けるのですが…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-291",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HTCK7s9a0AApiEV?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-291.jpg",
+      "episode": 291,
+      "title": "ぶるーあーかいぶっ！ 第291話",
+      "characters": [
+        "アンナ",
+        "エリナ",
+        "ラナ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2103333797546836070",
+      "notes": "「必殺技」\nまたもや意見が合わず、レスリングで勝負するアンナさんとエリナさん。\nただ今回はなかなか決着がつかないようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-292",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HTmOC4haIAAdStd?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-292.jpg",
+      "episode": 292,
+      "title": "ぶるーあーかいぶっ！ 第292話",
+      "characters": [
+        "アンナ",
+        "エリナ",
+        "ラナ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2105870489981943985",
+      "notes": "「183号のレフェリー」\n今度は体型のことで言い争いになるアンナさんとエリナさん。\n公平にジャッジするため、第三者のラナさんが2人の身体を触って確かめることとなり…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-293",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HUKRPX9aMAAmkD6?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-293.jpg",
+      "episode": 293,
+      "title": "ぶるーあーかいぶっ！ 第293話",
+      "characters": [
+        "エリ",
+        "レナ",
+        "ツムギ",
+        "カノエ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2108407274628899215",
+      "notes": "「オカ研は今日も平和なり」\n最近ワイルドハントで流れている噂を耳にしたエリさん。\n何でも、毎晩、寮のトイレで黒猫を探す声が聞こえるとのことで、どうにか真相を確かめようと、オカルト研究会の皆さんで意見を出し合うこととなり…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-294",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HUuUWsebQAA7sy2?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-294.jpg",
+      "episode": 294,
+      "title": "ぶるーあーかいぶっ！ 第294話",
+      "characters": [
+        "ツムギ",
+        "エリ",
+        "カノエ",
+        "レナ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2110943980217360679",
+      "notes": "「ラブ・アンド・ピース」\n今日も今日とて賑やかな第4寮404号室。\nその様子を見ながら、何やらツムギさんがメモを取っているようで…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-295",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HVSXcO8a4AIeImi?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-295.jpg",
+      "episode": 295,
+      "title": "ぶるーあーかいぶっ！ 第295話",
+      "characters": [
+        "クルミ",
+        "オトギ",
+        "ニコ",
+        "ユキノ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2113480643841864030",
+      "notes": "「市民からの支援」\nハイランダーの生徒さんに扮した潜入任務を終えたFOX小隊の皆さん。\n先に戻ったクルミさんとオトギさんが一息ついていると、両手に荷物を抱えた状態でユキノさんが戻ってきて…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-296",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HV2alaWbwAEn4XK?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-296.jpg",
+      "episode": 296,
+      "title": "ぶるーあーかいぶっ！ 第296話",
+      "characters": [
+        "ヒフミ",
+        "アズサ",
+        "ハナコ",
+        "コハル"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2116017388395323784",
+      "notes": "「オーバーヒートにご注意」\n戦車内の暑さ対策に涼しい格好(？)へと着替えた補習授業部の皆さん。\nある程度快適になったところで、あらためて戦車の操縦技術を学習することになり…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-297",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HWads1KaYAALbuH?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-297.jpg",
+      "episode": 297,
+      "title": "ぶるーあーかいぶっ！ 第297話",
+      "characters": [
+        "イブキ",
+        "チアキ",
+        "ネル",
+        "トキ",
+        "シロコ",
+        "ハルカ",
+        "チェリノ",
+        "イロハ",
+        "ヒフミ",
+        "アズサ",
+        "コハル",
+        "ハナコ",
+        "アンナ",
+        "ラナ",
+        "エリナ",
+        "イズミ",
+        "ジュンコ",
+        "ハルナ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2118554085561639186",
+      "notes": "「Tank you!」\n今回も最初から最後まで波乱、波乱のゲヘナカップでした！\n各学園の皆様、キヴォトスの各地からご参加いただき…",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-298",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HW-g1tdbwAAq9mC?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-298.jpg",
+      "episode": 298,
+      "title": "ぶるーあーかいぶっ！ 第298話",
+      "characters": [
+        "フユ",
+        "リツ",
+        "ミヨ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2121090800771838208",
+      "notes": "「偽装工作?」\n最近先生からの連絡がなく、寂しそうな特殊交易部の皆さん。\n忙しい先生にいたずらに連絡するのは申し訳ないからと、フユさんとリツさんをなだめるミヨさんでしたが…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-299",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HXij_f2a4AA52Ev?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-299.jpg",
+      "episode": 299,
+      "title": "ぶるーあーかいぶっ！ 第299話",
+      "characters": [
+        "レイジョ",
+        "カナエ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2123627544452968922",
+      "notes": "「迅速配達」\n料理の配達を頼まれたレイジョさん。\n疾きこと風の如く、ものの数分で目的地までは到着したのですが…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-300",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HYGnFn6bcAAPELY?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-300.jpg",
+      "episode": 300,
+      "title": "ぶるーあーかいぶっ！ 第300話",
+      "characters": [
+        "マナミ",
+        "ウララ",
+        "ミリア",
+        "アキラ"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2126164226352005307",
+      "notes": "「恐ろしい処罰」\n「慈愛の怪盗」を捕まえるどころか、正体すらつかめず、頭を悩ませているマナミさん。\n気持ちを落ち着かせるため、ウララさんの発案で捕まえた後の事を考えてみたところ…。",
+      "source": "muse"
+    },
+    {
+      "id": "yonkoma-jp-301",
+      "kind": "yonkoma_jp",
+      "imageUrl": "https://pbs.twimg.com/media/HYqqOgfbcAA_c70?format=jpg&name=large",
+      "r2Key": "muse-media/yonkoma-jp-301.jpg",
+      "episode": 301,
+      "title": "ぶるーあーかいぶっ！ 第301話",
+      "characters": [
+        "マナミ",
+        "カノン"
+      ],
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2128700952215724500",
+      "notes": "「全て記録します」\n廊下でつまずき、転びそうになったマナミさん。\n恥ずかしい姿を誰にも見られていないか周囲を確認してみたところ…。",
+      "source": "muse"
+    },
     {
       "id": "yonkoma-jp-302",
       "kind": "yonkoma_jp",
@@ -16,6 +634,7 @@
         "ウイ"
       ],
       "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2131237721020739677",
+      "notes": "「魔法少女ヘヴィキャリバー」の鑑賞で集まったはずがコスプレ撮影会に。作：純粋な不純物先生",
       "source": "muse"
     }
   ]

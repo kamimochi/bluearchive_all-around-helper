@@ -106,6 +106,107 @@ async function fetchPageDetailsBatch(titles, mode) {
   return out;
 }
 
+async function fetchPageWikitext(pageTitle) {
+  try {
+    const params = new URLSearchParams({
+      action: "parse",
+      page: pageTitle,
+      prop: "wikitext",
+      format: "json",
+    });
+    const data = await fetchJson(`${WIKI_API}?${params.toString()}`);
+    return data?.parse?.wikitext?.["*"] || "";
+  } catch (err) {
+    console.warn(`Warning: failed to fetch wikitext for ${pageTitle}: ${err.message}`);
+    return "";
+  }
+}
+
+function cleanWikiCaption(raw) {
+  let s = String(raw || "");
+  if (!s) return "";
+  s = s.replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, "").replace(/<ref[^>]*\/>/gi, "");
+  for (let i = 0; i < 4; i++) {
+    const next = s
+      .replace(/\{\{(?:lj|ja)\|([^}]*)\}\}/gi, "$1")
+      .replace(/\{\{ruby\|([^|}]+)\|[^}]*\}\}/gi, "$1")
+      .replace(/\{\{xlang\|[^}]*\|([^|}]+)\}\}/gi, "$1");
+    if (next === s) break;
+    s = next;
+  }
+  s = s
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/\[\[File:[^\]]+\]\]/gi, "")
+    .replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, "$1")
+    .replace(/\[\[([^\]]+)\]\]/g, "$1")
+    .replace(/\[https?:\/\/[^\s\]]+\s*([^\]]*)\]/g, "$1")
+    .replace(/'''?/g, "");
+
+  const lines = s
+    .split(/\r?\n/)
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean);
+  const joined = lines.join("\n").trim();
+  if (!joined || /^link$/i.test(joined) || /^https?:\/\/\S+$/i.test(joined)) {
+    return "";
+  }
+  return joined;
+}
+
+function parseYonkomaMetaFromWikitext(wikitext, isGlobal) {
+  const metaMap = new Map();
+  if (!wikitext) return metaMap;
+
+  const rows = wikitext.split(/\n\|-\s*\n/);
+  for (const row of rows) {
+    const files = [...row.matchAll(/\[\[File:([^|\]]+)/gi)].map((m) => m[1].trim());
+    if (files.length === 0) continue;
+
+    const xMatch = row.match(
+      /https?:\/\/(?:x\.com|twitter\.com)\/[A-Za-z0-9_]+\/status\/\d+/i
+    );
+    const xUrl = xMatch
+      ? xMatch[0].replace(/^http:/i, "https:").replace(/twitter\.com/i, "x.com")
+      : undefined;
+
+    const cells = row
+      .replace(/^\|\s*/, "")
+      .split(/\|\||\n\|/)
+      .map((c) => c.trim());
+
+    const textCells = [];
+    for (const cell of cells.slice(1)) {
+      if (!cell) continue;
+      if (/\[\[File:/i.test(cell)) continue;
+      if (/^\[?https?:\/\/\S+(?:\s+link)?\]?$/i.test(cell)) continue;
+      const cleaned = cleanWikiCaption(cell);
+      if (cleaned) textCells.push(cleaned);
+    }
+
+    if (
+      isGlobal &&
+      files.length === 2 &&
+      textCells.length >= 2 &&
+      /[\s_]2\.[^.]+$/i.test(files[1])
+    ) {
+      files.forEach((f, idx) => {
+        const key = toWikiR2Key(`File:${f}`);
+        const c = idx === 0 ? textCells[0] : textCells[1];
+        metaMap.set(key, { ...(c ? { c } : {}), ...(xUrl ? { x: xUrl } : {}) });
+      });
+    } else {
+      const c = isGlobal
+        ? textCells.slice(0, 2).join("\n")
+        : textCells[0] || "";
+      for (const f of files) {
+        const key = toWikiR2Key(`File:${f}`);
+        metaMap.set(key, { ...(c ? { c } : {}), ...(xUrl ? { x: xUrl } : {}) });
+      }
+    }
+  }
+  return metaMap;
+}
+
 function toWikiR2Key(fileTitle) {
   const clean = fileTitle.replace(/^File:/i, "").replace(/ /g, "_");
   const hash = crypto.createHash("md5").update(clean).digest("hex");
@@ -347,10 +448,17 @@ async function main() {
   const allYonkomaTitles = await fetchCategoryMembers("Category:4-panel_manga");
   const yonkomaEnTitles = allYonkomaTitles.filter((t) => !yonkomaJpSet.has(t));
   console.log(
-    `Found ${yonkomaTitles.length} Yonkoma JP and ${yonkomaEnTitles.length} Yonkoma Global files. Fetching categories...`
+    `Found ${yonkomaTitles.length} Yonkoma JP and ${yonkomaEnTitles.length} Yonkoma Global files. Fetching categories & wikitext...`
   );
-  const yonkomaCats = await fetchPageDetailsBatch(yonkomaTitles, "categories");
-  const yonkomaEnCats = await fetchPageDetailsBatch(yonkomaEnTitles, "categories");
+  const [yonkomaCats, yonkomaEnCats, yonkomaJpWikitext, yonkomaEnWikitext] =
+    await Promise.all([
+      fetchPageDetailsBatch(yonkomaTitles, "categories"),
+      fetchPageDetailsBatch(yonkomaEnTitles, "categories"),
+      fetchPageWikitext("4-Panel_Manga_(JP)"),
+      fetchPageWikitext("4-Panel_Manga"),
+    ]);
+  const yonkomaJpMeta = parseYonkomaMetaFromWikitext(yonkomaJpWikitext, false);
+  const yonkomaEnMeta = parseYonkomaMetaFromWikitext(yonkomaEnWikitext, true);
 
   console.log("Fetching Category:Aoharu_Record_images...");
   const aoharuTitles = await fetchCategoryMembers("Category:Aoharu_Record_images");
@@ -475,14 +583,20 @@ async function main() {
   };
   const unmatchedBaseCats = new Set();
 
-  function buildMediaSection(titles, catsMap, parseLabel, byBaseField, sortFn) {
+  function buildMediaSection(titles, catsMap, parseLabel, byBaseField, sortFn, metaByR2Key) {
     const sorted = [...titles].sort(
       sortFn || ((a, b) => a.localeCompare(b, "en", { numeric: true }))
     );
-    const list = sorted.map((title) => ({
-      k: toWikiR2Key(title),
-      l: parseLabel(title),
-    }));
+    const list = sorted.map((title) => {
+      const k = toWikiR2Key(title);
+      const meta = metaByR2Key?.get(k);
+      return {
+        k,
+        l: parseLabel(title),
+        ...(meta?.c ? { c: meta.c } : {}),
+        ...(meta?.x ? { x: meta.x } : {}),
+      };
+    });
 
     sorted.forEach((title, idx) => {
       const cats = catsMap.get(title) || [];
@@ -520,13 +634,21 @@ async function main() {
     return list;
   }
 
-  const yonkoma = buildMediaSection(yonkomaTitles, yonkomaCats, parseYonkomaLabel, "y");
+  const yonkoma = buildMediaSection(
+    yonkomaTitles,
+    yonkomaCats,
+    parseYonkomaLabel,
+    "y",
+    undefined,
+    yonkomaJpMeta
+  );
   const yonkomaEn = buildMediaSection(
     yonkomaEnTitles,
     yonkomaEnCats,
     parseYonkomaEnLabel,
     "ye",
-    compareYonkomaEn
+    compareYonkomaEn,
+    yonkomaEnMeta
   );
   const aoharu = buildMediaSection(aoharuTitles, aoharuCats, parseAoharuLabel, "a");
   const fankit = buildMediaSection(fankitTitles, fankitCats, parseFankitLabel, "f");
@@ -585,6 +707,25 @@ async function main() {
             .trim();
         const jpNameToStudentId = new Map();
         const jpNameToBaseName = new Map();
+        const galleryCharsPath = path.join(rootDir, "public/data/galleryCharacters.json");
+        if (fs.existsSync(galleryCharsPath)) {
+          try {
+            const gChars = JSON.parse(fs.readFileSync(galleryCharsPath, "utf8"));
+            if (Array.isArray(gChars)) {
+              for (const gc of gChars) {
+                if (!gc?.baseName) continue;
+                jpNameToBaseName.set(gc.baseName, gc.baseName);
+                jpNameToBaseName.set(normalizeJpName(gc.baseName), gc.baseName);
+                if (gc.name) {
+                  jpNameToBaseName.set(gc.name, gc.baseName);
+                  jpNameToBaseName.set(normalizeJpName(gc.name), gc.baseName);
+                }
+              }
+            }
+          } catch {
+            // ignore optional galleryCharacters load error
+          }
+        }
         for (const st of students) {
           if (st.name) {
             jpNameToStudentId.set(st.name, st.id);
@@ -606,13 +747,20 @@ async function main() {
             ...(item.studentName ? [item.studentName] : []),
           ];
           for (const rawName of candidates) {
-            const norm = normalizeJpName(rawName);
-            const stripped = normalizeJpName(String(rawName).replace(/[（(][^）)]*[）)]/g, ""));
+            const cleaned = String(rawName || "").trim();
+            if (!cleaned) continue;
+            const norm = normalizeJpName(cleaned);
+            const stripped = normalizeJpName(cleaned.replace(/[（(][^）)]*[）)]/g, ""));
             const found =
-              jpNameToBaseName.get(rawName) ||
+              jpNameToBaseName.get(cleaned) ||
               jpNameToBaseName.get(norm) ||
               jpNameToBaseName.get(stripped);
-            if (found) out.add(found);
+            if (found) {
+              out.add(found);
+            } else {
+              // Keep unimplemented / named NPC characters so they remain searchable in gallery
+              out.add(cleaned);
+            }
           }
           return [...out];
         };
@@ -625,16 +773,32 @@ async function main() {
           });
         };
 
+        const sortedMediaList = [...mediaList].sort(
+          (a, b) => (Number(a?.episode) || 999999) - (Number(b?.episode) || 999999)
+        );
         let mergedMuseCount = 0;
-        for (const m of mediaList) {
+        for (const m of sortedMediaList) {
           if (!m || !m.r2Key || !m.kind) continue;
           const baseNames = resolveJpBases(m);
+          const resolveMuseYonkomaCaption = (item) => {
+            if (typeof item.notes === "string" && item.notes.trim()) {
+              return item.notes.trim();
+            }
+            const t = typeof item.title === "string" ? item.title.trim() : "";
+            if (t && !/^ぶるーあーかいぶっ[！!]?\s*第\d+話$/.test(t)) {
+              return t;
+            }
+            return undefined;
+          };
           if (m.kind === "yonkoma_jp") {
             if (hasEpisode(yonkoma, m.episode, m.r2Key)) continue;
             const idx = yonkoma.length;
+            const caption = resolveMuseYonkomaCaption(m);
             yonkoma.push({
               k: m.r2Key,
               l: m.episode ? `第${m.episode}話` : m.title || m.id,
+              ...(caption ? { c: caption } : {}),
+              ...(m.sourceUrl ? { x: m.sourceUrl } : {}),
             });
             for (const b of baseNames) {
               const rec = ensureByBase(b);
@@ -645,9 +809,12 @@ async function main() {
           } else if (m.kind === "yonkoma_en") {
             if (hasEpisode(yonkomaEn, m.episode, m.r2Key)) continue;
             const idx = yonkomaEn.length;
+            const caption = resolveMuseYonkomaCaption(m);
             yonkomaEn.push({
               k: m.r2Key,
               l: m.episode ? `第${m.episode}話` : m.title || m.id,
+              ...(caption ? { c: caption } : {}),
+              ...(m.sourceUrl ? { x: m.sourceUrl } : {}),
             });
             for (const b of baseNames) {
               const rec = ensureByBase(b);

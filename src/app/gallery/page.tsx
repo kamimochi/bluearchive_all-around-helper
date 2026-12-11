@@ -10,10 +10,14 @@ import {
   EpisodeAppearance,
   GallerySpriteItem,
   GalleryImageItem,
+  GalleryYonkomaItem,
+  YonkomaRegionFilter,
+  YonkomaSortOrder,
   GALLERY_PAGE_BATCH_SIZE as PAGE_BATCH_SIZE,
 } from "@/components/gallery/types";
 import { GalleryFilterBar } from "@/components/gallery/GalleryFilterBar";
 import { GalleryAppearancesPanel } from "@/components/gallery/GalleryAppearancesPanel";
+import { GalleryYonkomaInfoPanel } from "@/components/gallery/GalleryYonkomaInfoPanel";
 
 const GalleryTheaterModal = dynamic(
   () =>
@@ -22,10 +26,24 @@ const GalleryTheaterModal = dynamic(
     ),
   { ssr: false }
 );
-import { includesHiragana } from "@/lib/searchQueryParser";
+import {
+  includesHiragana,
+  matchesParsedQuery,
+  parseSearchQuery,
+} from "@/lib/searchQueryParser";
 import { fetchCachedJsonStrict } from "@/lib/clientDataCache";
 import { isArchivedUnreleasedNpc } from "@/lib/tierListHelpers";
-import { toR2AssetUrl, toR2MirrorApiUrl } from "@/lib/r2Assets";
+import {
+  R2_PUBLIC_BASE_URL,
+  toR2AssetUrl,
+  toR2MirrorApiUrl,
+  toR2ThumbUrl,
+} from "@/lib/r2Assets";
+import {
+  loadStudentMediaCatalog,
+  type StudentMediaCatalog,
+  type StudentMediaItem,
+} from "@/lib/studentMediaCatalog";
 import {
   getWikiFileUrl,
   getWikiThumbUrl,
@@ -124,7 +142,92 @@ const galleryDataCache: {
   mobs?: GallerySpriteItem[];
   stills?: GalleryImageItem[];
   backgrounds?: GalleryImageItem[];
+  yonkoma?: GalleryYonkomaItem[];
 } = {};
+
+function extractYonkomaEpisodeNumber(label: string): number | null {
+  const m = String(label || "").match(/第\s*0*(\d+)\s*話/);
+  if (m) return Number(m[1]);
+  const mHash = String(label || "").match(/#0*(\d+)/);
+  if (mHash) return Number(mHash[1]);
+  return null;
+}
+
+function extractFileNameFromR2Key(r2Key: string): string {
+  const seg = r2Key.split("/").pop() || r2Key;
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    return seg;
+  }
+}
+
+function buildYonkomaGalleryItems(catalog: StudentMediaCatalog): GalleryYonkomaItem[] {
+  const jpCharsByIdx = new Map<number, string[]>();
+  const enCharsByIdx = new Map<number, string[]>();
+
+  for (const [baseName, rec] of Object.entries(catalog.byBase || {})) {
+    for (const idx of rec.y || []) {
+      const list = jpCharsByIdx.get(idx);
+      if (list) {
+        if (!list.includes(baseName)) list.push(baseName);
+      } else {
+        jpCharsByIdx.set(idx, [baseName]);
+      }
+    }
+    for (const idx of rec.ye || []) {
+      const list = enCharsByIdx.get(idx);
+      if (list) {
+        if (!list.includes(baseName)) list.push(baseName);
+      } else {
+        enCharsByIdx.set(idx, [baseName]);
+      }
+    }
+  }
+
+  const mapSection = (
+    items: StudentMediaItem[],
+    region: "jp" | "global",
+    seriesTitle: string,
+    charsByIdx: Map<number, string[]>
+  ): GalleryYonkomaItem[] =>
+    items.map((item, idx) => {
+      const url = `${R2_PUBLIC_BASE_URL}/${item.k}`;
+      const chars = [...(charsByIdx.get(idx) || [])].sort((a, b) =>
+        a.localeCompare(b, "ja")
+      );
+      return {
+        id: `${region}:${item.k}`,
+        r2Key: item.k,
+        url,
+        thumbUrl: toR2ThumbUrl(url, 360),
+        region,
+        seriesTitle,
+        label: item.l,
+        episodeNumber: extractYonkomaEpisodeNumber(item.l),
+        subOrder: idx,
+        caption: item.c,
+        xUrl: item.x,
+        characters: chars,
+        fileName: extractFileNameFromR2Key(item.k),
+      };
+    });
+
+  return [
+    ...mapSection(
+      catalog.yonkoma || [],
+      "jp",
+      "ぶるーあーかいぶっ！",
+      jpCharsByIdx
+    ),
+    ...mapSection(
+      catalog.yonkomaEn || [],
+      "global",
+      "公式4コマ（海外版）",
+      enCharsByIdx
+    ),
+  ];
+}
 
 async function loadGalleryEpisodes(): Promise<EpisodeAppearance[]> {
   if (galleryDataCache.episodes) return galleryDataCache.episodes;
@@ -159,6 +262,9 @@ export default function GalleryPage() {
   const [backgroundsData, setBackgroundsData] = useState<GalleryImageItem[]>(
     () => galleryDataCache.backgrounds || []
   );
+  const [yonkomaData, setYonkomaData] = useState<GalleryYonkomaItem[]>(
+    () => galleryDataCache.yonkoma || []
+  );
   const [loadingTab, setLoadingTab] = useState<GalleryTab | null>(null);
   const [tabError, setTabError] = useState("");
 
@@ -178,6 +284,12 @@ export default function GalleryPage() {
   const [storyCatFilter, setStoryCatFilter] = useState<string>("all");
   const [locationFilter, setLocationFilter] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<"name" | "appearances">("name");
+  const [yonkomaRegionFilter, setYonkomaRegionFilter] =
+    useState<YonkomaRegionFilter>("jp");
+  const [yonkomaStudentFilter, setYonkomaStudentFilter] =
+    useState<string>("all");
+  const [yonkomaSortOrder, setYonkomaSortOrder] =
+    useState<YonkomaSortOrder>("newest");
   const [showWounded, setShowWounded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_BATCH_SIZE);
   const listSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -194,6 +306,29 @@ export default function GalleryPage() {
   const [, setExprLabelsVersion] = useState<number>(0);
   const [showSpriteBg, setShowSpriteBg] = useState(true);
   const [isTheaterOpen, setIsTheaterOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab") as GalleryTab | null;
+    if (
+      tabParam === "characters" ||
+      tabParam === "mobs" ||
+      tabParam === "stills" ||
+      tabParam === "backgrounds" ||
+      tabParam === "yonkoma"
+    ) {
+      setActiveTab(tabParam);
+    }
+    const qParam = params.get("q");
+    if (qParam) setSearchQuery(qParam);
+    const regionParam = params.get("region");
+    if (regionParam === "jp" || regionParam === "global" || regionParam === "all") {
+      setYonkomaRegionFilter(regionParam);
+    }
+    const studentParam = params.get("student");
+    if (studentParam) setYonkomaStudentFilter(studentParam);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -252,10 +387,25 @@ export default function GalleryPage() {
       setBackgroundsData(galleryDataCache.backgrounds);
       return;
     }
+    if (tab === "yonkoma" && galleryDataCache.yonkoma) {
+      setYonkomaData(galleryDataCache.yonkoma);
+      return;
+    }
 
     setLoadingTab(tab);
     try {
-      const urlMap: Record<GalleryTab, string> = {
+      if (tab === "yonkoma") {
+        const catalog = await loadStudentMediaCatalog();
+        if (!catalog) {
+          throw new Error("Failed to load studentMediaCatalog");
+        }
+        const list = buildYonkomaGalleryItems(catalog);
+        galleryDataCache.yonkoma = list;
+        setYonkomaData(list);
+        return;
+      }
+
+      const urlMap: Record<Exclude<GalleryTab, "yonkoma">, string> = {
         characters: "/data/galleryCharacters.json",
         mobs: "/data/galleryMobs.json",
         stills: "/data/galleryStills.json",
@@ -325,6 +475,7 @@ export default function GalleryPage() {
     setStoryCatFilter("all");
     setStillSubFilter("all");
     setPvGroupFilter("all");
+    setYonkomaStudentFilter("all");
     setSearchQuery("");
     setVisibleCount(PAGE_BATCH_SIZE);
     setSelectedId("");
@@ -566,9 +717,113 @@ export default function GalleryPage() {
     sortOrder,
   ]);
 
+  const yonkomaCounts = useMemo(() => {
+    let jp = 0;
+    let global = 0;
+    for (const it of yonkomaData) {
+      if (it.region === "jp") jp++;
+      else global++;
+    }
+    return { total: yonkomaData.length, jp, global };
+  }, [yonkomaData]);
+
+  const yonkomaStudentOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const it of yonkomaData) {
+      if (yonkomaRegionFilter !== "all" && it.region !== yonkomaRegionFilter) {
+        continue;
+      }
+      for (const ch of it.characters) {
+        counts.set(ch, (counts.get(ch) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], "ja"))
+      .map(([name, count]) => ({
+        value: name,
+        label: `${name} (${count}話)`,
+      }));
+  }, [yonkomaData, yonkomaRegionFilter]);
+
+  const filteredYonkoma = useMemo(() => {
+    if (activeTab !== "yonkoma") return [];
+    const parsedQuery = parseSearchQuery(deferredSearchQuery);
+
+    const list = yonkomaData.filter((item) => {
+      if (yonkomaRegionFilter !== "all" && item.region !== yonkomaRegionFilter) {
+        return false;
+      }
+      if (
+        yonkomaStudentFilter !== "all" &&
+        !item.characters.includes(yonkomaStudentFilter)
+      ) {
+        return false;
+      }
+      if (parsedQuery.length > 0) {
+        const epKeywords =
+          item.episodeNumber !== null
+            ? `${item.episodeNumber} 第${item.episodeNumber}話 ${item.episodeNumber}話`
+            : "";
+        const hit = matchesParsedQuery(parsedQuery, {
+          text: `${item.label} ${epKeywords} ${item.seriesTitle} ${item.caption || ""} ${item.characters.join(" ")} ${item.fileName}`,
+          fields: {
+            student: item.characters,
+            生徒: item.characters,
+            char: item.characters,
+            name: item.characters,
+            名前: item.characters,
+            speaker: item.characters,
+            話者: item.characters,
+            ep: item.episodeNumber ?? "",
+            話: item.episodeNumber ?? "",
+            title: `${item.label} ${item.caption || ""}`,
+            話名: `${item.label} ${item.caption || ""}`,
+            region:
+              item.region === "jp"
+                ? "jp 日本 日本版"
+                : "global en 海外 グローバル グローバル版",
+          },
+        });
+        if (!hit) return false;
+      }
+      return true;
+    });
+
+    return list.sort((a, b) => {
+      const aHasEp = a.episodeNumber !== null;
+      const bHasEp = b.episodeNumber !== null;
+      if (aHasEp !== bHasEp) return aHasEp ? -1 : 1;
+
+      if (aHasEp && bHasEp && a.episodeNumber !== b.episodeNumber) {
+        const diff = (a.episodeNumber as number) - (b.episodeNumber as number);
+        return yonkomaSortOrder === "newest" ? -diff : diff;
+      }
+
+      if (a.region !== b.region) {
+        return a.region === "jp" ? -1 : 1;
+      }
+
+      const subDiff = a.subOrder - b.subOrder;
+      if (subDiff !== 0) {
+        return yonkomaSortOrder === "newest" ? -subDiff : subDiff;
+      }
+      return a.label.localeCompare(b.label, "ja", { numeric: true });
+    });
+  }, [
+    activeTab,
+    yonkomaData,
+    yonkomaRegionFilter,
+    yonkomaStudentFilter,
+    deferredSearchQuery,
+    yonkomaSortOrder,
+  ]);
+
   const isSpriteTab = activeTab === "characters" || activeTab === "mobs";
+  const isYonkomaTab = activeTab === "yonkoma";
   const activeTotalCount = isSpriteTab
     ? filteredSprites.length
+    : isYonkomaTab
+    ? filteredYonkoma.length
     : filteredImages.length;
 
   // Auto-load next batch when scrolling down left list
@@ -597,30 +852,77 @@ export default function GalleryPage() {
   }, [isSpriteTab, filteredSprites, selectedId]);
 
   const selectedImage = useMemo(() => {
-    if (isSpriteTab || filteredImages.length === 0) return null;
+    if (isSpriteTab || isYonkomaTab || filteredImages.length === 0) return null;
     return (
       filteredImages.find((img) => img.id === selectedId) || filteredImages[0]
     );
-  }, [isSpriteTab, filteredImages, selectedId]);
+  }, [isSpriteTab, isYonkomaTab, filteredImages, selectedId]);
 
   const selectedImageIndex = useMemo(() => {
-    if (isSpriteTab || !selectedImage) return -1;
+    if (isSpriteTab || isYonkomaTab || !selectedImage) return -1;
     return filteredImages.findIndex((img) => img.id === selectedImage.id);
-  }, [isSpriteTab, filteredImages, selectedImage]);
+  }, [isSpriteTab, isYonkomaTab, filteredImages, selectedImage]);
+
+  const selectedYonkoma = useMemo(() => {
+    if (!isYonkomaTab || filteredYonkoma.length === 0) return null;
+    return (
+      filteredYonkoma.find((item) => item.id === selectedId) ||
+      filteredYonkoma[0]
+    );
+  }, [isYonkomaTab, filteredYonkoma, selectedId]);
+
+  const selectedYonkomaIndex = useMemo(() => {
+    if (!isYonkomaTab || !selectedYonkoma) return -1;
+    return filteredYonkoma.findIndex((item) => item.id === selectedYonkoma.id);
+  }, [isYonkomaTab, filteredYonkoma, selectedYonkoma]);
 
   const goPrevImage = useCallback(() => {
-    if (isSpriteTab || filteredImages.length <= 1 || selectedImageIndex < 0) return;
+    if (isSpriteTab) return;
+    if (isYonkomaTab) {
+      if (filteredYonkoma.length <= 1 || selectedYonkomaIndex < 0) return;
+      const prevIdx =
+        (selectedYonkomaIndex - 1 + filteredYonkoma.length) %
+        filteredYonkoma.length;
+      setSelectedId(filteredYonkoma[prevIdx].id);
+      if (prevIdx >= visibleCount) setVisibleCount(prevIdx + PAGE_BATCH_SIZE);
+      return;
+    }
+    if (filteredImages.length <= 1 || selectedImageIndex < 0) return;
     const prevIdx = (selectedImageIndex - 1 + filteredImages.length) % filteredImages.length;
     setSelectedId(filteredImages[prevIdx].id);
     if (prevIdx >= visibleCount) setVisibleCount(prevIdx + PAGE_BATCH_SIZE);
-  }, [isSpriteTab, filteredImages, selectedImageIndex, visibleCount]);
+  }, [
+    isSpriteTab,
+    isYonkomaTab,
+    filteredYonkoma,
+    selectedYonkomaIndex,
+    filteredImages,
+    selectedImageIndex,
+    visibleCount,
+  ]);
 
   const goNextImage = useCallback(() => {
-    if (isSpriteTab || filteredImages.length <= 1 || selectedImageIndex < 0) return;
+    if (isSpriteTab) return;
+    if (isYonkomaTab) {
+      if (filteredYonkoma.length <= 1 || selectedYonkomaIndex < 0) return;
+      const nextIdx = (selectedYonkomaIndex + 1) % filteredYonkoma.length;
+      setSelectedId(filteredYonkoma[nextIdx].id);
+      if (nextIdx >= visibleCount) setVisibleCount(nextIdx + PAGE_BATCH_SIZE);
+      return;
+    }
+    if (filteredImages.length <= 1 || selectedImageIndex < 0) return;
     const nextIdx = (selectedImageIndex + 1) % filteredImages.length;
     setSelectedId(filteredImages[nextIdx].id);
     if (nextIdx >= visibleCount) setVisibleCount(nextIdx + PAGE_BATCH_SIZE);
-  }, [isSpriteTab, filteredImages, selectedImageIndex, visibleCount]);
+  }, [
+    isSpriteTab,
+    isYonkomaTab,
+    filteredYonkoma,
+    selectedYonkomaIndex,
+    filteredImages,
+    selectedImageIndex,
+    visibleCount,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -646,6 +948,8 @@ export default function GalleryPage() {
 
   const currentSelectedKey = isSpriteTab
     ? selectedSprite?.uid || ""
+    : isYonkomaTab
+    ? selectedYonkoma?.id || ""
     : selectedImage?.id || "";
 
   useEffect(() => {
@@ -1150,14 +1454,31 @@ export default function GalleryPage() {
       );
     }
 
-    // Stills / Backgrounds full-resolution stage
-    const imageUrl = selectedImage?.url ? toR2AssetUrl(selectedImage.url) : "";
-    const imageAlt = selectedImage?.fileName || "";
+    // Yonkoma / Stills / Backgrounds full-resolution stage
+    const activeTotal = isYonkomaTab
+      ? filteredYonkoma.length
+      : filteredImages.length;
+    const activeIndex = isYonkomaTab
+      ? selectedYonkomaIndex
+      : selectedImageIndex;
+    const imageUrl = isYonkomaTab
+      ? selectedYonkoma?.url || ""
+      : selectedImage?.url
+      ? toR2AssetUrl(selectedImage.url)
+      : "";
+    const imageAlt = isYonkomaTab
+      ? `${selectedYonkoma?.seriesTitle || ""} ${selectedYonkoma?.label || ""}`.trim()
+      : selectedImage?.fileName || "";
+    const imageStageHeightClass = isTheater
+      ? "h-full rounded-2xl"
+      : isYonkomaTab
+      ? "h-[460px] sm:h-[580px] lg:h-[640px] rounded-xl border border-slate-200/80 shadow-inner"
+      : stageHeightClass;
     if (!imageUrl) return null;
 
     return (
       <div
-        className={`relative w-full overflow-hidden bg-slate-950 select-none ${stageHeightClass}`}
+        className={`relative w-full overflow-hidden bg-slate-950 select-none ${imageStageHeightClass}`}
       >
         <div
           ref={bindViewerPreventPageZoom}
@@ -1184,6 +1505,7 @@ export default function GalleryPage() {
               draggable={false}
               className="max-w-full max-h-full w-auto h-auto object-contain"
               onError={(e) => {
+                if (isYonkomaTab) return;
                 const img = e.currentTarget as HTMLImageElement;
                 const rawUrl = selectedImage?.url || "";
                 const mirrorUrl = rawUrl.startsWith("https://")
@@ -1206,7 +1528,7 @@ export default function GalleryPage() {
             />
           </div>
 
-          {filteredImages.length > 1 && (
+          {activeTotal > 1 && (
             <>
               <button
                 type="button"
@@ -1229,7 +1551,7 @@ export default function GalleryPage() {
                 <ChevronRight className="w-5 h-5" />
               </button>
               <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-md text-[10px] font-bold text-slate-200 border border-white/10 pointer-events-none">
-                {selectedImageIndex + 1} / {filteredImages.length}
+                {activeIndex + 1} / {activeTotal}
                 <span className="hidden sm:inline"> ・ ← → キーでコマ送り</span>
               </div>
             </>
@@ -1297,6 +1619,7 @@ export default function GalleryPage() {
 
   const visibleSprites = filteredSprites.slice(0, visibleCount);
   const visibleImages = filteredImages.slice(0, visibleCount);
+  const visibleYonkoma = filteredYonkoma.slice(0, visibleCount);
   const hasMoreItems = activeTotalCount > visibleCount;
 
   const handleResetFilters = useCallback(() => {
@@ -1307,6 +1630,8 @@ export default function GalleryPage() {
     setMobSubFilter("all");
     setStillSubFilter("all");
     setPvGroupFilter("all");
+    setYonkomaRegionFilter("jp");
+    setYonkomaStudentFilter("all");
     setVisibleCount(PAGE_BATCH_SIZE);
   }, []);
 
@@ -1333,8 +1658,12 @@ export default function GalleryPage() {
           stills: stillsData.length,
           mobs: mobsData.length,
           backgrounds: backgroundsData.length,
+          yonkoma: yonkomaCounts.total,
+          yonkomaJp: yonkomaCounts.jp,
+          yonkomaGlobal: yonkomaCounts.global,
         }}
         isSpriteTab={isSpriteTab}
+        isYonkomaTab={isYonkomaTab}
         searchQuery={searchQuery}
         onSearchQueryChange={(q) => {
           setSearchQuery(q);
@@ -1354,6 +1683,23 @@ export default function GalleryPage() {
         locationOptions={locationOptions}
         sortOrder={sortOrder}
         onSortOrderChange={setSortOrder}
+        yonkomaRegionFilter={yonkomaRegionFilter}
+        onYonkomaRegionFilterChange={(region) => {
+          setYonkomaRegionFilter(region);
+          setYonkomaStudentFilter("all");
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        yonkomaStudentFilter={yonkomaStudentFilter}
+        onYonkomaStudentFilterChange={(st) => {
+          setYonkomaStudentFilter(st);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
+        yonkomaStudentOptions={yonkomaStudentOptions}
+        yonkomaSortOrder={yonkomaSortOrder}
+        onYonkomaSortOrderChange={(sort) => {
+          setYonkomaSortOrder(sort);
+          setVisibleCount(PAGE_BATCH_SIZE);
+        }}
         charSubFilter={charSubFilter}
         onCharSubFilterChange={(sub) => {
           setCharSubFilter(sub);
@@ -1527,8 +1873,103 @@ export default function GalleryPage() {
                     );
                   })()}
 
+                  {/* Yonkoma Grid (360px thumbnails / Muse R2 direct) */}
+                  {isYonkomaTab && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5">
+                      {visibleYonkoma.map((item) => {
+                        const isSelected = selectedYonkoma?.id === item.id;
+                        const isMuse = item.r2Key.startsWith("muse-media/");
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(item.id);
+                              setMobileView("detail");
+                              if (
+                                typeof window !== "undefined" &&
+                                window.innerWidth < 1024
+                              ) {
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }
+                            }}
+                            className={`ba-gallery-img-contain group text-left rounded-xl border overflow-hidden transition-all flex flex-col cursor-pointer ${
+                              isSelected
+                                ? "border-[#00aeef] ring-2 ring-[#00aeef]/30 bg-sky-50/40"
+                                : "border-slate-200/90 bg-white hover:border-sky-300"
+                            }`}
+                          >
+                            <div className="relative aspect-[3/4] w-full bg-slate-100 overflow-hidden">
+                              <img
+                                src={item.thumbUrl}
+                                alt={`${item.seriesTitle} ${item.label}`}
+                                loading="lazy"
+                                decoding="async"
+                                className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform"
+                                onError={(e) => {
+                                  const img = e.currentTarget as HTMLImageElement;
+                                  if (
+                                    img.src.includes("/thumbs/") &&
+                                    img.src !== item.url
+                                  ) {
+                                    img.src = item.url;
+                                  } else if (
+                                    !isMuse &&
+                                    !img.dataset.triedMirror &&
+                                    !img.src.includes("/api/r2-mirror")
+                                  ) {
+                                    img.dataset.triedMirror = "1";
+                                    img.src = toR2MirrorApiUrl(item.url);
+                                  }
+                                }}
+                              />
+                              <span
+                                className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-sm text-[9px] font-black shadow-2xs ${
+                                  item.region === "jp"
+                                    ? "bg-sky-600/90 text-white"
+                                    : "bg-indigo-600/90 text-white"
+                                }`}
+                              >
+                                {item.region === "jp" ? "JP" : "Global"}
+                              </span>
+                            </div>
+                            <div className="p-2 space-y-1 flex-1 flex flex-col justify-between">
+                              <div className="space-y-0.5">
+                                <div className="text-[11px] font-black text-slate-800 truncate">
+                                  {item.label}
+                                </div>
+                                {item.caption && (
+                                  <div className="text-[10px] text-slate-500 truncate">
+                                    {item.caption}
+                                  </div>
+                                )}
+                              </div>
+                              {item.characters.length > 0 && (
+                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                  {item.characters.slice(0, 3).map((ch) => (
+                                    <span
+                                      key={ch}
+                                      className="px-1.5 py-0.2 rounded-sm bg-sky-50 text-sky-800 border border-sky-200/70 text-[9px] font-bold truncate max-w-[78px]"
+                                    >
+                                      {ch}
+                                    </span>
+                                  ))}
+                                  {item.characters.length > 3 && (
+                                    <span className="px-1 py-0.2 rounded-sm bg-slate-100 text-slate-500 text-[9px] font-bold">
+                                      +{item.characters.length - 3}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* Stills / Backgrounds Grid (lightweight 360px WebP thumbnails) */}
-                  {!isSpriteTab && (
+                  {!isSpriteTab && !isYonkomaTab && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-2.5">
                       {visibleImages.map((item) => {
                         const isSelected = selectedImage?.id === item.id;
@@ -1681,9 +2122,20 @@ export default function GalleryPage() {
                                 : "未実装生徒・NPC"}
                             </span>
                           )}
-                          {!isSpriteTab && selectedImage && (
+                          {!isSpriteTab && !isYonkomaTab && selectedImage && (
                             <span className="px-2 py-0.5 rounded-sm bg-sky-100 text-sky-800 text-[10px] font-black">
                               {selectedImage.groupLabel}
+                            </span>
+                          )}
+                          {isYonkomaTab && selectedYonkoma && (
+                            <span
+                              className={`px-2 py-0.5 rounded-sm text-[10px] font-black ${
+                                selectedYonkoma.region === "jp"
+                                  ? "bg-sky-100 text-sky-800"
+                                  : "bg-indigo-100 text-indigo-800"
+                              }`}
+                            >
+                              {selectedYonkoma.seriesTitle}
                             </span>
                           )}
                         </div>
@@ -1691,6 +2143,8 @@ export default function GalleryPage() {
                         <h2 className="text-base sm:text-xl font-black text-slate-800 truncate">
                           {isSpriteTab && selectedSprite
                             ? selectedSprite.name
+                            : isYonkomaTab && selectedYonkoma
+                            ? `${selectedYonkoma.seriesTitle} ${selectedYonkoma.label}`
                             : selectedImage?.fileName}
                         </h2>
 
@@ -1705,6 +2159,19 @@ export default function GalleryPage() {
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
+                        {isYonkomaTab && selectedYonkoma?.xUrl && (
+                          <a
+                            href={selectedYonkoma.xUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 text-xs font-bold transition"
+                            title="公式Xポストを開く"
+                          >
+                            <span className="hidden sm:inline">公式X</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => setIsTheaterOpen(true)}
@@ -1714,13 +2181,15 @@ export default function GalleryPage() {
                           全画面表示
                         </button>
 
-                        {(selectedImage || selectedSprite) && (
+                        {(selectedImage || selectedSprite || selectedYonkoma) && (
                           <a
                             href={
                               isSpriteTab && selectedSprite
                                 ? getWikiFileUrl(
                                     `${selectedSprite.spritePrefix}${selectedSprite.spriteSep}${selectedExpr}.png`
                                   )
+                                : isYonkomaTab && selectedYonkoma
+                                ? selectedYonkoma.url
                                 : selectedImage?.url
                             }
                             target="_blank"
@@ -1738,12 +2207,23 @@ export default function GalleryPage() {
                     {renderStage(false)}
                   </div>
 
-                  {/* Episode Appearances List ("どこで使われているか一覧") */}
-                  <GalleryAppearancesPanel
-                    appearances={activeAppearances}
-                    showAllEpisodes={showAllEpisodes}
-                    onToggleShowAll={() => setShowAllEpisodes((v) => !v)}
-                  />
+                  {/* Episode Appearances List or Yonkoma Details */}
+                  {isYonkomaTab && selectedYonkoma ? (
+                    <GalleryYonkomaInfoPanel
+                      item={selectedYonkoma}
+                      selectedStudent={yonkomaStudentFilter}
+                      onSelectStudent={(st) => {
+                        setYonkomaStudentFilter(st);
+                        setVisibleCount(PAGE_BATCH_SIZE);
+                      }}
+                    />
+                  ) : (
+                    <GalleryAppearancesPanel
+                      appearances={activeAppearances}
+                      showAllEpisodes={showAllEpisodes}
+                      onToggleShowAll={() => setShowAllEpisodes((v) => !v)}
+                    />
+                  )}
                 </>
               )}
             </div>

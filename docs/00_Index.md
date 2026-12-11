@@ -3,7 +3,7 @@ tags:
   - bastory
   - moc
   - index
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # BAstory 知識ベース目次 (Index)

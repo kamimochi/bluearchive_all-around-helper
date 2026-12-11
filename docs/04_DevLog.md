@@ -4,12 +4,24 @@ tags:
   - devlog
   - security
   - performance
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # 開発・修正マイルストーンログ (DevLog)
 
 [[00_Index]] | 関連: [[01_Data_Sources_and_Sync]] / [[02_Performance_and_UX_Architecture]] / [[03_System_Architecture_and_Security]] / [[05_PC_Account_Migration_Guide]] / [[06_Agent_Context_and_Customizations]] / [[07_Automation_Architecture]]
+
+---
+
+## 2026-12-11（14:40〜）：パターンA 実稼働テスト成功（4コマ第302話・ふぇす抽選締切・R2自動同期・重複スキップ確認）
+
+- **Muse → Discord（`BlueArchive_Schedule`）で実データ 2 件を取得・反映**:
+  - `ba-6th-fes-lottery-20261213`（`category: "external"`, `important: true`, `linkUrl` 付き）
+  - `yonkoma-jp-302`（`kind: "yonkoma_jp"`, 第302話・登場キャラ `スズミ` / `レイサ` / `シミコ` / `ウイ`・画像 `?name=orig`）
+- **手動 Push・R2 同期・重複認識の検証完了**:
+  - `npm run push:teaser -- --discord` によりコミット `184de99` が `origin/main` へ反映され、`public/data/upcomingTeasers.json` の `processedDiscordIds` へ 2 件のメッセージ ID（`1580821184612663367` / `1580821203403153429`）が記録された。
+  - Cloudflare R2 上で `muse-media/yonkoma-jp-302.jpg` の `HTTP 200`（`image/jpeg`, `495,887 bytes`）配信を確認。
+  - 直後の `node scripts/ingest-teasers.mjs --dry-run` で `items: 1 (+0 / ~0)`・`media: 1 (+0 / ~0)` となり、毎時 15 分の自動実行で重複スキップされることを実証。
 
 ---
 

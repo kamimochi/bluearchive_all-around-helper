@@ -2,6 +2,7 @@
 
 import React from "react";
 import {
+  BookOpen,
   Filter,
   Layers,
   MapPin,
@@ -15,6 +16,8 @@ import {
   GalleryTab,
   PvGroupOption,
   STORY_FILTER_CATEGORIES,
+  YonkomaRegionFilter,
+  YonkomaSortOrder,
 } from "./types";
 
 interface GalleryFilterBarProps {
@@ -25,8 +28,12 @@ interface GalleryFilterBarProps {
     stills: number;
     mobs: number;
     backgrounds: number;
+    yonkoma: number;
+    yonkomaJp: number;
+    yonkomaGlobal: number;
   };
   isSpriteTab: boolean;
+  isYonkomaTab: boolean;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
   storyCatFilter: string;
@@ -36,6 +43,13 @@ interface GalleryFilterBarProps {
   locationOptions: { value: string; label: string }[];
   sortOrder: "name" | "appearances";
   onSortOrderChange: (sort: "name" | "appearances") => void;
+  yonkomaRegionFilter: YonkomaRegionFilter;
+  onYonkomaRegionFilterChange: (region: YonkomaRegionFilter) => void;
+  yonkomaStudentFilter: string;
+  onYonkomaStudentFilterChange: (student: string) => void;
+  yonkomaStudentOptions: { value: string; label: string }[];
+  yonkomaSortOrder: YonkomaSortOrder;
+  onYonkomaSortOrderChange: (sort: YonkomaSortOrder) => void;
   charSubFilter: "all" | "unimpl_outfit" | "unimpl_student";
   onCharSubFilterChange: (sub: "all" | "unimpl_outfit" | "unimpl_student") => void;
   mobSubFilter: "all" | "mob_student" | "enemy_boss";
@@ -56,6 +70,7 @@ export function GalleryFilterBar({
   onTabChange,
   counts,
   isSpriteTab,
+  isYonkomaTab,
   searchQuery,
   onSearchQueryChange,
   storyCatFilter,
@@ -65,6 +80,13 @@ export function GalleryFilterBar({
   locationOptions,
   sortOrder,
   onSortOrderChange,
+  yonkomaRegionFilter,
+  onYonkomaRegionFilterChange,
+  yonkomaStudentFilter,
+  onYonkomaStudentFilterChange,
+  yonkomaStudentOptions,
+  yonkomaSortOrder,
+  onYonkomaSortOrderChange,
   charSubFilter,
   onCharSubFilterChange,
   mobSubFilter,
@@ -111,6 +133,12 @@ export function GalleryFilterBar({
         : "1,006枚",
       icon: Layers,
     },
+    {
+      key: "yonkoma",
+      label: "4コマ漫画",
+      sub: counts.yonkoma ? `${counts.yonkoma.toLocaleString()}件` : "JP・海外",
+      icon: BookOpen,
+    },
   ];
 
   return (
@@ -156,79 +184,135 @@ export function GalleryFilterBar({
       {/* Filter & Location ("どこで使われてるか") Controls */}
       <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 sm:pt-5">
         <section className="bg-white rounded-2xl border border-sky-200/80 p-3 sm:p-4 shadow-2xs space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-            {/* Keyword Search */}
-            <div className="md:col-span-4 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => onSearchQueryChange(e.target.value)}
-                placeholder={
-                  isSpriteTab
-                    ? "キャラ名・衣装・所属・登場話で検索..."
-                    : "ファイル名・話名・ストーリー名で検索（ひらがな対応）..."
-                }
-                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 focus:ring-2 focus:ring-sky-100 outline-none text-xs font-medium text-slate-800"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => onSearchQueryChange("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+          {isYonkomaTab ? (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+              {/* Keyword Search */}
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => onSearchQueryChange(e.target.value)}
+                  placeholder="生徒名・話数・話名/内容で検索（ひらがな・苗字・スペースAND対応）..."
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 focus:ring-2 focus:ring-sky-100 outline-none text-xs font-medium text-slate-800"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => onSearchQueryChange("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Yonkoma Student Filter */}
+              <div className="md:col-span-4 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                <select
+                  value={yonkomaStudentFilter}
+                  onChange={(e) => onYonkomaStudentFilterChange(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+                  <option value="all">登場生徒で絞り込み（すべて）</option>
+                  {yonkomaStudentOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {/* Story Category Filter */}
-            <div className="md:col-span-3 flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <select
-                value={storyCatFilter}
-                onChange={(e) => onStoryCatFilterChange(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                {STORY_FILTER_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
+              {/* Yonkoma Sort Order */}
+              <div className="md:col-span-3 flex items-center justify-end gap-1.5">
+                <select
+                  value={yonkomaSortOrder}
+                  onChange={(e) =>
+                    onYonkomaSortOrderChange(e.target.value as YonkomaSortOrder)
+                  }
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  <option value="newest">新しい順（最新話から）</option>
+                  <option value="oldest">古い順（第1話から）</option>
+                </select>
+              </div>
             </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+              {/* Keyword Search */}
+              <div className="md:col-span-4 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => onSearchQueryChange(e.target.value)}
+                  placeholder={
+                    isSpriteTab
+                      ? "キャラ名・衣装・所属・登場話で検索..."
+                      : "ファイル名・話名・ストーリー名で検索（ひらがな対応）..."
+                  }
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 focus:ring-2 focus:ring-sky-100 outline-none text-xs font-medium text-slate-800"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => onSearchQueryChange("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
-            {/* Where It Appears */}
-            <div className="md:col-span-3 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-              <select
-                value={locationFilter}
-                onChange={(e) => onLocationFilterChange(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                <option value="all">どこで使われてるか（すべて）</option>
-                {locationOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+              {/* Story Category Filter */}
+              <div className="md:col-span-3 flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <select
+                  value={storyCatFilter}
+                  onChange={(e) => onStoryCatFilterChange(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  {STORY_FILTER_CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {/* Sort Order */}
-            <div className="md:col-span-2 flex items-center justify-end gap-1.5">
-              <select
-                value={sortOrder}
-                onChange={(e) =>
-                  onSortOrderChange(e.target.value as "name" | "appearances")
-                }
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
-              >
-                <option value="name">50音順（名前順）</option>
-                <option value="appearances">登場回数順</option>
-              </select>
+              {/* Where It Appears */}
+              <div className="md:col-span-3 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                <select
+                  value={locationFilter}
+                  onChange={(e) => onLocationFilterChange(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  <option value="all">どこで使われてるか（すべて）</option>
+                  {locationOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Sort Order */}
+              <div className="md:col-span-2 flex items-center justify-end gap-1.5">
+                <select
+                  value={sortOrder}
+                  onChange={(e) =>
+                    onSortOrderChange(e.target.value as "name" | "appearances")
+                  }
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-sky-400 outline-none text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  <option value="name">50音順（名前順）</option>
+                  <option value="appearances">登場回数順</option>
+                </select>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Sub-Filter Pills & Result Count */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
@@ -343,6 +427,40 @@ export function GalleryFilterBar({
                 </div>
               )}
 
+              {activeTab === "yonkoma" && (
+                <>
+                  {(
+                    [
+                      {
+                        key: "jp",
+                        label: `日本版（ぶるーあーかいぶっ！） (${counts.yonkomaJp})`,
+                      },
+                      {
+                        key: "global",
+                        label: `グローバル版（海外4コマ） (${counts.yonkomaGlobal})`,
+                      },
+                      {
+                        key: "all",
+                        label: `すべて (${counts.yonkoma})`,
+                      },
+                    ] as const
+                  ).map((pill) => (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      onClick={() => onYonkomaRegionFilterChange(pill.key)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer border ${
+                        yonkomaRegionFilter === pill.key
+                          ? "bg-[#00aeef] text-white border-[#00aeef] shadow-2xs"
+                          : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50"
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </>
+              )}
+
               {isSpriteTab && (
                 <button
                   type="button"
@@ -361,6 +479,9 @@ export function GalleryFilterBar({
               {(locationFilter !== "all" ||
                 storyCatFilter !== "all" ||
                 (activeTab === "stills" && stillSubFilter !== "all") ||
+                (activeTab === "yonkoma" &&
+                  (yonkomaStudentFilter !== "all" ||
+                    yonkomaRegionFilter !== "jp")) ||
                 searchQuery) && (
                 <button
                   type="button"
