@@ -1,7 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T05:43:39.268Z",
+  "updatedAt": "2026-12-12T01:30:34.668Z",
   "items": [
+    {
+      "id": "ba-smartwatch-arona-plana-20261219",
+      "category": "external",
+      "title": "ブルーアーカイブ スマートウォッチ（アロナ＆プラナモデル）受注予約",
+      "startIso": "2026-12-19T00:00:00+09:00",
+      "endIso": "2027-01-31T23:59:00+09:00",
+      "subTitle": "アニメイト受注販売",
+      "tag": "グッズ予約",
+      "notes": "アロナ＆プラナモデルのスマートウォッチ。歩数計・心拍数機能などを搭載。受注期間は2026/12/19〜2027/1/31まで。開始・終了時刻は公式投稿に記載がないため仮置き（開始00:00・終了23:59）。",
+      "source": "muse",
+      "bannerUrl": "https://pbs.twimg.com/media/HZOrIwubUAE2lF3.jpg?name=orig",
+      "sourceUrl": "https://x.com/Blue_ArchiveJP/status/2131317533773099134"
+    },
     {
       "id": "ba-6th-fes-lottery-20261213",
       "category": "external",
@@ -19,7 +32,8 @@
   ],
   "processedDiscordIds": [
     "1580821184612663367",
-    "1580821203403153429"
+    "1580821203403153429",
+    "1580910592963645460"
   ],
   "unparsedInbox": []
 }
